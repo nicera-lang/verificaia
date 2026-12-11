@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cómo funciona · VerificaIA</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/">VerificaIA</a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="/#analizar">Analizar</a></li>
+          <li><a href="/#historial">Historial</a></li>
+          <li><a href="/metodo.html" aria-current="page">Cómo funciona</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <h1>Cómo funciona VerificaIA</h1>
+
+    <section aria-labelledby="h-facil" class="notice notice-info">
+      <h2 id="h-facil">En pocas palabras (lectura fácil)</h2>
+      <ul>
+        <li>Tú pegas un texto.</li>
+        <li>VerificaIA separa las frases que dicen algo comprobable.</li>
+        <li>Busca si alguien ya comprobó esas frases.</li>
+        <li>Compara los números con datos oficiales.</li>
+        <li>Dos sistemas distintos dan su opinión. Si no están de acuerdo, te lo dice.</li>
+        <li>Siempre te enseña de dónde sale cada dato.</li>
+        <li>VerificaIA puede equivocarse. Lee las fuentes antes de decidir.</li>
+      </ul>
+    </section>
+
+    <h2>Qué hace y qué no hace</h2>
+    <p>VerificaIA <strong>ayuda</strong> a verificar: muestra evidencias, sus fuentes y sus límites. <strong>No decide</strong> qué es verdad, no puntúa a personas ni a medios y no retira contenidos.</p>
+
+    <h2>Los pasos del análisis</h2>
+    <ol>
+      <li><strong>Extracción.</strong> Una IA separa el texto en afirmaciones. Cada afirmación tiene que aparecer literalmente en tu texto; si no, se descarta.</li>
+      <li><strong>Verificaciones previas.</strong> Se busca si organizaciones de verificación ya publicaron sobre esa afirmación. Además, siempre tienes enlaces para buscar en Newtral, Maldita.es y EFE Verifica.</li>
+      <li><strong>Estadísticas oficiales.</strong> Si la afirmación da una cifra o una tendencia sobre un tema cubierto, se compara con Eurostat o el INE. La comparación la hace un programa, no la IA, y distingue entre:
+        <ul>
+          <li>un <strong>nivel</strong>: «el paro está en el 10 %», «bajó <em>al</em> 10 %»;</li>
+          <li>una <strong>variación</strong>: «bajó <em>un</em> 2 %» o «bajó 2 puntos». «Un 2 %» puede significar puntos o porcentaje; si las dos lecturas no dan lo mismo, se pide revisión humana;</li>
+          <li>una <strong>tendencia</strong>: «el paro ha bajado desde 2023»;</li>
+          <li>una <strong>proporción</strong>: «se duplicó».</li>
+        </ul>
+        Junto al resultado verás la evolución reciente del dato.</li>
+      <li><strong>Salud.</strong> Si la afirmación trata de salud, se buscan artículos en PubMed. Solo cuentan los metaanálisis, las revisiones sistemáticas, los ensayos controlados y las guías; los artículos retractados se muestran, pero no cuentan.</li>
+      <li><strong>Temas sensibles.</strong> En salud, elecciones y derecho, el resultado es siempre provisional y se recomienda consultar a profesionales y fuentes oficiales.</li>
+      <li><strong>PDF e imágenes.</strong> Se leen en tu dispositivo, sin subirlos a ningún servidor. Los metadatos de un PDF (autoría, fechas) se muestran como indicio, no como prueba.</li>
+      <li><strong>Enlaces.</strong> Si pegas una noticia, se lee su texto, su medio, su autoría y sus fechas de publicación y actualización. Se respetan los muros de pago y las normas del sitio (robots.txt).</li>
+      <li><strong>Doble verificación.</strong> Un sistema de reglas y una IA evalúan por separado. Si coinciden, se muestra el resultado. Si no, se marca como provisional y se ven las dos explicaciones.</li>
+    </ol>
+
+    <h2>Fuentes de esta versión</h2>
+    <ul>
+      <li>Eurostat: tasa de paro (15–74 y 15–24 años), inflación IPCA media anual, población a 1 de enero, crecimiento real del PIB, deuda y déficit públicos (% del PIB), abandono temprano de la educación (18–24 años), población de 25 a 34 años con estudios superiores y tasa de riesgo de pobreza.</li>
+      <li>INE: IPC, variación anual (dato mensual).</li>
+      <li>Verificaciones publicadas con el formato ClaimReview, a través de la API Google Fact Check Tools, y enlaces de búsqueda en Newtral, Maldita.es y EFE Verifica.</li>
+      <li>PubMed (Biblioteca Nacional de Medicina de EE. UU.), para afirmaciones de salud.</li>
+    </ul>
+    <p>Si el tema de una afirmación no está cubierto, el resultado será «No tenemos datos suficientes»: es una abstención honesta, no un juicio.</p>
+
+    <h2>Qué significa cada resultado</h2>
+    <dl>
+      <dt>Las fuentes lo confirman</dt><dd>Hay evidencia sólida que la apoya.</dd>
+      <dt>Las fuentes lo contradicen</dt><dd>Hay evidencia sólida en contra. Nunca se usa solo porque no se encuentren datos.</dd>
+      <dt>Tiene parte de verdad, pero engaña</dt><dd>Contiene datos ciertos pero omite o altera contexto importante.</dd>
+      <dt>No hemos encontrado pruebas</dt><dd>Se buscó en fuentes adecuadas y no hay evidencia suficiente.</dd>
+      <dt>Las fuentes fiables no se ponen de acuerdo</dt><dd>Hay fuentes sólidas en ambos sentidos, o reglas e IA llegan a conclusiones opuestas.</dd>
+      <dt>Fue cierto, pero ya no</dt><dd>El dato correspondía a otro periodo.</dd>
+      <dt>Es humor, no una noticia</dt><dd>Sátira o parodia.</dd>
+      <dt>Es una opinión, no un dato</dt><dd>Un juicio de valor no se verifica como un hecho.</dd>
+      <dt>Habla del futuro</dt><dd>Una predicción no se puede comprobar todavía.</dd>
+      <dt>No se puede comprobar con datos</dt><dd>Es demasiado vaga.</dd>
+      <dt>No tenemos datos suficientes</dt><dd>No es responsable dar una evaluación con lo encontrado.</dd>
+    </dl>
+
+    <h2>Privacidad</h2>
+    <ul>
+      <li>No hace falta cuenta. No usamos cookies de seguimiento.</li>
+      <li>Las imágenes se leen en tu dispositivo; no se suben a ningún servidor.</li>
+      <li>El texto se envía para analizarlo al servicio de IA (Mistral, empresa europea) y no se guarda en nuestros servidores.</li>
+      <li>Tu historial se guarda solo en tu navegador y puedes borrarlo cuando quieras.</li>
+    </ul>
+
+    <h2>Límites conocidos</h2>
+    <ul>
+      <li>La confianza es orientativa: aún no está calibrada con datos etiquetados por verificadores profesionales.</li>
+      <li>Pocas fuentes en esta primera versión: muchos temas acabarán en abstención.</li>
+      <li>La IA puede equivocarse al separar o interpretar frases; por eso se valida cada cita y se muestran las dos verificaciones.</li>
+      <li>El servicio gratuito tiene un límite diario de análisis por persona.</li>
+    </ul>
+
+    <h2>Código abierto</h2>
+    <p>El código, las reglas y los prompts son públicos (licencia AGPL-3.0) para que cualquiera pueda revisarlos y proponer mejoras.</p>
+  </main>
+  <footer class="site-footer"><div class="wrap"><p><a href="/">Volver a VerificaIA</a></p></div></footer>
+</body>
+</html>

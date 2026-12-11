@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VerificaIA · Apoyo a la verificación de información</title>
+  <meta name="description" content="Herramienta gratuita y abierta que ayuda a comprobar afirmaciones con fuentes oficiales y verificaciones publicadas.">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="VerificaIA, inicio">VerificaIA</a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="#analizar">Analizar</a></li>
+          <li><a href="#historial">Historial</a></li>
+          <li><a href="/metodo.html">Cómo funciona</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <p id="demo-banner" class="notice notice-warn" hidden>
+      <strong>Modo demostración.</strong> Los datos estadísticos son reales, pero la IA está simulada
+      y la búsqueda de verificaciones previas usa un ejemplo ficticio. No uses estos resultados para decidir nada.
+    </p>
+
+    <section id="analizar" aria-labelledby="h-analizar">
+      <h1 id="h-analizar">Comprueba una afirmación</h1>
+      <p class="lead">
+        Pega un texto, un enlace, un PDF o una captura. VerificaIA separa las afirmaciones, busca si ya fueron desmentidas
+        y las compara con estadísticas oficiales. <strong>Es una ayuda, no un juez:</strong> revisa siempre las fuentes.
+      </p>
+
+      <form id="form" novalidate>
+        <fieldset class="field">
+          <legend>¿Qué quieres analizar?</legend>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" name="input-type" value="text" checked> Texto</label>
+            <label class="choice"><input type="radio" name="input-type" value="url"> Enlace a una noticia</label>
+            <label class="choice"><input type="radio" name="input-type" value="pdf"> Documento PDF</label>
+            <label class="choice"><input type="radio" name="input-type" value="image"> Captura o imagen</label>
+          </div>
+        </fieldset>
+
+        <div id="pdf-block" class="field" hidden>
+          <label for="pdf">Documento PDF (máximo 20 MB y 100 páginas)</label>
+          <input id="pdf" type="file" accept="application/pdf" aria-describedby="pdf-hint">
+          <p id="pdf-hint" class="hint">El PDF se lee en tu dispositivo y no se sube a ningún servidor. No se ejecuta ningún contenido activo del documento.</p>
+          <p id="pdf-status" class="hint" role="status" aria-live="polite"></p>
+          <div id="pdf-card" class="notice notice-info" hidden></div>
+          <button id="btn-pdf-ocr" class="btn" type="button" hidden>Leer las páginas escaneadas (OCR)</button>
+        </div>
+
+        <div id="url-block" class="field" hidden>
+          <label for="url">Dirección de la noticia</label>
+          <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" aria-describedby="url-hint">
+          <p id="url-hint" class="hint">Solo páginas públicas. Se respetan los muros de pago y las normas del sitio (robots.txt).</p>
+          <button id="btn-fetch" class="btn" type="button">Leer la noticia</button>
+          <p id="url-status" class="hint" role="status" aria-live="polite"></p>
+          <div id="article-card" class="notice notice-info" hidden></div>
+        </div>
+
+        <div id="image-block" class="field" hidden>
+          <label for="image">Imagen (PNG o JPG, máximo 10 MB)</label>
+          <input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-hint">
+          <p id="image-hint" class="hint">El texto se lee en tu dispositivo: la imagen no se envía a ningún servidor. Después podrás revisarlo.</p>
+          <p id="ocr-status" class="hint" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <label for="text">Texto a analizar</label>
+          <textarea id="text" name="text" rows="8" maxlength="20000" aria-describedby="text-hint text-count" required></textarea>
+          <p id="text-hint" class="hint">Entre 20 y 20.000 caracteres. Se analizan como máximo 8 afirmaciones.</p>
+          <p id="text-count" class="hint" aria-live="polite">0 de 20.000 caracteres</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="country">País al que se refiere</label>
+            <select id="country" name="country">
+              <option value="ES" selected>España</option>
+              <option value="PT">Portugal</option>
+              <option value="FR">Francia</option>
+              <option value="DE">Alemania</option>
+              <option value="IT">Italia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="refdate">Fecha del contenido (opcional)</label>
+            <input id="refdate" name="refdate" type="date" aria-describedby="refdate-hint">
+            <p id="refdate-hint" class="hint">Ayuda a saber si un dato estaba al día cuando se publicó.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="check">
+            <input id="ack" type="checkbox" required>
+            Entiendo que el texto se enviará para analizarlo y que no debo incluir datos personales de nadie
+            (nombres de particulares, teléfonos, direcciones, salud…).
+          </label>
+        </div>
+
+        <details class="field byok">
+          <summary>Usar mi propia clave de Mistral (opcional)</summary>
+          <p class="hint">Evita esperas cuando el servicio gratuito está saturado. La clave se envía solo para este análisis y no se guarda en el servidor.</p>
+          <label for="userkey">Clave de API de Mistral</label>
+          <input id="userkey" type="password" autocomplete="off" spellcheck="false">
+          <label class="check"><input id="remember-key" type="checkbox"> Recordarla en este dispositivo</label>
+        </details>
+
+        <div id="turnstile" class="field"></div>
+        <div id="form-error" class="notice notice-error" role="alert" hidden></div>
+        <button id="submit" class="btn btn-primary" type="submit">Analizar</button>
+      </form>
+    </section>
+
+    <section id="progress" aria-labelledby="h-progress" hidden>
+      <h2 id="h-progress">Analizando…</h2>
+      <ol id="steps" class="steps"></ol>
+      <p id="progress-live" class="visually-hidden" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="results" aria-labelledby="h-results" hidden tabindex="-1">
+      <h2 id="h-results">Resultado</h2>
+      <div id="source-info"></div>
+      <div id="prior-checks"></div>
+      <div id="summary" class="summary"></div>
+      <ol id="claims" class="claims"></ol>
+      <div class="actions no-print">
+        <button id="btn-export" class="btn" type="button">Exportar JSON</button>
+        <button id="btn-print" class="btn" type="button">Imprimir o guardar PDF</button>
+        <button id="btn-report" class="btn" type="button">Reportar un error</button>
+        <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
+      </div>
+      <p class="hint">Versiones: <span id="versions"></span></p>
+    </section>
+
+    <section id="historial" aria-labelledby="h-historial" class="no-print">
+      <h2 id="h-historial">Historial en este dispositivo</h2>
+      <p class="hint">Se guarda solo en tu navegador. Nadie más puede verlo.</p>
+      <ul id="history" class="history"></ul>
+      <div class="actions">
+        <button id="btn-clear-history" class="btn btn-danger" type="button">Borrar todo el historial</button>
+      </div>
+    </section>
+
+    <dialog id="report-dialog" aria-labelledby="h-report">
+      <form method="dialog" class="dialog-body">
+        <h2 id="h-report">Reportar un error</h2>
+        <label for="report-text">¿Qué está mal y qué fuente lo demuestra?</label>
+        <textarea id="report-text" rows="6"></textarea>
+        <p class="hint">Se copiará un informe sin tus datos para que lo envíes al equipo de VerificaIA.</p>
+        <p id="report-link" class="hint" hidden></p>
+        <p id="report-status" class="hint" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="report-copy" class="btn btn-primary" value="copy">Copiar informe</button>
+          <button class="btn" value="cancel">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="wrap">
+      <p>VerificaIA es software libre (AGPL-3.0). No es un sistema de decisión: ayuda a personas a verificar.</p>
+      <ul class="footer-links">
+        <li><a href="/metodo.html">Método, fuentes y límites</a></li>
+        <li><a href="/privacidad.html">Privacidad</a></li>
+        <li><a href="/aviso-legal.html">Aviso legal</a></li>
+        <li><a href="/accesibilidad.html">Accesibilidad</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

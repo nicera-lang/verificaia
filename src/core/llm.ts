@@ -1,0 +1,270 @@
+/**
+ * Adaptador de modelos de lenguaje. La lógica de negocio solo conoce esta
+ * interfaz; el proveedor (Mistral) o el modo demostración son intercambiables.
+ */
+import { z } from "zod";
+import {
+  LlmExtraction,
+  LlmReading,
+  LlmVerdict,
+  type Claim,
+  type Evidence,
+} from "./schemas";
+import { EXTRACT_SYSTEM, JUDGE_SYSTEM, QUERY_SYSTEM, READ_SYSTEM } from "./prompts";
+import type { StatComparison } from "./statistics";
+import { normalizeForMatch } from "./sanitize";
+
+export interface EvidenceForJudge {
+  evidence: Evidence;
+  stat: StatComparison | null;
+}
+
+export interface Llm {
+  readonly name: string;
+  extractClaims(text: string, maxClaims: number, country: string): Promise<LlmExtraction>;
+  /** Consulta en inglés para PubMed; null si el modelo no está disponible. */
+  toEnglishQuery(claim: Claim): Promise<string | null>;
+  readEvidence(claim: Claim, evidence: Evidence[]): Promise<LlmReading>;
+  judge(claim: Claim, items: EvidenceForJudge[]): Promise<z.infer<typeof LlmVerdict>>;
+}
+
+export class LlmError extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mistral                                                             */
+/* ------------------------------------------------------------------ */
+
+interface MistralOptions {
+  apiKey: string;
+  readerModel: string;
+  judgeModel: string;
+  fetchImpl?: typeof fetch;
+}
+
+export class MistralLlm implements Llm {
+  readonly name = "mistral";
+  constructor(private readonly opts: MistralOptions) {}
+
+  private async callJson<T>(model: string, system: string, data: unknown, schema: z.ZodType<T>): Promise<T> {
+    const doFetch = this.opts.fetchImpl ?? fetch;
+    let lastError = "";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await doFetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${this.opts.apiKey}` },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          max_tokens: 2_000,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: JSON.stringify({ datos: data }) },
+          ],
+        }),
+      });
+      if (res.status === 429) throw new LlmError("Límite del modelo de lenguaje alcanzado", true);
+      if (!res.ok) throw new LlmError(`El modelo de lenguaje respondió ${res.status}`, res.status >= 500);
+      const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      const content = body.choices?.[0]?.message?.content ?? "";
+      try {
+        const parsed = schema.safeParse(JSON.parse(content));
+        if (parsed.success) return parsed.data;
+        lastError = parsed.error.message;
+      } catch (e) {
+        lastError = String(e);
+      }
+    }
+    throw new LlmError(`Salida del modelo no válida: ${lastError.slice(0, 200)}`, false);
+  }
+
+  extractClaims(text: string, maxClaims: number, country: string) {
+    return this.callJson(
+      this.opts.readerModel,
+      EXTRACT_SYSTEM.replace("{MAX}", String(maxClaims)),
+      { texto: text, pais_por_defecto: country },
+      LlmExtraction,
+    );
+  }
+
+  async toEnglishQuery(claim: Claim): Promise<string | null> {
+    const r = await this.callJson(this.opts.readerModel, QUERY_SYSTEM, { afirmacion: claim.normalized_claim }, z.object({ query: z.string().min(3).max(200) }));
+    return r.query;
+  }
+
+  readEvidence(claim: Claim, evidence: Evidence[]) {
+    return this.callJson(
+      this.opts.readerModel,
+      READ_SYSTEM,
+      {
+        afirmacion: claim.normalized_claim,
+        evidencias: evidence.map((e) => ({
+          id: e.id,
+          tipo: e.kind === "scientific" ? "artículo científico" : "verificación publicada",
+          fuente: e.source_name,
+          titulo: e.title,
+          tipos_de_publicacion: e.pub_types ?? null,
+          fragment: e.fragment,
+          conclusion: e.rating,
+        })),
+      },
+      LlmReading,
+    );
+  }
+
+  judge(claim: Claim, items: EvidenceForJudge[]) {
+    return this.callJson(
+      this.opts.judgeModel,
+      JUDGE_SYSTEM,
+      {
+        afirmacion: claim.normalized_claim,
+        tipo: claim.claim_type,
+        evidencias: items.map(({ evidence: e, stat }) => ({
+          id: e.id,
+          tipo: e.kind === "statistic" ? "dato estadístico oficial" : e.kind === "scientific" ? "artículo científico" : "verificación publicada",
+          tipos_de_publicacion: e.pub_types ?? null,
+          fuente: e.source_name,
+          fecha: e.published_at,
+          contenido: e.fragment,
+          conclusion_del_verificador: e.rating,
+          comparacion_numerica: stat?.explanation ?? null,
+        })),
+      },
+      LlmVerdict,
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Modo demostración: reglas simples, sin red, claramente señalado.    */
+/* ------------------------------------------------------------------ */
+
+const OPINION_CUES = ["creo que", "opino", "me parece", "vergüenza", "vergonzoso", "lo mejor", "lo peor", "es increíble", "debería", "deberían"];
+const PREDICTION_CUES = ["será ", "serán ", "va a ", "van a ", "subirá", "bajará", "llegará", "en el futuro"];
+const SATIRE_CUES = ["#sátira", "(sátira)", "el mundo today"];
+
+function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 25);
+}
+
+function keywordOverlap(a: string, b: string): number {
+  const words = (s: string) => new Set(normalizeForMatch(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3));
+  const wa = words(a);
+  const wb = words(b);
+  if (wa.size === 0) return 0;
+  let hit = 0;
+  for (const w of wa) if (wb.has(w)) hit++;
+  return hit / wa.size;
+}
+
+const FALSE_WORDS = ["falso", "bulo", "false", "engañoso", "incorrecto", "inexacto"];
+const TRUE_WORDS = ["verdadero", "cierto", "true", "correcto"];
+
+export class DemoLlm implements Llm {
+  readonly name = "demo";
+
+  /** En demostración no se consulta PubMed (requiere traducir con un modelo real). */
+  async toEnglishQuery(): Promise<string | null> {
+    return null;
+  }
+
+  async extractClaims(text: string, maxClaims: number): Promise<LlmExtraction> {
+    const claims = splitSentences(text)
+      .slice(0, maxClaims)
+      .map((s) => {
+        const lower = s.toLowerCase();
+        const hasNumber = /\d/.test(s);
+        const type = SATIRE_CUES.some((c) => lower.includes(c))
+          ? "satire"
+          : OPINION_CUES.some((c) => lower.includes(c))
+            ? "opinion"
+            : PREDICTION_CUES.some((c) => lower.includes(c))
+              ? "prediction"
+              : hasNumber
+                ? "statistical"
+                : "factual";
+        const year = /\b((?:19|20)\d{2})\b/.exec(s)?.[1] ?? null;
+        return {
+          claim_text: s,
+          normalized_claim: s.replace(/[.!?]+$/, ""),
+          claim_type: type as LlmExtraction["claims"][number]["claim_type"],
+          temporal_scope: year,
+          geographic_scope: null,
+          checkworthy: hasNumber ? 0.9 : 0.6,
+        };
+      });
+    return { claims };
+  }
+
+  async readEvidence(claim: Claim, evidence: Evidence[]): Promise<LlmReading> {
+    return {
+      readings: evidence.map((e) => {
+        const overlap = keywordOverlap(claim.normalized_claim, e.fragment);
+        const same = overlap >= 0.6 ? "same" : overlap >= 0.3 ? "variant" : "different";
+        const rating = (e.rating ?? "").toLowerCase();
+        const stance =
+          same === "different"
+            ? "neutral"
+            : FALSE_WORDS.some((w) => rating.includes(w))
+              ? "contradicts"
+              : TRUE_WORDS.some((w) => rating.includes(w))
+                ? "supports"
+                : "insufficient";
+        return {
+          evidence_id: e.id,
+          same_claim: same,
+          stance,
+          quote: e.rating ? `Conclusión: ${e.rating}` : null,
+          confidence: same === "different" ? 0.5 : 0.85,
+        };
+      }),
+    };
+  }
+
+  async judge(claim: Claim, items: EvidenceForJudge[]) {
+    const stats = items.filter((i) => i.stat && i.stat.verdict !== "not_comparable");
+    const facts = items.filter((i) => i.evidence.kind === "factcheck" && i.evidence.rating);
+    if (stats.length > 0) {
+      const first = stats[0]!;
+      const ok = first.stat!.verdict === "matches";
+      return {
+        label: ok ? ("supported" as const) : ("refuted" as const),
+        rationale: first.stat!.explanation,
+        cited_evidence_ids: [first.evidence.id],
+        confidence: 0.9,
+        what_would_change: "Una revisión del dato oficial o una definición distinta del indicador.",
+      };
+    }
+    const relevant = facts.filter((f) => keywordOverlap(claim.normalized_claim, f.evidence.fragment) >= 0.3);
+    if (relevant.length > 0) {
+      const f = relevant[0]!;
+      const rating = (f.evidence.rating ?? "").toLowerCase();
+      const label = FALSE_WORDS.some((w) => rating.includes(w))
+        ? ("refuted" as const)
+        : TRUE_WORDS.some((w) => rating.includes(w))
+          ? ("supported" as const)
+          : ("insufficient" as const);
+      return {
+        label,
+        rationale: `${f.evidence.source_name} ya verificó una afirmación parecida: «${f.evidence.rating}».`,
+        cited_evidence_ids: [f.evidence.id],
+        confidence: 0.8,
+        what_would_change: "Que la afirmación analizada no sea la misma que la verificada.",
+      };
+    }
+    return {
+      label: "insufficient" as const,
+      rationale: "No hay evidencias pertinentes para esta afirmación.",
+      cited_evidence_ids: [],
+      confidence: 0.5,
+      what_would_change: "Una fuente oficial o una verificación previa sobre este tema.",
+    };
+  }
+}

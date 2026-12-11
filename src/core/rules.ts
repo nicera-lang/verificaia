@@ -1,0 +1,178 @@
+/**
+ * Juez A: tabla de decisión versionada (Iteración 2, ajustada al MVP).
+ * Se evalúa en orden; gana la primera regla que se cumple.
+ * El juez de reglas no ve la opinión del juez LLM.
+ */
+import type { Claim, Evidence } from "./schemas";
+import type { Label, Stance } from "./states";
+import type { StatComparison } from "./statistics";
+import { HIGH_LEVEL_TYPES, RETRACTED_TYPES } from "../connectors/pubmed";
+
+export const POLICY_VERSION = "rules-2026.12-v1";
+
+/** Umbrales de prueba; se recalibrarán con datos etiquetados. */
+export const THRESHOLDS = {
+  strongStance: 0.8,
+  minCheckworthy: 0.3,
+} as const;
+
+/** Calidad metodológica por tipo de evidencia en el MVP. */
+export function evidenceQuality(e: Evidence): number {
+  if (e.kind === "statistic") return 1; // fuente primaria oficial
+  if (e.kind === "scientific") {
+    if (isRetracted(e)) return 0;
+    return (e.pub_types ?? []).some((t) => HIGH_LEVEL_TYPES.includes(t)) ? 0.9 : 0.5;
+  }
+  return 0.85; // verificador profesional (ClaimReview)
+}
+
+export function isRetracted(e: Evidence): boolean {
+  return (e.pub_types ?? []).some((t) => RETRACTED_TYPES.includes(t));
+}
+
+export interface ReadEvidence {
+  evidence: Evidence;
+  stance: Stance;
+  /** Frase literal que justifica la postura (validada) o null. */
+  quote: string | null;
+  quote_valid: boolean;
+  same_claim: "same" | "variant" | "different" | "not_applicable";
+  confidence: number;
+  stat: StatComparison | null;
+  /** Rol de la evidencia estadística: periodo afirmado o último dato disponible. */
+  stat_role?: "claimed_period" | "latest" | null;
+}
+
+export interface Coverage {
+  factcheck_ok: boolean;
+  statistics_applicable: boolean;
+  statistics_ok: boolean;
+  /** Literatura científica (PubMed) aplicable y consultada. */
+  science_applicable?: boolean;
+  science_ok?: boolean;
+}
+
+export interface RulesResult {
+  label: Label;
+  rule: number;
+  reasons: string[];
+  abstention_reason: string | null;
+}
+
+const MISLEADING_WORDS = [
+  "engañoso", "engañosa", "sin contexto", "falta contexto", "fuera de contexto",
+  "parcialmente", "medio verdad", "media verdad", "exagerado", "impreciso", "misleading",
+  "missing context", "half true", "mostly false", "mostly true",
+];
+
+export function ratingSuggestsMisleading(rating: string | null): boolean {
+  if (!rating) return false;
+  const r = rating.toLowerCase();
+  return MISLEADING_WORDS.some((w) => r.includes(w));
+}
+
+/** Una evidencia es sólida si su postura es clara y está justificada. */
+export function isStrong(r: ReadEvidence): boolean {
+  if (r.stance !== "supports" && r.stance !== "contradicts") return false;
+  if (r.evidence.kind === "statistic") {
+    // La postura estadística la decide el código, no un modelo.
+    return r.stat !== null && r.stat.verdict !== "not_comparable";
+  }
+  // Un artículo retractado nunca cuenta; un estudio aislado de bajo nivel tampoco
+  // basta por sí solo: solo metaanálisis, revisiones sistemáticas, ensayos y guías.
+  if (r.evidence.kind === "scientific" && evidenceQuality(r.evidence) < 0.8) return false;
+  // Verificación previa o artículo: debe tratar la misma afirmación, con cita válida.
+  return (
+    (r.same_claim === "same" || r.same_claim === "variant") &&
+    r.quote_valid &&
+    r.confidence >= THRESHOLDS.strongStance
+  );
+}
+
+export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: Coverage): RulesResult {
+  const reasons: string[] = [];
+
+  // Reglas 1–4: el tipo de afirmación fija el estado.
+  if (claim.claim_type === "satire") return { label: "satire", rule: 1, reasons: ["El texto se identifica como humor o parodia."], abstention_reason: null };
+  if (claim.claim_type === "opinion") return { label: "opinion", rule: 2, reasons: ["Es un juicio de valor, no un dato comprobable."], abstention_reason: null };
+  if (claim.claim_type === "prediction") return { label: "prediction", rule: 3, reasons: ["Se refiere al futuro."], abstention_reason: null };
+  if (claim.claim_type === "unverifiable" || claim.checkworthy < THRESHOLDS.minCheckworthy) {
+    return { label: "unverifiable", rule: 4, reasons: ["Es demasiado vaga o no se puede contrastar con datos."], abstention_reason: null };
+  }
+
+  // Regla 5: ninguna fuente consultable respondió.
+  if (!coverage.factcheck_ok && !coverage.statistics_ok && !coverage.science_ok) {
+    return { label: "insufficient", rule: 5, reasons: ["No se pudo consultar ninguna fuente."], abstention_reason: "source_unavailable" };
+  }
+
+  const strong = readings.filter(isStrong);
+  const supports = strong.filter((r) => r.stance === "supports");
+  const contradicts = strong.filter((r) => r.stance === "contradicts");
+  const sources = (rs: ReadEvidence[]) => new Set(rs.map((r) => r.evidence.source_name));
+
+  // Regla 6: fuentes sólidas en ambos sentidos, de orígenes distintos.
+  if (supports.length > 0 && contradicts.length > 0) {
+    const s = sources(supports);
+    const c = sources(contradicts);
+    const independent = [...c].some((x) => !s.has(x)) || [...s].some((x) => !c.has(x));
+    const outdated =
+      supports.some((r) => r.stat_role === "claimed_period") && contradicts.some((r) => r.stat_role === "latest");
+    // Regla 8: correcto en su periodo, pero el dato más reciente ya no lo sostiene.
+    if (outdated) {
+      return { label: "outdated", rule: 8, reasons: ["La cifra coincide con un periodo anterior, pero no con el último dato oficial."], abstention_reason: null };
+    }
+    if (independent) {
+      reasons.push("Hay fuentes sólidas que la apoyan y otras que la contradicen.");
+      return { label: "disputed", rule: 6, reasons, abstention_reason: null };
+    }
+  }
+
+  // Regla 7: un verificador concluye que es engañosa o le falta contexto.
+  const misleadingFc = strong.find(
+    (r) => r.evidence.kind === "factcheck" && ratingSuggestsMisleading(r.evidence.rating),
+  );
+  if (misleadingFc) {
+    return {
+      label: "misleading",
+      rule: 7,
+      reasons: [`${misleadingFc.evidence.source_name} la califica como «${misleadingFc.evidence.rating}».`],
+      abstention_reason: null,
+    };
+  }
+
+  // Reglas 9 y 10.
+  if (supports.length > 0 && contradicts.length === 0) {
+    return { label: "supported", rule: 9, reasons: supports.map(describe), abstention_reason: null };
+  }
+  if (contradicts.length > 0 && supports.length === 0) {
+    return { label: "refuted", rule: 10, reasons: contradicts.map(describe), abstention_reason: null };
+  }
+
+  // Regla 11: se buscó con fuentes adecuadas y no hay nada sólido.
+  // La ausencia de pruebas nunca lleva a "Refutada".
+  if ((coverage.statistics_applicable && coverage.statistics_ok) || (coverage.science_applicable && coverage.science_ok)) {
+    return {
+      label: "unproven",
+      rule: 11,
+      reasons: ["Se consultaron fuentes adecuadas y ninguna permite confirmarla o desmentirla."],
+      abstention_reason: "no_relevant_evidence",
+    };
+  }
+
+  // Regla 12.
+  return {
+    label: "insufficient",
+    rule: 12,
+    reasons: [
+      coverage.statistics_applicable
+        ? "Las fuentes estadísticas no respondieron."
+        : "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas.",
+    ],
+    abstention_reason: coverage.statistics_applicable ? "source_unavailable" : "no_relevant_evidence",
+  };
+}
+
+function describe(r: ReadEvidence): string {
+  if (r.evidence.kind === "statistic" && r.stat) return r.stat.explanation;
+  return `${r.evidence.source_name}: «${r.quote ?? r.evidence.rating ?? r.evidence.title}».`;
+}
