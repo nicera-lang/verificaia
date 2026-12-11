@@ -13,7 +13,7 @@ run_worker_first = ["/api/*"]
 [vars]
 # "demo" funciona sin claves (respuestas simuladas, claramente marcadas en la interfaz).
 # "live" usa Mistral y la API de Google Fact Check (requiere secretos, ver README).
-MODE = "demo"
+MODE = "live"
 LLM_MODEL_READER = "mistral-small-latest"
 LLM_MODEL_JUDGE = "mistral-large-latest"
 MAX_CLAIMS = "8"
