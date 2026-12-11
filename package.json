@@ -1,0 +1,28 @@
+{
+  "name": "verificaia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VerificaIA: herramienta gratuita y abierta de apoyo a la verificación de información.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "eval": "vitest run tests/eval.test.ts",
+    "check": "npm run typecheck && npm run test"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241205.0",
+    "axe-core": "^4.10.2",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8",
+    "wrangler": "^4.172.1"
+  }
+}

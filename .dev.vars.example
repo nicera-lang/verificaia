@@ -1,0 +1,8 @@
+# Copia este archivo como .dev.vars para probar en local con servicios reales.
+# .dev.vars está en .gitignore: nunca lo subas a GitHub.
+MODE=live
+MISTRAL_API_KEY=pon-aqui-tu-clave-de-mistral
+FACTCHECK_API_KEY=pon-aqui-tu-clave-de-google-fact-check
+NCBI_API_KEY=opcional
+CONTACT_EMAIL=correo-de-contacto
+# TURNSTILE_SECRET_KEY=opcional

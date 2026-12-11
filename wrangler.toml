@@ -1,0 +1,32 @@
+# Configuración de Cloudflare Workers para VerificaIA.
+# Un solo Worker sirve la web estática (carpeta public/) y la API (/api/v1/*).
+name = "verificaia"
+main = "src/worker/index.ts"
+compatibility_date = "2024-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Las rutas /api/* las atiende el Worker; el resto, los archivos estáticos.
+run_worker_first = ["/api/*"]
+
+[vars]
+# "demo" funciona sin claves (respuestas simuladas, claramente marcadas en la interfaz).
+# "live" usa Mistral y la API de Google Fact Check (requiere secretos, ver README).
+MODE = "demo"
+LLM_MODEL_READER = "mistral-small-latest"
+LLM_MODEL_JUDGE = "mistral-large-latest"
+MAX_CLAIMS = "8"
+DAILY_LIMIT_PER_IP = "10"
+# Dónde se reciben los informes de error de la gente (p. ej., formulario o
+# https://github.com/USUARIO/verificaia/issues/new). Vacío: solo se copia el informe.
+REPORT_URL = ""
+CONTACT_EMAIL = "nicera@unex.es"
+# Clave pública de Cloudflare Turnstile (anti-bots). Vacía: desactivado.
+TURNSTILE_SITE_KEY = ""
+
+# Secretos (no se escriben aquí; se crean con `npx wrangler secret put NOMBRE`):
+#   MISTRAL_API_KEY      clave de la API de Mistral (plan gratuito con exclusión del entrenamiento)
+#   FACTCHECK_API_KEY    clave de Google Fact Check Tools API
+#   TURNSTILE_SECRET_KEY clave secreta de Turnstile (si se activa)
+#   NCBI_API_KEY         opcional: sube el límite de PubMed de 3 a 10 peticiones/s
