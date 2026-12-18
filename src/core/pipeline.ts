@@ -10,10 +10,10 @@
 import { assessSource, isDoubtful, type Reliability } from "./reliability";
 import { quoteIsLiteral, locateSpan } from "./citations";
 import { combine, sanitizeLlmVerdict, AGREEMENT_TEXT, type FinalAssessment, type LlmJudgeOutcome } from "./combine";
-import type { Llm } from "./llm";
+import { DemoLlm, LlmError, type Llm } from "./llm";
 import { PROMPT_VERSIONS } from "./prompts";
 import { judgeByRules, POLICY_VERSION, type Coverage, type ReadEvidence, type RulesResult } from "./rules";
-import type { AssessRequest, Claim, Evidence, ExtractRequest } from "./schemas";
+import type { AssessRequest, Claim, Evidence, ExtractRequest, LlmExtraction } from "./schemas";
 import { hadHiddenContent, injectionSuspected, sanitizeText } from "./sanitize";
 import { PLAIN_TEXT, TECHNICAL_NAME, type Label } from "./states";
 import {
@@ -30,7 +30,7 @@ import { demoFactChecks, searchFactChecks, verifierSearchLinks } from "../connec
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "1.1.0";
+export const PIPELINE_VERSION = "1.2.1";
 
 export interface Deps {
   llm: Llm;
@@ -69,7 +69,17 @@ export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractR
   const hidden = hadHiddenContent(req.text);
   const text = sanitizeText(req.text);
   const injection = injectionSuspected(text);
-  const result = await deps.llm.extractClaims(text, deps.maxClaims, req.country);
+  const limitations: string[] = [];
+  let result: LlmExtraction;
+  try {
+    result = await deps.llm.extractClaims(text, deps.maxClaims, req.country);
+  } catch (e) {
+    // Si la IA falla (clave, cuota, formato), se separan las afirmaciones con
+    // reglas sencillas para no dejar a la persona sin análisis.
+    if (!(e instanceof LlmError) || e.kind === "quota") throw e;
+    result = await new DemoLlm().extractClaims(text, deps.maxClaims);
+    limitations.push("La IA no estaba disponible para separar las afirmaciones; se ha usado un separador automático por frases. La lectura de verificaciones y el veredicto de la IA pueden faltar.");
+  }
   const claims: Claim[] = [];
   let dropped = 0;
   for (const c of result.claims) {
@@ -91,7 +101,6 @@ export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractR
     });
     if (claims.length >= deps.maxClaims) break;
   }
-  const limitations: string[] = [];
   if (dropped > 0) limitations.push(`Se descartaron ${dropped} afirmaciones propuestas por la IA que no aparecían literalmente en el texto.`);
   if (injection) limitations.push("El texto contiene frases que parecen instrucciones dirigidas a sistemas de IA; se han tratado como datos y la confianza es menor.");
   if (hidden) limitations.push("Se eliminaron caracteres invisibles u ocultos del texto antes de analizarlo.");

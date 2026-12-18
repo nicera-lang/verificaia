@@ -94,9 +94,9 @@ function buildDeps(env: Env, request: Request): Deps {
   const live = env.MODE === "live" || !!userKey;
   let llm: Llm;
   if (userKey) {
-    llm = new MistralLlm({ apiKey: userKey, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest" });
+    llm = new MistralLlm({ apiKey: userKey, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest", fetchImpl: fetchImplFor(env) });
   } else if (env.MODE === "live" && env.MISTRAL_API_KEY) {
-    llm = new MistralLlm({ apiKey: env.MISTRAL_API_KEY, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest" });
+    llm = new MistralLlm({ apiKey: env.MISTRAL_API_KEY, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest", fetchImpl: fetchImplFor(env) });
   } else {
     llm = new DemoLlm();
   }
@@ -116,7 +116,8 @@ function buildDeps(env: Env, request: Request): Deps {
  * en la mayoría de casos). Solo se exige si TURNSTILE_SECRET_KEY está configurada.
  */
 export async function verifyTurnstile(env: Env, token: string | undefined, ip: string | null): Promise<boolean> {
-  if (!env.TURNSTILE_SECRET_KEY) return true;
+  // Solo se exige si están las dos claves (si falta la pública, nadie podría pasarla).
+  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return true;
   if (!token) return false;
   const form = new FormData();
   form.append("secret", env.TURNSTILE_SECRET_KEY);
@@ -152,21 +153,59 @@ function correlationId(request: Request): string {
   return /^[0-9a-f-]{36}$/i.test(given) ? given : crypto.randomUUID();
 }
 
+/** Traduce un fallo a una respuesta clara para la persona (sin detalles internos). */
+function errorResponse(e: unknown, cid: string): Response {
+  if (e instanceof LlmError) {
+    if (e.kind === "quota" || e.kind === "network" || (e.kind === "upstream" && e.retryable)) {
+      return problem(503, "temporarily_unavailable", "El servicio de IA está saturado", cid, "Vuelve a intentarlo en un minuto.", undefined, { "retry-after": "60" });
+    }
+    if (e.kind === "auth") {
+      return problem(502, "llm_unavailable", "La IA no está disponible", cid, "El servicio de IA ha rechazado la conexión. Avisa a la persona responsable de la herramienta.");
+    }
+    return problem(502, "llm_error", "La IA devolvió una respuesta que no se pudo usar", cid, "Vuelve a intentarlo; si se repite, repórtalo.");
+  }
+  return problem(500, "internal_error", "Error interno", cid, `Si se repite, repórtalo indicando este código: ${cid.slice(0, 8)}.`);
+}
+
+/**
+ * Diagnóstico para la persona responsable: comprueba si las claves de los
+ * servicios externos funcionan, sin gastar tokens ni enviar textos. Solo
+ * devuelve códigos de estado.
+ */
+async function checkServices(env: Env): Promise<Record<string, unknown>> {
+  const f = fetchImplFor(env);
+  const probe = async (url: string, init?: RequestInit) => {
+    try {
+      const r = await f(url, { ...init, signal: AbortSignal.timeout(8_000) });
+      return { ok: r.ok, status: r.status };
+    } catch {
+      return { ok: false, status: 0 };
+    }
+  };
+  return {
+    mistral: env.MISTRAL_API_KEY
+      ? await probe("https://api.mistral.ai/v1/models", { headers: { authorization: `Bearer ${env.MISTRAL_API_KEY}` } })
+      : { ok: false, status: null, note: "sin clave" },
+    factcheck: env.FACTCHECK_API_KEY
+      ? await probe(`https://factchecktools.googleapis.com/v1alpha1/claims:search?languageCode=es&pageSize=1&query=vacunas&key=${encodeURIComponent(env.FACTCHECK_API_KEY)}`)
+      : { ok: false, status: null, note: "sin clave" },
+  };
+}
+
 export async function handleApi(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const cid = correlationId(request);
   const started = Date.now();
   let response: Response;
+  let errorKind: string | null = null;
   try {
     response = await route(request, env, url, cid);
   } catch (e) {
-    const retryable = e instanceof LlmError && e.retryable;
-    response = retryable
-      ? problem(503, "temporarily_unavailable", "El servicio de IA está saturado", cid, "Vuelve a intentarlo en un minuto.", undefined, { "retry-after": "60" })
-      : problem(500, "internal_error", "Error interno", cid);
+    response = errorResponse(e, cid);
+    errorKind = e instanceof LlmError ? `llm_${e.kind}${e.status ? `_${e.status}` : ""}` : e instanceof Error ? e.name : "unknown";
   }
-  // Registro mínimo: sin contenido, sin IP.
-  console.log(JSON.stringify({ cid, path: url.pathname, status: response.status, ms: Date.now() - started }));
+  // Registro mínimo: sin contenido, sin IP; solo el tipo de error si lo hubo.
+  console.log(JSON.stringify({ cid, path: url.pathname, status: response.status, ms: Date.now() - started, ...(errorKind ? { error: errorKind } : {}) }));
   return response;
 }
 
@@ -179,7 +218,11 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
         status: "ok",
         mode: env.MODE === "live" && env.MISTRAL_API_KEY ? "live" : "demo",
         factcheck_configured: !!env.FACTCHECK_API_KEY,
+        turnstile_configured: !!env.TURNSTILE_SITE_KEY && !!env.TURNSTILE_SECRET_KEY,
         versions: { pipeline: PIPELINE_VERSION, policy: POLICY_VERSION, prompts: PROMPT_VERSIONS },
+        ...(url.searchParams.get("check") === "services" && (await burstAllowed(env, `diag:${request.headers.get("cf-connecting-ip") ?? "local"}`))
+          ? { services: await checkServices(env) }
+          : {}),
       },
       200,
       cid,
@@ -190,7 +233,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     return json(
       {
         mode: env.MODE === "live" && env.MISTRAL_API_KEY ? "live" : "demo",
-        turnstile_site_key: env.TURNSTILE_SITE_KEY || null,
+        turnstile_site_key: (env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY) || null,
         report_url: env.REPORT_URL || null,
         contact_email: env.CONTACT_EMAIL || null,
         factcheck_configured: !!env.FACTCHECK_API_KEY,

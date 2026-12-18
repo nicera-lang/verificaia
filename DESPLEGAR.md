@@ -86,8 +86,8 @@ La herramienta quedará en `https://verificaia.<tu-subdominio>.workers.dev`.
 ## Paso 6. Protección frente a abusos (muy recomendable)
 
 1. **Turnstile** (anti-bots, gratuito): en el panel de Cloudflare → Turnstile → «Add widget»
-   con el dominio de tu herramienta. Copia la *site key* en `TURNSTILE_SITE_KEY` de
-   `wrangler.toml` y guarda la *secret key* con `npx wrangler secret put TURNSTILE_SECRET_KEY`.
+   con el dominio de tu herramienta. Guarda las dos claves como **Secret** en el panel del Worker
+   (Settings → Variables and Secrets): `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`.
 2. **Límite global**: en el panel de Cloudflare, crea una regla de *rate limiting* para
    `/api/v1/claims/extract` (por ejemplo, 10 peticiones por IP al día). El límite del propio
    código es aproximado.

@@ -74,11 +74,12 @@ describe("configuración pública y anti-bots", () => {
     expect(body).not.toContain("secreto");
     expect(body).not.toContain('"k"');
   });
-  it("sin clave secreta, Turnstile no se exige", async () => {
+  it("sin las dos claves, Turnstile no se exige (evita bloquear a todo el mundo)", async () => {
     expect(await verifyTurnstile(env, undefined, null)).toBe(true);
+    expect(await verifyTurnstile({ ...env, TURNSTILE_SECRET_KEY: "s" }, undefined, null)).toBe(true);
   });
   it("con clave secreta, exige un token válido", async () => {
-    const withTs = { ...env, TURNSTILE_SECRET_KEY: "s" };
+    const withTs = { ...env, TURNSTILE_SECRET_KEY: "s", TURNSTILE_SITE_KEY: "pub" };
     expect(await verifyTurnstile(withTs, undefined, null)).toBe(false);
     setFetchForTests((async () => Response.json({ success: false })) as typeof fetch);
     const r = await handleApi(post("/api/v1/claims/extract", { text: "El paro juvenil en España fue del 15 % en 2024.", personal_data_ack: true, turnstile_token: "malo" }), withTs);

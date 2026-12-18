@@ -89,41 +89,84 @@ export type AssessRequest = z.infer<typeof AssessRequest>;
 
 /* ---------- Salidas de los modelos de lenguaje ---------- */
 
+/* Salidas de la IA: tolerantes con pequeñas desviaciones de formato (números
+   como texto, textos demasiado largos, tipos en español) para no fallar por
+   detalles; lo que no se puede interpretar se descarta o se recorta. */
+const prob = z.preprocess((v) => {
+  const n = typeof v === "string" ? Number(v.replace(",", ".")) : v;
+  return typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n > 1 && n <= 100 ? n / 100 : n)) : 0.5;
+}, z.number().min(0).max(1));
+const clip = (max: number) => z.preprocess((v) => (v == null ? "" : String(v)).slice(0, max), z.string());
+const clipOrNull = (max: number) => z.preprocess((v) => (v == null || v === "" ? null : String(v).slice(0, max)), z.string().nullable());
+const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, "_");
+
+const CLAIM_TYPE_SYNONYMS: Record<string, (typeof CLAIM_TYPES)[number]> = {
+  hecho: "factual", factica: "factual", fact: "factual",
+  estadistica: "statistical", estadistico: "statistical", numerica: "statistical", statistic: "statistical",
+  causalidad: "causal",
+  cita: "attributed_quote", cita_atribuida: "attributed_quote", quote: "attributed_quote",
+  opinion: "opinion", valoracion: "opinion",
+  prediccion: "prediction", pronostico: "prediction",
+  satira: "satire", humor: "satire",
+  no_verificable: "unverifiable", inverificable: "unverifiable",
+};
+const claimType = z.preprocess((v) => {
+  const k = norm(v);
+  if ((CLAIM_TYPES as readonly string[]).includes(k)) return k;
+  // Desconocido → «factual»: se comprueba igual y las reglas se abstienen si no hay pruebas.
+  return CLAIM_TYPE_SYNONYMS[k] ?? "factual";
+}, z.enum(CLAIM_TYPES));
+
 export const LlmExtraction = z.object({
   claims: z
     .array(
       z.object({
-        claim_text: z.string().min(5).max(600),
-        normalized_claim: z.string().min(5).max(400),
-        claim_type: z.enum(CLAIM_TYPES),
-        temporal_scope: z.string().nullable().optional(),
-        geographic_scope: z.string().nullable().optional(),
-        checkworthy: z.number().min(0).max(1),
-      }),
+        claim_text: clip(600).pipe(z.string().min(5)),
+        normalized_claim: z.string().optional(),
+        claim_type: claimType,
+        temporal_scope: clipOrNull(100).optional(),
+        geographic_scope: clipOrNull(100).optional(),
+        checkworthy: prob.optional(),
+      }).transform((c) => ({
+        ...c,
+        normalized_claim: (c.normalized_claim && c.normalized_claim.length >= 5 ? c.normalized_claim : c.claim_text).slice(0, 400),
+        checkworthy: c.checkworthy ?? 0.5,
+      })),
     )
-    .max(40),
+    .transform((a) => a.slice(0, 40)),
 });
 export type LlmExtraction = z.infer<typeof LlmExtraction>;
+
+const stance = z.preprocess((v) => {
+  const k = norm(v);
+  const map: Record<string, string> = { apoya: "supports", respalda: "supports", confirma: "supports", contradice: "contradicts", desmiente: "contradicts", refuta: "contradicts", neutral: "neutral", neutra: "neutral", insuficiente: "insufficient" };
+  return (STANCES as readonly string[]).includes(k) ? k : map[k] ?? "insufficient";
+}, z.enum(STANCES));
+const sameClaim = z.preprocess((v) => {
+  const k = norm(v);
+  return ["same", "variant", "different", "not_applicable"].includes(k) ? k : undefined;
+}, z.enum(["same", "variant", "different", "not_applicable"]).optional());
 
 export const LlmReading = z.object({
   readings: z.array(
     z.object({
-      evidence_id: z.string(),
-      stance: z.enum(STANCES),
-      quote: z.string().max(600).nullable(),
-      same_claim: z.enum(["same", "variant", "different", "not_applicable"]).optional(),
-      confidence: z.number().min(0).max(1),
+      evidence_id: z.preprocess((v) => String(v ?? ""), z.string()),
+      stance,
+      quote: clipOrNull(600).optional().transform((q) => q ?? null),
+      same_claim: sameClaim,
+      confidence: prob.optional().transform((c) => c ?? 0.5),
     }),
   ),
 });
 export type LlmReading = z.infer<typeof LlmReading>;
 
 export const LlmVerdict = z.object({
-  label: z.enum(LABELS),
-  rationale: z.string().max(1_200),
-  cited_evidence_ids: z.array(z.string()).max(20),
-  confidence: z.number().min(0).max(1),
-  what_would_change: z.string().max(400),
+  // Etiqueta desconocida → abstenerse («insufficient»): nunca se inventa un veredicto.
+  label: z.preprocess((v) => ((LABELS as readonly string[]).includes(norm(v)) ? norm(v) : "insufficient"), z.enum(LABELS)),
+  rationale: clip(1_200),
+  cited_evidence_ids: z.preprocess((v) => (Array.isArray(v) ? v.map(String).slice(0, 20) : []), z.array(z.string())),
+  confidence: prob.optional().transform((c) => c ?? 0.3),
+  what_would_change: clip(400).optional().transform((w) => w ?? ""),
 });
 export type LlmVerdict = z.infer<typeof LlmVerdict>;
 

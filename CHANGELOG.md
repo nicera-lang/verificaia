@@ -1,5 +1,17 @@
 # Cambios
 
+## 1.2.1 — 2026-12-18
+
+### Corregido
+- «Error interno» al analizar en modo real: si la IA falla (clave rechazada, respuesta con formato inesperado), las afirmaciones se separan por frases y el análisis continúa con un aviso. Cuota agotada → mensaje «saturado, reintenta en un minuto».
+- Las respuestas de Mistral se aceptan aunque traigan pequeñas desviaciones (números como texto, tipos en español, textos largos).
+- Mensajes de error claros con código de referencia; el registro anota el tipo de fallo (sin contenido).
+
+### Añadido
+- Diagnóstico para la persona responsable: `/api/v1/health?check=services` comprueba si las claves de Mistral y Google funcionan (solo códigos de estado, sin gastar tokens).
+- Turnstile: las dos claves se guardan como Secret en el panel (ya no en `wrangler.toml`), solo se exige si están las dos, modo «solo si hace falta interacción» y mensajes si el widget no carga.
+- `REPORT_URL` apunta a las incidencias del repositorio; enlace al código en el aviso legal.
+
 ## 1.2.0 — 2026-12-17
 
 ### Diseño

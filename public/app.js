@@ -158,6 +158,8 @@ async function runAnalysis(evt) {
   if (text.length < 20) problems.push("Escribe o pega un texto de al menos 20 caracteres.");
   if (text.length > MAX_CHARS) problems.push("El texto supera 20.000 caracteres.");
   if (!$("ack").checked) problems.push("Marca la casilla del aviso sobre datos personales.");
+  if (turnstileWidget !== null && !turnstileToken) problems.push("Espera unos segundos a que termine la comprobación de seguridad (anti-bots) y vuelve a pulsar «Analizar».");
+  if (turnstileFailed) problems.push("No se pudo completar la comprobación de seguridad. Recarga la página; si usas un bloqueador de anuncios, desactívalo para esta web.");
   if (problems.length) {
     errorBox.textContent = problems.join(" ");
     errorBox.hidden = false;
@@ -176,7 +178,7 @@ async function runAnalysis(evt) {
   try {
     markStep(0, "active");
     const ex = await api("/claims/extract", { text, country, reference_date, personal_data_ack: true, turnstile_token: turnstileToken ?? undefined });
-    if (turnstileWidget !== null) { window.turnstile?.reset(turnstileWidget); turnstileToken = null; }
+    if (turnstileWidget !== null && turnstileWidget !== -1) { window.turnstile?.reset(turnstileWidget); turnstileToken = null; }
     markStep(0, "done");
     const assessments = [];
     markStep(1, "active");
@@ -534,6 +536,7 @@ async function ocrPdfPages() {
 let config = {};
 let turnstileToken = null;
 let turnstileWidget = null;
+let turnstileFailed = false;
 function setupTurnstile(siteKey) {
   const script = document.createElement("script");
   script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -542,10 +545,13 @@ function setupTurnstile(siteKey) {
     turnstileWidget = window.turnstile.render("#turnstile", {
       sitekey: siteKey,
       language: "es",
-      callback: (t) => { turnstileToken = t; },
+      appearance: "interaction-only",
+      callback: (t) => { turnstileToken = t; turnstileFailed = false; },
       "expired-callback": () => { turnstileToken = null; },
+      "error-callback": () => { turnstileToken = null; turnstileFailed = true; },
     });
   };
+  script.onerror = () => { turnstileFailed = true; turnstileWidget = -1; };
   document.head.append(script);
 }
 

@@ -22,10 +22,8 @@ MAX_CLAIMS = "8"
 DAILY_LIMIT_PER_IP = "10"
 # Dónde se reciben los informes de error de la gente (p. ej., formulario o
 # https://github.com/USUARIO/verificaia/issues/new). Vacío: solo se copia el informe.
-REPORT_URL = ""
+REPORT_URL = "https://github.com/nicera-lang/verificaia/issues/new"
 CONTACT_EMAIL = "nicera@unex.es"
-# Clave pública de Cloudflare Turnstile (anti-bots). Vacía: desactivado.
-TURNSTILE_SITE_KEY = ""
 
 # Límite de ráfagas por IP (anti-abuso). Aproximado y por centro de datos de
 # Cloudflare; se suma al límite diario de DAILY_LIMIT_PER_IP y a Turnstile.
@@ -52,5 +50,8 @@ invocation_logs = false
 # Secretos (no se escriben aquí; se crean con `npx wrangler secret put NOMBRE`):
 #   MISTRAL_API_KEY      clave de la API de Mistral (plan gratuito con exclusión del entrenamiento)
 #   FACTCHECK_API_KEY    clave de Google Fact Check Tools API
-#   TURNSTILE_SECRET_KEY clave secreta de Turnstile (si se activa)
+#   TURNSTILE_SITE_KEY   clave de sitio de Turnstile (pública; se guarda como
+#                        Secret en el panel para que GitHub no la borre)
+#   TURNSTILE_SECRET_KEY clave secreta de Turnstile
+#   Turnstile solo se activa si existen las dos.
 #   NCBI_API_KEY         opcional: sube el límite de PubMed de 3 a 10 peticiones/s

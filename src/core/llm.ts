@@ -28,8 +28,11 @@ export interface Llm {
   judge(claim: Claim, items: EvidenceForJudge[]): Promise<z.infer<typeof LlmVerdict>>;
 }
 
+/** Tipo de fallo de la IA, para responder con un mensaje claro y registrarlo sin contenido. */
+export type LlmErrorKind = "auth" | "quota" | "upstream" | "bad_output" | "network";
+
 export class LlmError extends Error {
-  constructor(message: string, readonly retryable: boolean) {
+  constructor(message: string, readonly retryable: boolean, readonly kind: LlmErrorKind = "upstream", readonly status?: number) {
     super(message);
   }
 }
@@ -49,11 +52,13 @@ export class MistralLlm implements Llm {
   readonly name = "mistral";
   constructor(private readonly opts: MistralOptions) {}
 
-  private async callJson<T>(model: string, system: string, data: unknown, schema: z.ZodType<T>): Promise<T> {
+  private async callJson<S extends z.ZodTypeAny>(model: string, system: string, data: unknown, schema: S): Promise<z.output<S>> {
     const doFetch = this.opts.fetchImpl ?? fetch;
     let lastError = "";
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await doFetch("https://api.mistral.ai/v1/chat/completions", {
+      let res: Response;
+      try {
+        res = await doFetch("https://api.mistral.ai/v1/chat/completions", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${this.opts.apiKey}` },
         body: JSON.stringify({
@@ -66,9 +71,13 @@ export class MistralLlm implements Llm {
             { role: "user", content: JSON.stringify({ datos: data }) },
           ],
         }),
-      });
-      if (res.status === 429) throw new LlmError("Límite del modelo de lenguaje alcanzado", true);
-      if (!res.ok) throw new LlmError(`El modelo de lenguaje respondió ${res.status}`, res.status >= 500);
+        });
+      } catch {
+        throw new LlmError("No se pudo conectar con el modelo de lenguaje", true, "network");
+      }
+      if (res.status === 429) throw new LlmError("Límite del modelo de lenguaje alcanzado", true, "quota", 429);
+      if (res.status === 401 || res.status === 403) throw new LlmError("Clave del modelo de lenguaje no válida o sin permisos", false, "auth", res.status);
+      if (!res.ok) throw new LlmError(`El modelo de lenguaje respondió ${res.status}`, res.status >= 500, "upstream", res.status);
       const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       const content = body.choices?.[0]?.message?.content ?? "";
       try {
@@ -79,7 +88,7 @@ export class MistralLlm implements Llm {
         lastError = String(e);
       }
     }
-    throw new LlmError(`Salida del modelo no válida: ${lastError.slice(0, 200)}`, false);
+    throw new LlmError(`Salida del modelo no válida: ${lastError.slice(0, 200)}`, false, "bad_output");
   }
 
   extractClaims(text: string, maxClaims: number, country: string) {
