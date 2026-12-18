@@ -19,7 +19,7 @@ MODE = "live"
 LLM_MODEL_READER = "mistral-small-latest"
 LLM_MODEL_JUDGE = "mistral-large-latest"
 MAX_CLAIMS = "8"
-DAILY_LIMIT_PER_IP = "10"
+DAILY_LIMIT_PER_IP = "30"
 # Dónde se reciben los informes de error de la gente (p. ej., formulario o
 # https://github.com/USUARIO/verificaia/issues/new). Vacío: solo se copia el informe.
 REPORT_URL = "https://github.com/nicera-lang/verificaia/issues/new"
@@ -34,7 +34,16 @@ name = "RATE_LIMITER"
 namespace_id = "7311"
 
   [ratelimits.simple]
-  limit = 6
+  limit = 15
+  period = 60
+
+# Comprobaciones por IP (cada análisis hace una por afirmación, hasta 8).
+[[ratelimits]]
+name = "ASSESS_LIMITER"
+namespace_id = "7312"
+
+  [ratelimits.simple]
+  limit = 60
   period = 60
 
 # Registros de errores en Cloudflare (Workers Logs). No se registran los
@@ -54,4 +63,6 @@ invocation_logs = false
 #                        Secret en el panel para que GitHub no la borre)
 #   TURNSTILE_SECRET_KEY clave secreta de Turnstile
 #   Turnstile solo se activa si existen las dos.
+#   DIAG_TOKEN           token largo y aleatorio para el diagnóstico (?check=…);
+#                        el mismo valor como secreto del repositorio para la vigilancia diaria
 #   NCBI_API_KEY         opcional: sube el límite de PubMed de 3 a 10 peticiones/s

@@ -1,5 +1,36 @@
 # Cambios
 
+## 2.0.0 — 2026-12-18
+
+### Producto y diseño
+- Titular del resultado en una frase clara y guía «Cómo leer este resultado» con los 11 estados.
+- Modo **Lectura fácil** (frases cortas por afirmación), recordado en el navegador.
+- Resultados **por partes**: las tarjetas aparecen al extraer y se completan según termina cada comprobación (2 en paralelo); no se cierran los detalles abiertos ni se pierde el foco.
+- **Compartir resultado**: enlace con un resumen codificado en la propia URL (no se guarda nada en el servidor) y tarjeta-imagen 1200×630; página `resultado.html` que valida el contenido antes de mostrarlo.
+- **Compartir desde otras apps** (Web Share Target): con la web instalada en el móvil, «Compartir → VerificaIA» pega el texto o el enlace.
+- Enlaces de **búsqueda inversa de imágenes** (Google Lens, TinEye, Bing).
+- Aviso visible de uso de IA y **política de correcciones** con registro público.
+
+### Verificación
+- Nuevas series oficiales comprobadas en la API de Eurostat: precio de la vivienda (prc_hpi_a) y población extranjera (migr_pop1ctz).
+- Conjunto de **casos reales** (`eval/casos-reales.csv`) y evaluación con la IA real (`npm run eval:real`, workflow manual) con métricas de acierto, errores graves y abstención.
+
+### Fiabilidad, seguridad y rendimiento
+- Caché en memoria de respuestas de fuentes públicas (6 h; verificaciones 1 h). Nunca guarda textos de las personas.
+- Reintento con espera ante el límite por segundo de Mistral (429).
+- Límite por IP también en `/claims/assess` (60/min) y límites más holgados para redes compartidas (análisis 15/min y 30/día).
+- Diagnóstico de servicios protegido con `DIAG_TOKEN`; vigilancia diaria automática en GitHub Actions.
+- Lectura del cuerpo de las peticiones con tope de 64 KB aunque no se declare el tamaño.
+
+## 1.2.2 — 2026-12-18
+
+### Corregido
+- La IA real dejaba de usarse y aparecía «separador automático por frases». Ahora se entienden las respuestas de Mistral aunque lleguen como lista de fragmentos (razonamiento + texto), dentro de un bloque de código, con texto alrededor, como lista sin envoltorio o con nombres de campo en español. Límite de respuesta ampliado a 4.000 tokens.
+
+### Añadido
+- Autodiagnóstico de la IA: `/api/v1/health?check=llm` hace una prueba mínima con una frase fija (sin datos de nadie) e indica si la extracción y el juez funcionan y, si no, por qué.
+- Si la IA falla, el aviso muestra un código (p. ej., `bad_output`) y el registro anota la etapa y los campos afectados, sin contenido.
+
 ## 1.2.1 — 2026-12-18
 
 ### Corregido
