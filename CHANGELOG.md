@@ -1,5 +1,14 @@
 # Cambios
 
+## 2.1.0 — 2026-12-18
+
+### Cambiado
+- **IA gratuita con Cloudflare Workers AI** (binding `[ai]`, modelo Llama 3.1 8B por defecto, configurable). Mistral dejó de ofrecer uso gratuito de la API (respondía 402); queda como respaldo si hay clave con saldo, y para quien use su propia clave.
+- Si se agota la cuota diaria de IA, el análisis continúa sin IA y lo indica con un código (antes devolvía error 503).
+- La evaluación con casos reales usa Workers AI por su API REST (`CF_ACCOUNT_ID`, `CF_API_TOKEN`).
+- Privacidad y método actualizados: Cloudflare como proveedor de IA.
+- Pruebas de extremo a extremo y `npm run dev:local` sin el binding de IA (en local exige sesión remota).
+
 ## 2.0.0 — 2026-12-18
 
 ### Producto y diseño

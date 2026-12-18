@@ -30,7 +30,7 @@ import { demoFactChecks, searchFactChecks, verifierSearchLinks } from "../connec
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "2.0.0";
+export const PIPELINE_VERSION = "2.1.0";
 
 export interface Deps {
   llm: Llm;
@@ -76,7 +76,8 @@ export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractR
   } catch (e) {
     // Si la IA falla (clave, cuota, formato), se separan las afirmaciones con
     // reglas sencillas para no dejar a la persona sin análisis.
-    if (!(e instanceof LlmError) || e.kind === "quota") throw e;
+    // Cualquier fallo de la IA (incluida la cuota diaria agotada) degrada a reglas.
+    if (!(e instanceof LlmError)) throw e;
     const code = `${e.kind}${e.status ? `_${e.status}` : ""}`;
     // Registro sin contenido: solo el tipo de fallo y rutas de campos.
     console.log(JSON.stringify({ evt: "llm_fallback", stage: "extract", code, detail: e.detail ?? null }));

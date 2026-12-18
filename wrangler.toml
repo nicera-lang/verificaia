@@ -18,12 +18,22 @@ not_found_handling = "404-page"
 MODE = "live"
 LLM_MODEL_READER = "mistral-small-latest"
 LLM_MODEL_JUDGE = "mistral-large-latest"
+# Modelos de Workers AI. El de 8B da unos 40 análisis/día gratis (estimación);
+# @cf/meta/llama-3.3-70b-instruct-fp8-fast es mejor pero gasta unas 5 veces más.
+AI_MODEL_READER = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+AI_MODEL_JUDGE = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 MAX_CLAIMS = "8"
 DAILY_LIMIT_PER_IP = "30"
 # Dónde se reciben los informes de error de la gente (p. ej., formulario o
 # https://github.com/USUARIO/verificaia/issues/new). Vacío: solo se copia el informe.
 REPORT_URL = "https://github.com/nicera-lang/verificaia/issues/new"
 CONTACT_EMAIL = "nicera@unex.es"
+
+# IA de Cloudflare (Workers AI): gratis hasta una cuota diaria y sin claves.
+# Cloudflare declara que no entrena modelos con el contenido procesado.
+# Si se agota la cuota del día, la herramienta sigue funcionando sin IA.
+[ai]
+binding = "AI"
 
 # Límite de ráfagas por IP (anti-abuso). Aproximado y por centro de datos de
 # Cloudflare; se suma al límite diario de DAILY_LIMIT_PER_IP y a Turnstile.

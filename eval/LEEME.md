@@ -18,9 +18,15 @@ Reparto recomendado: 120 bulos desmentidos por verificadores reconocidos, 40 dat
 
 ## Cómo ejecutarla
 
-En GitHub: **Actions → «Evaluación con casos reales» → Run workflow**. Usa los secretos del repositorio `MISTRAL_API_KEY` y `FACTCHECK_API_KEY` (Settings → Secrets and variables → Actions). El informe (`informe.md`) queda como artefacto descargable de la ejecución.
+En GitHub: **Actions → «Evaluación con casos reales» → Run workflow**. Usa estos secretos del repositorio (Settings → Secrets and variables → Actions):
 
-En local: `EVAL_REAL=1 MISTRAL_API_KEY=… FACTCHECK_API_KEY=… npm run eval:real`.
+- `CF_ACCOUNT_ID` y `CF_API_TOKEN`: para usar Workers AI, la misma IA que la web. El token se crea en Cloudflare → My Profile → API Tokens, con el permiso «Workers AI: Read».
+- `FACTCHECK_API_KEY`: verificaciones previas de Google.
+- `MISTRAL_API_KEY` (opcional): solo si no hay credenciales de Cloudflare y la cuenta de Mistral tiene saldo.
+
+La evaluación gasta parte de la cuota gratuita diaria de Workers AI: lánzala cuando la web tenga poco uso o divídela en tandas. El informe (`informe.md`) queda como artefacto descargable de la ejecución.
+
+En local: `EVAL_REAL=1 CF_ACCOUNT_ID=… CF_API_TOKEN=… FACTCHECK_API_KEY=… npm run eval:real`.
 
 ## Qué se mide
 

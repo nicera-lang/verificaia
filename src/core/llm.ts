@@ -89,55 +89,33 @@ interface MistralOptions {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export class MistralLlm implements Llm {
-  readonly name = "mistral";
-  constructor(private readonly opts: MistralOptions) {}
+/** Respuesta en bruto de un proveedor de chat. */
+interface RawChat {
+  content: unknown;
+  finish?: string;
+}
 
-  private async callJson<S extends z.ZodTypeAny>(model: string, system: string, data: unknown, schema: S): Promise<z.output<S>> {
-    const doFetch = this.opts.fetchImpl ?? fetch;
+/**
+ * Base común: los prompts, la validación y los reintentos por formato son los
+ * mismos para cualquier proveedor; cada proveedor solo implementa chat().
+ */
+abstract class JsonChatLlm implements Llm {
+  abstract readonly name: string;
+  protected abstract readonly readerModel: string;
+  protected abstract readonly judgeModel: string;
+  protected abstract chat(model: string, system: string, user: string): Promise<RawChat>;
+
+  protected async callJson<S extends z.ZodTypeAny>(model: string, system: string, data: unknown, schema: S): Promise<z.output<S>> {
     let lastError = "";
-    let rateRetries = 0;
     for (let attempt = 0; attempt < 2; attempt++) {
-      let res: Response;
-      try {
-        res = await doFetch("https://api.mistral.ai/v1/chat/completions", {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${this.opts.apiKey}` },
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          max_tokens: 4_000,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: JSON.stringify({ datos: data }) },
-          ],
-        }),
-        });
-      } catch {
-        throw new LlmError("No se pudo conectar con el modelo de lenguaje", true, "network");
-      }
-      if (res.status === 429) {
-        // Límite por segundo del proveedor: se espera y se reintenta (máx. 2 veces).
-        if (rateRetries < 2) {
-          rateRetries++;
-          attempt--;
-          await sleep(this.opts.retryDelayMs ?? 1_500 * rateRetries);
-          continue;
-        }
-        throw new LlmError("Límite del modelo de lenguaje alcanzado", true, "quota", 429);
-      }
-      if (res.status === 401 || res.status === 403) throw new LlmError("Clave del modelo de lenguaje no válida o sin permisos", false, "auth", res.status);
-      if (!res.ok) throw new LlmError(`El modelo de lenguaje respondió ${res.status}`, res.status >= 500, "upstream", res.status);
-      const body = (await res.json().catch(() => ({}))) as { choices?: { message?: { content?: unknown }; finish_reason?: string }[] };
-      const choice = body.choices?.[0];
-      const text = contentToJsonText(choice?.message?.content);
+      const raw = await this.chat(model, system, JSON.stringify({ datos: data }));
+      const text = contentToJsonText(raw.content);
       try {
         const parsed = schema.safeParse(JSON.parse(text));
         if (parsed.success) return parsed.data;
         lastError = `esquema: ${describeIssues(parsed.error)}`;
       } catch {
-        lastError = `json: ${text ? "no se pudo leer" : "vacío"}${choice?.finish_reason === "length" ? " (respuesta cortada)" : ""}; tipo=${Array.isArray(choice?.message?.content) ? "lista" : typeof choice?.message?.content}`;
+        lastError = `json: ${text ? "no se pudo leer" : "vacío"}${raw.finish === "length" ? " (respuesta cortada)" : ""}; tipo=${Array.isArray(raw.content) ? "lista" : typeof raw.content}`;
       }
     }
     const err = new LlmError("Salida del modelo no válida", false, "bad_output");
@@ -147,7 +125,7 @@ export class MistralLlm implements Llm {
 
   extractClaims(text: string, maxClaims: number, country: string) {
     return this.callJson(
-      this.opts.readerModel,
+      this.readerModel,
       EXTRACT_SYSTEM.replace("{MAX}", String(maxClaims)),
       { texto: text, pais_por_defecto: country },
       LlmExtraction,
@@ -155,13 +133,13 @@ export class MistralLlm implements Llm {
   }
 
   async toEnglishQuery(claim: Claim): Promise<string | null> {
-    const r = await this.callJson(this.opts.readerModel, QUERY_SYSTEM, { afirmacion: claim.normalized_claim }, z.object({ query: z.string().min(3).max(200) }));
+    const r = await this.callJson(this.readerModel, QUERY_SYSTEM, { afirmacion: claim.normalized_claim }, z.object({ query: z.string().min(3).max(200) }));
     return r.query;
   }
 
   readEvidence(claim: Claim, evidence: Evidence[]) {
     return this.callJson(
-      this.opts.readerModel,
+      this.readerModel,
       READ_SYSTEM,
       {
         afirmacion: claim.normalized_claim,
@@ -181,7 +159,7 @@ export class MistralLlm implements Llm {
 
   judge(claim: Claim, items: EvidenceForJudge[]) {
     return this.callJson(
-      this.opts.judgeModel,
+      this.judgeModel,
       JUDGE_SYSTEM,
       {
         afirmacion: claim.normalized_claim,
@@ -200,6 +178,137 @@ export class MistralLlm implements Llm {
       LlmVerdict,
     );
   }
+}
+
+export class MistralLlm extends JsonChatLlm {
+  readonly name = "mistral";
+  protected readonly readerModel: string;
+  protected readonly judgeModel: string;
+  constructor(private readonly opts: MistralOptions) {
+    super();
+    this.readerModel = opts.readerModel;
+    this.judgeModel = opts.judgeModel;
+  }
+
+  protected async chat(model: string, system: string, user: string): Promise<RawChat> {
+    const doFetch = this.opts.fetchImpl ?? fetch;
+    for (let rateRetries = 0; ; rateRetries++) {
+      let res: Response;
+      try {
+        res = await doFetch("https://api.mistral.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${this.opts.apiKey}` },
+          body: JSON.stringify({
+            model,
+            temperature: 0,
+            max_tokens: 4_000,
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user },
+            ],
+          }),
+        });
+      } catch {
+        throw new LlmError("No se pudo conectar con el modelo de lenguaje", true, "network");
+      }
+      if (res.status === 429) {
+        // Límite por segundo del proveedor: se espera y se reintenta (máx. 2 veces).
+        if (rateRetries < 2) {
+          await sleep(this.opts.retryDelayMs ?? 1_500 * (rateRetries + 1));
+          continue;
+        }
+        throw new LlmError("Límite del modelo de lenguaje alcanzado", true, "quota", 429);
+      }
+      if (res.status === 401 || res.status === 403) throw new LlmError("Clave del modelo de lenguaje no válida o sin permisos", false, "auth", res.status);
+      if (!res.ok) throw new LlmError(`El modelo de lenguaje respondió ${res.status}`, res.status >= 500, "upstream", res.status);
+      const body = (await res.json().catch(() => ({}))) as { choices?: { message?: { content?: unknown }; finish_reason?: string }[] };
+      const choice = body.choices?.[0];
+      return { content: choice?.message?.content, finish: choice?.finish_reason };
+    }
+  }
+}
+
+/** Interfaz mínima del binding de Workers AI (env.AI). */
+export interface WorkersAiBinding {
+  run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
+}
+
+/**
+ * Workers AI por su API REST (para usarlo fuera del Worker, p. ej. en la
+ * evaluación desde GitHub Actions). Necesita el ID de cuenta y un token con
+ * permiso «Workers AI: Read».
+ */
+export function workersAiRest(accountId: string, token: string, fetchImpl: typeof fetch = fetch): WorkersAiBinding {
+  return {
+    async run(model, inputs) {
+      const res = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify(inputs),
+      });
+      const body = (await res.json().catch(() => ({}))) as { result?: unknown; success?: boolean; errors?: { message?: string }[] };
+      if (!res.ok || body.success === false) throw new Error(`${res.status} ${body.errors?.map((e) => e.message).join("; ") ?? ""}`);
+      return body.result;
+    },
+  };
+}
+
+/**
+ * Workers AI de Cloudflare: se ejecuta en la misma red que la web, sin claves,
+ * con una cuota diaria gratuita. Cloudflare declara que no entrena modelos con
+ * el contenido procesado. Si se agota la cuota, falla con tipo "quota".
+ */
+export class WorkersAiLlm extends JsonChatLlm {
+  readonly name = "workers-ai";
+  constructor(private readonly ai: WorkersAiBinding, protected readonly readerModel: string, protected readonly judgeModel: string) {
+    super();
+  }
+
+  protected async chat(model: string, system: string, user: string): Promise<RawChat> {
+    let out: unknown;
+    try {
+      out = await this.ai.run(model, {
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        max_tokens: 2_048,
+        temperature: 0,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/allocation|neuron|limit|quota|exceeded|capacity|429/i.test(msg)) throw new LlmError("Cuota diaria de IA agotada", true, "quota");
+      const err = new LlmError("Error de Workers AI", true, "upstream");
+      err.detail = msg.replace(/[^\w\s:.-]/g, "").slice(0, 120);
+      throw err;
+    }
+    const o = (out ?? {}) as { response?: unknown };
+    return { content: o.response ?? out };
+  }
+}
+
+/**
+ * Usa el proveedor principal y, si falla por cuota, red o permisos, prueba el
+ * de respaldo. Los errores de formato no se reintentan en el otro proveedor.
+ */
+export class FallbackLlm implements Llm {
+  readonly name: string;
+  constructor(private readonly primary: Llm, private readonly backup: Llm) {
+    this.name = `${primary.name}+${backup.name}`;
+  }
+  private async run<T>(fn: (l: Llm) => Promise<T>): Promise<T> {
+    try {
+      return await fn(this.primary);
+    } catch (e) {
+      if (e instanceof LlmError && e.kind !== "bad_output") return fn(this.backup);
+      throw e;
+    }
+  }
+  extractClaims(text: string, maxClaims: number, country: string) { return this.run((l) => l.extractClaims(text, maxClaims, country)); }
+  toEnglishQuery(claim: Claim) { return this.run((l) => l.toEnglishQuery(claim)); }
+  readEvidence(claim: Claim, evidence: Evidence[]) { return this.run((l) => l.readEvidence(claim, evidence)); }
+  judge(claim: Claim, items: EvidenceForJudge[]) { return this.run((l) => l.judge(claim, items)); }
 }
 
 /* ------------------------------------------------------------------ */

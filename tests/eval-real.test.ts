@@ -5,11 +5,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MistralLlm } from "../src/core/llm";
+import { MistralLlm, WorkersAiLlm, workersAiRest, type Llm } from "../src/core/llm";
 import { assess, extract } from "../src/core/pipeline";
 import { LABELS } from "../src/core/states";
 
-const RUN = process.env.EVAL_REAL === "1" && !!process.env.MISTRAL_API_KEY;
+const CF = !!process.env.CF_ACCOUNT_ID && !!process.env.CF_API_TOKEN;
+const RUN = process.env.EVAL_REAL === "1" && (CF || !!process.env.MISTRAL_API_KEY);
+const AI_MODEL = process.env.AI_MODEL ?? "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 const GRAVE = new Set(["refuted>supported", "supported>refuted"]);
 const ABSTAIN = new Set(["insufficient", "unproven"]);
 
@@ -38,11 +40,14 @@ describe("conjunto de casos reales", () => {
 describe.runIf(RUN)("evaluación real (EVAL_REAL=1)", () => {
   it("ejecuta los casos y escribe el informe", async () => {
     const cases = readCases(readFileSync("eval/casos-reales.csv", "utf8"));
-    const llm = new MistralLlm({
-      apiKey: process.env.MISTRAL_API_KEY!,
-      readerModel: process.env.LLM_MODEL_READER ?? "mistral-small-latest",
-      judgeModel: process.env.LLM_MODEL_JUDGE ?? "mistral-large-latest",
-    });
+    // Por defecto, el mismo proveedor que la web (Workers AI); Mistral si no hay credenciales de Cloudflare.
+    const llm: Llm = CF
+      ? new WorkersAiLlm(workersAiRest(process.env.CF_ACCOUNT_ID!, process.env.CF_API_TOKEN!), AI_MODEL, AI_MODEL)
+      : new MistralLlm({
+          apiKey: process.env.MISTRAL_API_KEY!,
+          readerModel: process.env.LLM_MODEL_READER ?? "mistral-small-latest",
+          judgeModel: process.env.LLM_MODEL_JUDGE ?? "mistral-large-latest",
+        });
     const deps = { llm, fetchImpl: fetch, mode: "live" as const, factcheckKey: process.env.FACTCHECK_API_KEY, maxClaims: 1, contactEmail: "nicera@unex.es" };
     const rows: string[] = [];
     let ok = 0, grave = 0, abst = 0, fallback = 0;
@@ -66,7 +71,7 @@ describe.runIf(RUN)("evaluación real (EVAL_REAL=1)", () => {
     const pct = (x: number) => `${((100 * x) / n).toFixed(1)} %`;
     writeFileSync("eval/informe.md", [
       `# Informe de evaluación (${new Date().toISOString().slice(0, 10)})`, "",
-      `Casos: ${n} · Acierto exacto: ${ok} (${pct(ok)}) · Errores graves: ${grave} · Abstenciones indebidas: ${abst} (${pct(abst)}) · Extracción sin IA: ${fallback}`, "",
+      `Proveedor: ${llm.name} · Casos: ${n} · Acierto exacto: ${ok} (${pct(ok)}) · Errores graves: ${grave} · Abstenciones indebidas: ${abst} (${pct(abst)}) · Extracción sin IA: ${fallback}`, "",
       "| Caso | Esperado | Obtenido | |", "| --- | --- | --- | --- |", ...rows, "",
     ].join("\n"));
     expect(grave, "Hay errores graves: revisa eval/informe.md").toBe(0);

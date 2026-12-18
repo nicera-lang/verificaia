@@ -2,7 +2,7 @@
  * Worker de Cloudflare: sirve la web estática (public/) y la API /api/v1.
  * Errores en formato Problem Details (RFC 9457). Sin cookies ni datos personales.
  */
-import { DemoLlm, LlmError, MistralLlm, type Llm } from "../core/llm";
+import { DemoLlm, FallbackLlm, LlmError, MistralLlm, WorkersAiLlm, type Llm, type WorkersAiBinding } from "../core/llm";
 import { assess, extract, PIPELINE_VERSION, type Deps } from "../core/pipeline";
 import { POLICY_VERSION } from "../core/rules";
 import { PROMPT_VERSIONS } from "../core/prompts";
@@ -36,6 +36,10 @@ export interface Env {
   RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   /** Límite propio para /claims/assess (un análisis hace una llamada por afirmación). */
   ASSESS_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  /** Workers AI (binding [ai] en wrangler.toml). */
+  AI?: WorkersAiBinding;
+  AI_MODEL_READER?: string;
+  AI_MODEL_JUDGE?: string;
   /** Token para el diagnóstico de servicios (?check=…). Sin él, el diagnóstico está desactivado. */
   DIAG_TOKEN?: string;
 }
@@ -95,17 +99,24 @@ export function allowRequest(ip: string, limit: number, today = new Date().toISO
   return true;
 }
 
+const DEFAULT_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+
+const mistralFor = (env: Env, apiKey: string) =>
+  new MistralLlm({ apiKey, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest", fetchImpl: fetchImplFor(env) });
+
+/** IA del servidor: Workers AI (gratis, cuota diaria) y, si hay clave, Mistral como respaldo. */
+function serverLlm(env: Env): Llm | null {
+  if (env.MODE !== "live") return null;
+  const workers = env.AI ? new WorkersAiLlm(env.AI, env.AI_MODEL_READER || DEFAULT_AI_MODEL, env.AI_MODEL_JUDGE || DEFAULT_AI_MODEL) : null;
+  const mistral = env.MISTRAL_API_KEY ? mistralFor(env, env.MISTRAL_API_KEY) : null;
+  if (workers && mistral) return new FallbackLlm(workers, mistral);
+  return workers ?? mistral;
+}
+
 function buildDeps(env: Env, request: Request): Deps {
   const userKey = request.headers.get("x-mistral-key")?.trim();
   const live = env.MODE === "live" || !!userKey;
-  let llm: Llm;
-  if (userKey) {
-    llm = new MistralLlm({ apiKey: userKey, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest", fetchImpl: fetchImplFor(env) });
-  } else if (env.MODE === "live" && env.MISTRAL_API_KEY) {
-    llm = new MistralLlm({ apiKey: env.MISTRAL_API_KEY, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest", fetchImpl: fetchImplFor(env) });
-  } else {
-    llm = new DemoLlm();
-  }
+  const llm: Llm = userKey ? mistralFor(env, userKey) : serverLlm(env) ?? new DemoLlm();
   return {
     llm,
     fetchImpl: fetchImplFor(env),
@@ -225,13 +236,8 @@ async function checkServices(env: Env): Promise<Record<string, unknown>> {
  * dice si la extracción y el juez funcionan y, si no, por qué.
  */
 async function checkLlm(env: Env): Promise<Record<string, unknown>> {
-  if (!env.MISTRAL_API_KEY) return { ok: false, note: "sin clave" };
-  const llm = new MistralLlm({
-    apiKey: env.MISTRAL_API_KEY,
-    readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest",
-    judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest",
-    fetchImpl: fetchImplFor(env),
-  });
+  const llm = serverLlm(env);
+  if (!llm) return { ok: false, note: "sin IA configurada" };
   const run = async (fn: () => Promise<unknown>) => {
     const t = Date.now();
     try {
@@ -246,8 +252,7 @@ async function checkLlm(env: Env): Promise<Record<string, unknown>> {
   const sentence = "La tasa de paro juvenil en España fue del 28,7 % en 2023 según Eurostat.";
   const claim = { id: "c1", claim_text: sentence, normalized_claim: sentence, claim_type: "statistical" as const, temporal_scope: "2023", geographic_scope: "ES", checkworthy: 0.9, span: [0, sentence.length] as [number, number] };
   return {
-    reader_model: env.LLM_MODEL_READER ?? "mistral-small-latest",
-    judge_model: env.LLM_MODEL_JUDGE ?? "mistral-large-latest",
+    provider: llm.name,
     extract: await run(() => llm.extractClaims(sentence, 3, "ES")),
     judge: await run(() => llm.judge(claim, [])),
   };
@@ -298,7 +303,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     return json(
       {
         status: "ok",
-        mode: env.MODE === "live" && env.MISTRAL_API_KEY ? "live" : "demo",
+        mode: serverLlm(env) ? "live" : "demo",
         factcheck_configured: !!env.FACTCHECK_API_KEY,
         turnstile_configured: !!env.TURNSTILE_SITE_KEY && !!env.TURNSTILE_SECRET_KEY,
         versions: { pipeline: PIPELINE_VERSION, policy: POLICY_VERSION, prompts: PROMPT_VERSIONS },
@@ -312,7 +317,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
   if (path === "/api/v1/config" && request.method === "GET") {
     return json(
       {
-        mode: env.MODE === "live" && env.MISTRAL_API_KEY ? "live" : "demo",
+        mode: serverLlm(env) ? "live" : "demo",
         turnstile_site_key: (env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY) || null,
         report_url: env.REPORT_URL || null,
         contact_email: env.CONTACT_EMAIL || null,

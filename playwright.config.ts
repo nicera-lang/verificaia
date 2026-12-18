@@ -22,7 +22,7 @@ export default defineConfig({
     { name: "movil", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `npx wrangler dev --port ${PORT} --var MODE:demo`,
+    command: `node scripts/e2e-config.mjs && npx wrangler dev -c wrangler.e2e.toml --port ${PORT} --var MODE:demo`,
     url: `http://localhost:${PORT}/api/v1/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

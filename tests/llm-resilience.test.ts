@@ -41,11 +41,12 @@ describe("la IA falla sin tumbar el análisis", () => {
     expect(r.status).toBe(200);
   });
 
-  it("cuota agotada (429): 503 con reintento, no «error interno»", async () => {
+  it("cuota agotada (429 tras reintentos): sigue el análisis sin IA y lo avisa", async () => {
     setFetchForTests(mistral(429) as typeof fetch);
     const r = await handleApi(extractReq(), live);
-    expect(r.status).toBe(503);
-    expect(r.headers.get("retry-after")).toBe("60");
+    expect(r.status).toBe(200);
+    const body = (await r.json()) as { limitations: string[] };
+    expect(body.limitations.join(" ")).toMatch(/código: quota_429/);
   });
 
   it("salida de Mistral con pequeñas desviaciones se acepta", async () => {
@@ -152,5 +153,39 @@ describe("protecciones de la revisión final", () => {
     const big = new ReadableStream({ start(c) { for (let i = 0; i < 80; i++) c.enqueue(new TextEncoder().encode("x".repeat(1024))); c.close(); } });
     const r = await handleApi(new Request("https://x.test/api/v1/claims/extract", { method: "POST", headers: { "content-type": "application/json" }, body: big, duplex: "half" } as RequestInit), live);
     expect(r.status).toBe(413);
+  });
+});
+
+describe("Workers AI (proveedor gratuito de Cloudflare)", () => {
+  afterEach(() => setFetchForTests(null));
+  const claimJson = { claims: [{ claim_text: "La tasa de paro juvenil en España fue del 28,7 % en 2023", claim_type: "statistical", checkworthy: 0.9 }] };
+  const ai = (impl: (model: string, inputs: Record<string, unknown>) => Promise<unknown>) => ({ run: impl });
+
+  it("extrae con Workers AI sin claves y en modo real", async () => {
+    const seen: string[] = [];
+    const env: Env = { ...live, MISTRAL_API_KEY: undefined, AI: ai(async (model, inputs) => { seen.push(model); expect(inputs.max_tokens).toBe(2048); return { response: JSON.stringify(claimJson) }; }) };
+    const r = await handleApi(extractReq(), env);
+    const body = (await r.json()) as { claims: unknown[]; limitations: string[]; versions: { llm: string; mode: string } };
+    expect(body.claims.length).toBe(1);
+    expect(body.versions).toMatchObject({ llm: "workers-ai", mode: "live" });
+    expect(seen[0]).toBe("@cf/meta/llama-3.1-8b-instruct-fp8-fast");
+    const health = await (await handleApi(new Request("https://x.test/api/v1/health"), env)).json();
+    expect(health).toMatchObject({ mode: "live" });
+  });
+
+  it("acepta la respuesta ya como objeto (modo JSON)", async () => {
+    const env: Env = { ...live, MISTRAL_API_KEY: undefined, AI: ai(async () => ({ response: claimJson })) };
+    const body = (await (await handleApi(extractReq(), env)).json()) as { claims: unknown[] };
+    expect(body.claims.length).toBe(1);
+  });
+
+  it("si se agota la cuota diaria, usa Mistral si hay clave; si no, sigue sin IA", async () => {
+    const exhausted = ai(async () => { throw new Error("3036: Account limited: you have used up your daily free allocation of 10,000 neurons"); });
+    setFetchForTests(mistral(200, claimJson) as typeof fetch);
+    const withBackup = (await (await handleApi(extractReq(), { ...live, AI: exhausted })).json()) as { limitations: string[]; versions: { llm: string } };
+    expect(withBackup.versions.llm).toBe("workers-ai+mistral");
+    expect(withBackup.limitations.join(" ")).not.toContain("separador automático");
+    const alone = (await (await handleApi(extractReq(), { ...live, MISTRAL_API_KEY: undefined, AI: exhausted })).json()) as { limitations: string[] };
+    expect(alone.limitations.join(" ")).toMatch(/separador automático.*código: quota/);
   });
 });
