@@ -1,0 +1,83 @@
+# Cambios
+
+## 1.2.0 — 2026-12-17
+
+### Diseño
+- Identidad visual: logotipo, color propio (#0f5f73) con contraste AA en modo claro y oscuro.
+- Selector de entrada como pestañas con icono (siguen siendo botones de opción accesibles).
+- Botones «Prueba un ejemplo» (dato del paro, bulo de salud, opinión).
+- Al analizar, el formulario se pliega y el resultado aparece arriba con contadores por tipo (icono + texto) y el botón «Analizar otro texto».
+- Lenguaje claro: «Dos comprobaciones independientes llegan a la misma conclusión · seguridad media» con explicación desplegable (ⓘ).
+- Acciones del resultado en cuadrícula en el móvil; historial en tarjetas con fecha, número de afirmaciones y resultados.
+- Concordancia singular/plural en resúmenes e historial.
+
+### Desarrollo web
+- Vista previa al compartir (Open Graph y X), icono de pestaña, `manifest.webmanifest` e iconos: se puede instalar como app.
+- pdf.js y Tesseract.js (y el idioma español) alojados en `public/vendor/`: ya no se usa jsDelivr; CSP más estricta.
+- Límite de ráfagas por IP con el binding de Cloudflare `RATE_LIMITER` (6 por minuto, aproximado), además del límite diario y Turnstile.
+- Registros de errores (Workers Logs) sin textos ni cabeceras: solo ruta, estado y duración.
+- Caché: bibliotecas inmutables 1 año; HTML, CSS y JS siempre revalidados y con número de versión.
+- SEO: `robots.txt`, `sitemap.xml`, enlace canónico, datos estructurados y página 404 propia.
+- Pruebas de extremo a extremo con Playwright (ordenador y móvil, accesibilidad con axe) en GitHub Actions.
+- `MODE = "live"` por defecto en `wrangler.toml`.
+
+## 1.1.0 — 2026-12-11
+
+### Añadido
+- **Fuentes dudosas.** Cada fuente se clasifica como «fiable» o «dudosa» con reglas fijas (`src/core/reliability.ts`): verificador no reconocido, sin fecha o sin conclusión; artículo retractado o de poco peso (caso aislado, carta, editorial, preprint); dirección sin https. Una fuente dudosa se etiqueta, nunca cuenta como prueba sólida y no respalda el veredicto de la IA. Si el resultado no es firme, se muestra «fuente dudosa» en lugar de «provisional».
+- **Búsqueda en el historial** por palabra, fuente, resultado o fecha (sin distinguir tildes), con contador accesible.
+
+### Cambiado
+- Historial limitado a los 100 análisis más recientes en cada navegador; los más antiguos se borran solos. Borrar todo pide confirmación.
+- Política de reglas `rules-2026.12-v2`; pipeline 1.1.0.
+- Texto «Provisional: las verificaciones no coinciden del todo» → «Las verificaciones no coinciden del todo».
+
+## 1.0.0 — 11/12/2026
+
+### Añadido
+- **PDF en el navegador** (pdf.js 4.10.38): texto por página, metadatos (título, autoría, fechas)
+  presentados como indicio, sin ejecutar contenido activo; límites de 20 MB y 100 páginas; OCR
+  de las primeras 5 páginas si el PDF está escaneado. El archivo no sale del dispositivo.
+- **Salud con PubMed**: búsqueda en inglés generada por la IA; solo metaanálisis, revisiones
+  sistemáticas, ensayos controlados y guías cuentan como evidencia sólida; los artículos
+  retractados se muestran y se excluyen.
+- **Temas sensibles** (salud, elecciones, derecho): resultado siempre provisional y aviso con
+  la fuente oficial que conviene consultar.
+- **Cloudflare Turnstile** opcional contra bots y endpoint `GET /api/v1/config`.
+- **Reporte de errores** con enlace configurable (`REPORT_URL`).
+- **Páginas legales**: política de privacidad, aviso legal (LSSI y aviso de IA) y declaración de
+  accesibilidad, como plantillas con los datos del titular por completar.
+- **DESPLEGAR.md**: guía de publicación paso a paso.
+- Versiones fijas de Tesseract.js (5.1.1) y pdf.js (4.10.38), comprobadas en el registro npm.
+
+
+## 0.2.0 — 10/12/2026
+
+### Corregido
+- **Error de método: nivel frente a variación.** En la 0.1, «el paro bajó un 5 %» se comparaba
+  con la tasa de paro (p. ej., 10,5 %) y podía salir como falsa. Ahora se distingue:
+  nivel («bajó **al** 10 %»), variación («bajó **un** 2 %», «2 puntos»), tendencia («ha bajado»)
+  y proporción («se duplicó»). Una variación en «%» sobre una tasa se calcula en puntos y en
+  porcentaje relativo; si las dos lecturas no coinciden, se pide revisión humana.
+- Las expresiones regulares no reconocían palabras con tilde («bajó», «subió», «millón») por el
+  comportamiento ASCII de `\b` en JavaScript. Ahora se usan límites de palabra Unicode.
+- Una palabra suelta («población») sin cifra ni tendencia ya no activa una serie estadística.
+
+### Añadido
+- **Tendencias y periodos de comparación:** «entre 2023 y 2025», «desde 2023», «respecto a 2023».
+- **Seis series nuevas de Eurostat**, comprobadas en la API oficial: deuda pública y déficit
+  (% del PIB; el déficit se muestra en positivo), abandono temprano de la educación,
+  población de 25–34 años con estudios superiores y tasa de riesgo de pobreza.
+- **Análisis de enlaces** (`POST /api/v1/articles/fetch`): validación anti-SSRF en cada
+  redirección (máx. 3), bloqueo de IP literales y nombres internos, respeto de robots.txt,
+  límites de 1 MB y 10 s, sin eludir muros de pago. Extrae texto, medio, autoría, fecha de
+  publicación y de actualización y URL canónica; la fecha de publicación rellena la fecha de
+  referencia del análisis.
+- **Evolución del dato** en la interfaz: tabla accesible con los últimos periodos oficiales.
+- Notas metodológicas por serie (p. ej., paro de la EPA frente a paro registrado).
+- 47 pruebas nuevas (102 en total), incluidas 14 cargas de SSRF y 6 casos nuevos en el banco
+  de evaluación.
+
+## 0.1.0 — 10/12/2026
+Primera versión funcional: texto y capturas, verificaciones previas, Eurostat e INE,
+doble verificación reglas + IA, interfaz accesible e historial local.
