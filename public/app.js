@@ -1,4 +1,5 @@
 // VerificaIA – interfaz. Sin dependencias; todo el texto se inserta con textContent.
+import { encodeSummary, summarize } from "./share-codec.js";
 const API = "/api/v1";
 const MAX_CHARS = 20000;
 const $ = (id) => document.getElementById(id);
@@ -148,6 +149,20 @@ function markStep(i, state, label) {
 
 /* ---------- análisis ---------- */
 let current = null;
+/** Comprobaciones simultáneas: equilibrio entre rapidez y límites del proveedor de IA. */
+const ASSESS_CONCURRENCY = 2;
+
+/** Ejecuta fn sobre los elementos con un máximo de n a la vez. */
+async function runPool(items, n, fn) {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+}
 
 async function runAnalysis(evt) {
   evt.preventDefault();
@@ -180,21 +195,7 @@ async function runAnalysis(evt) {
     const ex = await api("/claims/extract", { text, country, reference_date, personal_data_ack: true, turnstile_token: turnstileToken ?? undefined });
     if (turnstileWidget !== null && turnstileWidget !== -1) { window.turnstile?.reset(turnstileWidget); turnstileToken = null; }
     markStep(0, "done");
-    const assessments = [];
     markStep(1, "active");
-    const factual = ex.claims;
-    for (let i = 0; i < factual.length; i++) {
-      $("progress-live").textContent = `Comprobando afirmación ${i + 1} de ${factual.length}`;
-      try {
-        assessments.push(await api("/claims/assess", { claim: factual[i], country, reference_date }));
-      } catch (e) {
-        assessments.push({ claim_id: factual[i].id, error: e.message });
-      }
-      if (i === 0) markStep(2, "active");
-    }
-    markStep(1, "done");
-    markStep(2, "done");
-    markStep(3, "active");
     current = {
       id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
@@ -204,11 +205,38 @@ async function runAnalysis(evt) {
           ? { ...currentArticle, text: undefined } : null,
       },
       extraction: ex,
-      assessments,
+      assessments: [],
+      pending: true,
     };
+    // Resultados por partes: se muestran las afirmaciones en cuanto hay datos,
+    // y cada tarjeta se completa cuando termina su comprobación.
+    renderResults(current, { focus: true });
+    const claims = ex.claims;
+    let done = 0;
+    await runPool(claims, ASSESS_CONCURRENCY, async (claim) => {
+      let result;
+      try {
+        result = await api("/claims/assess", { claim, country, reference_date });
+      } catch (e) {
+        result = { claim_id: claim.id, error: e.message };
+      }
+      current.assessments.push(result);
+      done++;
+      $("progress-live").textContent = `Comprobada ${done} de ${claims.length}`;
+      renderResults(current, { focus: false });
+    });
+    current.pending = false;
+    // Se guarda en el orden de las afirmaciones, no en el de llegada.
+    const order = new Map(claims.map((c, i) => [c.id, i]));
+    current.assessments.sort((a, b) => (order.get(a.claim_id) ?? 0) - (order.get(b.claim_id) ?? 0));
+    markStep(1, "done");
+    markStep(2, "done");
+    markStep(3, "active");
     await saveAnalysis(current).catch(() => {});
     markStep(3, "done");
-    renderResults(current);
+    $("progress").hidden = true;
+    renderResults(current, { focus: false });
+    $("progress-live").textContent = "Análisis terminado.";
     renderHistory();
   } catch (e) {
     errorBox.textContent = `No se pudo completar el análisis. ${e.message}`;
@@ -224,8 +252,8 @@ function showForm(show) {
   $("form").hidden = !show;
   $("analizar").classList.toggle("collapsed", !show);
 }
-function renderResults(a) {
-  $("progress").hidden = true;
+function renderResults(a, { focus = true } = {}) {
+  if (!a.pending) $("progress").hidden = true;
   showForm(false);
   const results = $("results");
   results.hidden = false;
@@ -264,23 +292,107 @@ function renderResults(a) {
     else tally[TONE[as.final.label] ?? "neutral"]++;
   }
   const n = a.extraction.claims.length;
+  const doneCount = a.assessments.length;
   const summaryParts = [
-    el("p", { class: "summary-title" }, el("strong", { text: `${plural(n, "afirmación analizada", "afirmaciones analizadas")}.` })),
+    el("p", { class: "headline", text: headline(a, tally, prior) }),
+    el("p", { class: "summary-title" }, el("strong", { text: a.pending
+      ? `Comprobando ${plural(n, "afirmación", "afirmaciones")}: ${doneCount} de ${n} terminadas…`
+      : `${plural(n, "afirmación analizada", "afirmaciones analizadas")}.` })),
     el("ul", { class: "tally" }, Object.entries(tally).filter(([, v]) => v > 0).map(([k, v]) =>
       el("li", { class: `tally-item tone-${k}` }, icon(k === "doubt" ? "warn" : k), el("span", { class: "tally-n", text: String(v) }), " ", TONE_LABEL[k][v === 1 ? 0 : 1]))),
   ];
   if (lim.length) summaryParts.push(el("p", { class: "hint" }, el("strong", { text: "Limitaciones: " }), lim.join(" ")));
+  summaryParts.push(readingGuide());
   $("summary").replaceChildren(...summaryParts);
+  $("summary").setAttribute("aria-busy", a.pending ? "true" : "false");
+  $("btn-share").disabled = !!a.pending;
 
   // Tarjetas
   const byId = new Map(a.assessments.map((x) => [x.claim_id, x]));
-  $("claims").replaceChildren(...a.extraction.claims.map((c, i) => renderClaim(c, byId.get(c.id), i + 1, a.extraction.claims.length)));
+  updateClaimList(a, byId);
   const v = a.extraction.versions ?? {};
   $("versions").textContent = `pipeline ${v.pipeline}, reglas ${v.policy}, IA ${v.llm}, modo ${v.mode}`;
-  results.focus();
+  if (focus) results.focus();
+}
+
+/**
+ * Actualiza solo las tarjetas que cambian: mientras llegan resultados, no se
+ * cierran los detalles abiertos ni se pierde el foco del teclado o del lector.
+ */
+function updateClaimList(a, byId) {
+  const list = $("claims");
+  const claims = a.extraction.claims;
+  const sameAnalysis = list.dataset.analysis === a.id && list.children.length === claims.length;
+  if (!sameAnalysis) {
+    list.dataset.analysis = a.id;
+    list.replaceChildren(...claims.map((c, i) => claimNode(c, byId.get(c.id), i, claims.length)));
+    return;
+  }
+  claims.forEach((c, i) => {
+    const as = byId.get(c.id);
+    const old = list.children[i];
+    if (old.dataset.state !== claimState(as)) old.replaceWith(claimNode(c, as, i, claims.length));
+  });
+}
+const claimState = (as) => (!as ? "pending" : as.error ? "error" : "done");
+function claimNode(c, as, i, total) {
+  const li = renderClaim(c, as, i + 1, total);
+  li.dataset.state = claimState(as);
+  return li;
+}
+
+/** Frase de resultado principal, en lenguaje claro. */
+function headline(a, tally, prior) {
+  const n = a.extraction.claims.length;
+  if (n === 0) return "No hemos encontrado afirmaciones que se puedan comprobar en este texto.";
+  if (a.pending && a.assessments.length === 0) return "Comprobando las afirmaciones…";
+  const verifiers = new Set(prior.map((p) => p.source_name)).size;
+  if (tally.bad > 0) {
+    const base = tally.bad === n ? (n === 1 ? "Es falso según las fuentes" : "Todo lo comprobado es falso según las fuentes")
+      : `${tally.bad} de ${n} ${n === 1 ? "afirmación es falsa" : "afirmaciones son falsas"} según las fuentes`;
+    return verifiers ? `${base}. Ya ${verifiers === 1 ? "lo había desmentido 1 verificador" : `lo habían desmentido ${verifiers} verificadores`}.` : `${base}.`;
+  }
+  if (tally.warn > 0) return `Cuidado: ${plural(tally.warn, "afirmación engaña o está en disputa", "afirmaciones engañan o están en disputa")}.`;
+  if (tally.ok === n) return n === 1 ? "Las fuentes lo confirman." : "Las fuentes confirman todo lo comprobado.";
+  if (tally.ok > 0) return `${tally.ok} de ${n} ${n === 1 ? "afirmación está confirmada" : "afirmaciones están confirmadas"}; del resto no hay pruebas suficientes.`;
+  if (tally.doubt > 0) return "Solo hemos encontrado fuentes dudosas: no se puede confirmar ni desmentir.";
+  return "No hay pruebas suficientes para confirmarlo ni desmentirlo.";
+}
+
+const EASY_TEXT = {
+  supported: "Es verdad. Las fuentes oficiales o los verificadores lo confirman.",
+  refuted: "Es falso. Las fuentes dicen lo contrario.",
+  misleading: "Engaña. Tiene algo de verdad, pero cambia o esconde datos importantes.",
+  unproven: "No hay pruebas. No hemos encontrado datos que lo demuestren.",
+  disputed: "No está claro. Las fuentes serias no se ponen de acuerdo.",
+  outdated: "Ya no es verdad. Fue cierto antes, pero ha cambiado.",
+  satire: "Es una broma. No es una noticia de verdad.",
+  opinion: "Es una opinión. No se puede decir si es verdad o mentira.",
+  prediction: "Habla del futuro. Todavía no se puede comprobar.",
+  unverifiable: "No se puede comprobar. Es demasiado general.",
+  insufficient: "No lo sabemos. No tenemos datos suficientes.",
+};
+const PLAIN_BY_LABEL = {
+  supported: "Las fuentes lo confirman", refuted: "Las fuentes lo contradicen", misleading: "Tiene parte de verdad, pero engaña",
+  unproven: "No hemos encontrado pruebas", disputed: "Las fuentes fiables no se ponen de acuerdo", outdated: "Fue cierto, pero ya no",
+  satire: "Es humor, no una noticia", opinion: "Es una opinión, no un dato", prediction: "Habla del futuro; no se puede comprobar aún",
+  unverifiable: "No se puede comprobar con datos", insufficient: "No tenemos datos suficientes para decir nada",
+};
+function readingGuide() {
+  return el("details", { class: "guide" },
+    el("summary", { text: "Cómo leer este resultado" }),
+    el("p", { text: "Cada afirmación del texto recibe uno de estos resultados. VerificaIA es una ayuda: revisa siempre las fuentes antes de compartir." }),
+    el("ul", { class: "guide-list" }, Object.entries(PLAIN_BY_LABEL).map(([label, plain]) =>
+      el("li", {}, icon(TONE[label] ?? "neutral"), el("strong", { text: `${plain}: ` }), EASY_TEXT[label]))),
+    el("p", { class: "hint" }, "«Fuente dudosa»: la única fuente que se pronuncia no es fiable y no se ha usado como prueba. «Provisional»: tema sensible o pruebas incompletas; consúltalo con profesionales."));
 }
 
 function renderClaim(c, as, n, total) {
+  if (!as && current?.pending) {
+    return el("li", { class: "claim claim-pending", "aria-busy": "true" },
+      el("h3", {}, el("span", { class: "spinner", "aria-hidden": "true" }), `Afirmación ${n} de ${total}: comprobando…`),
+      el("blockquote", { text: c.claim_text }));
+  }
   if (!as || as.error) {
     return el("li", { class: "claim" }, el("h3", { text: `Afirmación ${n} de ${total}: no se pudo comprobar` }),
       el("blockquote", { text: c.claim_text }), el("p", { class: "hint", text: as?.error ?? "Error desconocido." }));
@@ -296,6 +408,7 @@ function renderClaim(c, as, n, total) {
           : f.provisional ? el("span", { class: "provisional", text: "provisional" }) : null)),
     f.doubtful ? el("p", { class: "meta tone-doubt", text: `Fuente dudosa: ${(f.doubtful_sources ?? []).join(", ")}. No se ha usado como prueba; contrasta con verificadores reconocidos o fuentes oficiales.` }) : null,
     el("blockquote", { text: c.claim_text }),
+    el("p", { class: "easy-read", text: EASY_TEXT[f.label] ?? "" }),
     el("p", { class: "meta" }, AGREEMENT_PLAIN[f.agreement] ?? f.agreement_text, " · ", CONFIDENCE_PLAIN[f.confidence] ?? f.confidence, " ",
       el("details", { class: "info-tip" },
         el("summary", {}, el("span", { "aria-hidden": "true", text: "ⓘ" }), el("span", { class: "visually-hidden", text: "¿Qué significa?" })),
@@ -652,6 +765,14 @@ function init() {
   $("btn-pdf-ocr").addEventListener("click", ocrPdfPages);
   $("image").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) runOcr(f); });
   $("btn-export").addEventListener("click", () => current && exportJson(current));
+  $("btn-share").addEventListener("click", shareResult);
+  $("easy-toggle").checked = localStorage.getItem("verificaia.easy") === "1";
+  document.body.classList.toggle("easy", $("easy-toggle").checked);
+  $("easy-toggle").addEventListener("change", (e) => {
+    document.body.classList.toggle("easy", e.target.checked);
+    try { localStorage.setItem("verificaia.easy", e.target.checked ? "1" : "0"); } catch { /* sin almacenamiento */ }
+  });
+  receiveSharedContent();
   $("btn-print").addEventListener("click", () => window.print());
   $("btn-delete").addEventListener("click", async () => {
     if (!current) return;
@@ -699,3 +820,113 @@ function init() {
   renderHistory();
 }
 init();
+
+
+/* ---------- compartir el resultado ---------- */
+async function shareResult() {
+  if (!current || current.pending) return;
+  const status = $("share-status");
+  status.textContent = "Preparando…";
+  try {
+    const summary = summarize(current);
+    const code = await encodeSummary(summary);
+    const url = `${location.origin}/resultado.html#d=${code}`;
+    const title = "Resultado de VerificaIA";
+    const text = `${headlineFromSummary(summary)} Fuentes y detalles:`;
+    const card = await drawCard(summary);
+    const file = card ? new File([card], "verificaia-resultado.png", { type: "image/png" }) : null;
+    if (navigator.share) {
+      const data = { title, text, url };
+      if (file && navigator.canShare?.({ files: [file] })) data.files = [file];
+      await navigator.share(data);
+      status.textContent = "Compartido.";
+      return;
+    }
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    status.replaceChildren("Enlace copiado al portapapeles. ", file ? downloadLink(file) : "");
+  } catch (e) {
+    if (e?.name === "AbortError") { status.textContent = ""; return; }
+    status.textContent = "No se pudo compartir automáticamente. Usa «Imprimir o guardar PDF».";
+  }
+}
+function downloadLink(file) {
+  const a = el("a", { href: URL.createObjectURL(file), download: file.name, text: "Descargar la tarjeta (imagen)" });
+  return a;
+}
+function headlineFromSummary(s) {
+  const bad = s.c.filter((c) => TONE[c.l] === "bad").length;
+  const ok = s.c.filter((c) => TONE[c.l] === "ok").length;
+  if (bad) return `VerificaIA: ${bad} de ${s.c.length} afirmaciones son falsas según las fuentes.`;
+  if (ok === s.c.length && ok) return "VerificaIA: las fuentes confirman lo comprobado.";
+  return "VerificaIA: no hay pruebas suficientes para confirmarlo ni desmentirlo.";
+}
+
+/** Tarjeta-imagen 1200×630 para compartir en mensajería. */
+async function drawCard(s) {
+  try {
+    const W = 1200, H = 630;
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const g = canvas.getContext("2d");
+    if (!g) return null;
+    g.fillStyle = "#0f5f73"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#ffffff"; g.font = "700 44px system-ui, sans-serif"; g.fillText("VerificaIA", 60, 90);
+    g.font = "700 40px system-ui, sans-serif";
+    let y = wrap(g, headlineFromSummary(s).replace(/^VerificaIA: /, ""), 60, 170, W - 120, 50, 2);
+    const colors = { ok: "#9be7b0", bad: "#ffb4a8", warn: "#ffd98a", neutral: "#d7eef5" };
+    g.font = "400 30px system-ui, sans-serif";
+    for (const c of s.c.slice(0, 3)) {
+      y += 30;
+      g.fillStyle = colors[TONE[c.l] ?? "neutral"];
+      g.font = "700 28px system-ui, sans-serif";
+      g.fillText(PLAIN_BY_LABEL[c.l] ?? "", 60, y);
+      g.fillStyle = "#ffffff"; g.font = "400 28px system-ui, sans-serif";
+      y = wrap(g, `«${c.t}»`, 60, y + 38, W - 120, 36, 2);
+    }
+    g.fillStyle = "#d7eef5"; g.font = "400 24px system-ui, sans-serif";
+    g.fillText(`Comprueba las fuentes en ${location.host}`, 60, H - 40);
+    return await new Promise((r) => canvas.toBlob(r, "image/png"));
+  } catch {
+    return null;
+  }
+}
+function wrap(g, text, x, y, maxW, lineH, maxLines) {
+  const words = text.split(/\s+/);
+  let line = "";
+  let lines = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? `${line} ${words[i]}` : words[i];
+    if (g.measureText(test).width > maxW && line) {
+      lines++;
+      if (lines === maxLines) { g.fillText(`${line}…`, x, y); return y; }
+      g.fillText(line, x, y);
+      y += lineH;
+      line = words[i];
+    } else line = test;
+  }
+  if (line) g.fillText(line, x, y);
+  return y;
+}
+
+/* ---------- recibir contenido compartido desde otras apps (Web Share Target) ---------- */
+function receiveSharedContent() {
+  const params = new URLSearchParams(location.search);
+  const parts = ["title", "text", "url"].map((k) => (params.get(k) ?? "").trim()).filter(Boolean);
+  if (!parts.length) return;
+  history.replaceState(null, "", location.pathname);
+  const joined = [...new Set(parts)].join("\n").slice(0, MAX_CHARS);
+  const onlyUrl = /^https?:\/\/\S+$/.test(joined);
+  const mode = onlyUrl ? "url" : "text";
+  const radio = document.querySelector(`input[name="input-type"][value="${mode}"]`);
+  radio.checked = true;
+  radio.dispatchEvent(new Event("change"));
+  if (onlyUrl) {
+    $("url").value = joined;
+    $("url-status").textContent = "Enlace recibido. Pulsa «Leer la noticia».";
+    $("url").focus();
+  } else {
+    $("text").value = joined;
+    updateCount();
+    $("text").focus();
+  }
+}

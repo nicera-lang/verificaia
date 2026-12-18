@@ -30,7 +30,7 @@ import { demoFactChecks, searchFactChecks, verifierSearchLinks } from "../connec
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "1.2.1";
+export const PIPELINE_VERSION = "2.0.0";
 
 export interface Deps {
   llm: Llm;
@@ -77,8 +77,11 @@ export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractR
     // Si la IA falla (clave, cuota, formato), se separan las afirmaciones con
     // reglas sencillas para no dejar a la persona sin análisis.
     if (!(e instanceof LlmError) || e.kind === "quota") throw e;
+    const code = `${e.kind}${e.status ? `_${e.status}` : ""}`;
+    // Registro sin contenido: solo el tipo de fallo y rutas de campos.
+    console.log(JSON.stringify({ evt: "llm_fallback", stage: "extract", code, detail: e.detail ?? null }));
     result = await new DemoLlm().extractClaims(text, deps.maxClaims);
-    limitations.push("La IA no estaba disponible para separar las afirmaciones; se ha usado un separador automático por frases. La lectura de verificaciones y el veredicto de la IA pueden faltar.");
+    limitations.push(`La IA no estaba disponible para separar las afirmaciones; se ha usado un separador automático por frases. La lectura de verificaciones y el veredicto de la IA pueden faltar (código: ${code}).`);
   }
   const claims: Claim[] = [];
   let dropped = 0;
@@ -256,7 +259,8 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
           stat: null,
         });
       }
-    } catch {
+    } catch (e) {
+      if (e instanceof LlmError) console.log(JSON.stringify({ evt: "llm_fallback", stage: "read", code: e.kind, detail: e.detail ?? null }));
       limitations.push("La IA no pudo leer las verificaciones previas; se muestran sin interpretar.");
       for (const e of factchecks) {
         readings.push({ evidence: e, stance: "insufficient", quote: null, quote_valid: false, same_claim: "different", confidence: 0, stat: null });
@@ -273,7 +277,8 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
         claim,
         evidence.map((e) => ({ evidence: e, stat: statByEvidence.get(e.id)?.stat ?? null })),
       );
-    } catch {
+    } catch (e) {
+      if (e instanceof LlmError) console.log(JSON.stringify({ evt: "llm_fallback", stage: "judge", code: e.kind, detail: e.detail ?? null }));
       limitations.push("La segunda verificación (IA) no estuvo disponible; el resultado se basa solo en reglas.");
     }
   }

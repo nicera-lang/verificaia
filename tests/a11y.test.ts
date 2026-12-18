@@ -23,7 +23,7 @@ describe("accesibilidad WCAG 2.2 AA (automática)", () => {
   it("index.html sin infracciones", async () => {
     expect(await audit("index.html")).toEqual([]);
   });
-  for (const page of ["metodo.html", "privacidad.html", "aviso-legal.html", "accesibilidad.html", "404.html"]) {
+  for (const page of ["metodo.html", "privacidad.html", "aviso-legal.html", "accesibilidad.html", "404.html", "correcciones.html", "resultado.html"]) {
     it(`${page} sin infracciones`, async () => {
       expect(await audit(page)).toEqual([]);
     });

@@ -32,9 +32,46 @@ export interface Llm {
 export type LlmErrorKind = "auth" | "quota" | "upstream" | "bad_output" | "network";
 
 export class LlmError extends Error {
+  /** Detalle técnico sin contenido de la persona (p. ej., rutas de campos no válidos). */
+  detail?: string;
   constructor(message: string, readonly retryable: boolean, readonly kind: LlmErrorKind = "upstream", readonly status?: number) {
     super(message);
   }
+}
+
+/**
+ * Convierte la respuesta del modelo en texto JSON. Algunos modelos devuelven
+ * el contenido como lista de fragmentos (p. ej., razonamiento + texto) o lo
+ * envuelven en bloques de código; aquí se toleran esas variantes.
+ */
+export function contentToJsonText(content: unknown): string {
+  let text = "";
+  if (typeof content === "string") text = content;
+  else if (Array.isArray(content)) {
+    text = content
+      .map((c) => {
+        if (typeof c === "string") return c;
+        if (c && typeof c === "object") {
+          const o = c as { type?: string; text?: unknown };
+          if (o.type && o.type !== "text") return "";
+          return typeof o.text === "string" ? o.text : "";
+        }
+        return "";
+      })
+      .join("");
+  } else if (content && typeof content === "object") text = JSON.stringify(content);
+  text = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+  if (!text.startsWith("{") && !text.startsWith("[")) {
+    const a = text.indexOf("{");
+    const b = text.lastIndexOf("}");
+    if (a >= 0 && b > a) text = text.slice(a, b + 1);
+  }
+  return text;
+}
+
+/** Describe un error de validación sin incluir contenido: solo rutas y códigos. */
+function describeIssues(e: z.ZodError): string {
+  return e.issues.slice(0, 5).map((i) => `${i.path.join(".") || "(raíz)"}:${i.code}`).join(", ");
 }
 
 /* ------------------------------------------------------------------ */
@@ -46,7 +83,11 @@ interface MistralOptions {
   readerModel: string;
   judgeModel: string;
   fetchImpl?: typeof fetch;
+  /** Solo para pruebas: espera entre reintentos por límite de peticiones. */
+  retryDelayMs?: number;
 }
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class MistralLlm implements Llm {
   readonly name = "mistral";
@@ -55,6 +96,7 @@ export class MistralLlm implements Llm {
   private async callJson<S extends z.ZodTypeAny>(model: string, system: string, data: unknown, schema: S): Promise<z.output<S>> {
     const doFetch = this.opts.fetchImpl ?? fetch;
     let lastError = "";
+    let rateRetries = 0;
     for (let attempt = 0; attempt < 2; attempt++) {
       let res: Response;
       try {
@@ -64,7 +106,7 @@ export class MistralLlm implements Llm {
         body: JSON.stringify({
           model,
           temperature: 0,
-          max_tokens: 2_000,
+          max_tokens: 4_000,
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },
@@ -75,20 +117,32 @@ export class MistralLlm implements Llm {
       } catch {
         throw new LlmError("No se pudo conectar con el modelo de lenguaje", true, "network");
       }
-      if (res.status === 429) throw new LlmError("Límite del modelo de lenguaje alcanzado", true, "quota", 429);
+      if (res.status === 429) {
+        // Límite por segundo del proveedor: se espera y se reintenta (máx. 2 veces).
+        if (rateRetries < 2) {
+          rateRetries++;
+          attempt--;
+          await sleep(this.opts.retryDelayMs ?? 1_500 * rateRetries);
+          continue;
+        }
+        throw new LlmError("Límite del modelo de lenguaje alcanzado", true, "quota", 429);
+      }
       if (res.status === 401 || res.status === 403) throw new LlmError("Clave del modelo de lenguaje no válida o sin permisos", false, "auth", res.status);
       if (!res.ok) throw new LlmError(`El modelo de lenguaje respondió ${res.status}`, res.status >= 500, "upstream", res.status);
-      const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      const content = body.choices?.[0]?.message?.content ?? "";
+      const body = (await res.json().catch(() => ({}))) as { choices?: { message?: { content?: unknown }; finish_reason?: string }[] };
+      const choice = body.choices?.[0];
+      const text = contentToJsonText(choice?.message?.content);
       try {
-        const parsed = schema.safeParse(JSON.parse(content));
+        const parsed = schema.safeParse(JSON.parse(text));
         if (parsed.success) return parsed.data;
-        lastError = parsed.error.message;
-      } catch (e) {
-        lastError = String(e);
+        lastError = `esquema: ${describeIssues(parsed.error)}`;
+      } catch {
+        lastError = `json: ${text ? "no se pudo leer" : "vacío"}${choice?.finish_reason === "length" ? " (respuesta cortada)" : ""}; tipo=${Array.isArray(choice?.message?.content) ? "lista" : typeof choice?.message?.content}`;
       }
     }
-    throw new LlmError(`Salida del modelo no válida: ${lastError.slice(0, 200)}`, false, "bad_output");
+    const err = new LlmError("Salida del modelo no válida", false, "bad_output");
+    err.detail = lastError.slice(0, 200);
+    throw err;
   }
 
   extractClaims(text: string, maxClaims: number, country: string) {

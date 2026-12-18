@@ -117,7 +117,20 @@ const claimType = z.preprocess((v) => {
   return CLAIM_TYPE_SYNONYMS[k] ?? "factual";
 }, z.enum(CLAIM_TYPES));
 
-export const LlmExtraction = z.object({
+/** Acepta la lista sola o con otro nombre de campo («afirmaciones», «items»…). */
+const wrap = (key: string, alt: string[]) => (v: unknown) => {
+  if (Array.isArray(v)) return { [key]: v };
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (Array.isArray(o[key])) return o;
+    for (const k of alt) if (Array.isArray(o[k])) return { ...o, [key]: o[k] };
+    const firstArray = Object.values(o).find(Array.isArray);
+    if (firstArray) return { ...o, [key]: firstArray };
+  }
+  return v;
+};
+
+export const LlmExtraction = z.preprocess(wrap("claims", ["afirmaciones", "items", "results", "resultados"]), z.object({
   claims: z
     .array(
       z.object({
@@ -134,7 +147,7 @@ export const LlmExtraction = z.object({
       })),
     )
     .transform((a) => a.slice(0, 40)),
-});
+}));
 export type LlmExtraction = z.infer<typeof LlmExtraction>;
 
 const stance = z.preprocess((v) => {
@@ -147,7 +160,7 @@ const sameClaim = z.preprocess((v) => {
   return ["same", "variant", "different", "not_applicable"].includes(k) ? k : undefined;
 }, z.enum(["same", "variant", "different", "not_applicable"]).optional());
 
-export const LlmReading = z.object({
+export const LlmReading = z.preprocess(wrap("readings", ["lecturas", "evidencias", "items", "results"]), z.object({
   readings: z.array(
     z.object({
       evidence_id: z.preprocess((v) => String(v ?? ""), z.string()),
@@ -157,7 +170,7 @@ export const LlmReading = z.object({
       confidence: prob.optional().transform((c) => c ?? 0.5),
     }),
   ),
-});
+}));
 export type LlmReading = z.infer<typeof LlmReading>;
 
 export const LlmVerdict = z.object({

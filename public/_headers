@@ -22,3 +22,7 @@
   Cache-Control: no-cache
 /styles.css
   Cache-Control: no-cache
+/share-codec.js
+  Cache-Control: no-cache
+/resultado.js
+  Cache-Control: no-cache

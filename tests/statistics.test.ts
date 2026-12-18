@@ -73,3 +73,17 @@ describe("comparación con el dato oficial", () => {
     expect(compareWithOfficial("pasó del 10 % al 12 %", 12, "percent", "2024").verdict).toBe("not_comparable");
   });
 });
+
+describe("series añadidas en la 2.0", () => {
+  it("precio de la vivienda", () => {
+    const keys = matchSeries("El precio de la vivienda subió un 12,7 % en España en 2025", "ES", { year: 2025, month: null }).map((s) => s.key);
+    expect(keys).toContain("house_prices");
+    expect(matchSeries("El precio del alquiler de vivienda subió un 10 %", "ES", { year: 2025, month: null }).map((s) => s.key)).not.toContain("house_prices");
+  });
+  it("población extranjera, sin confundirla con la población total", () => {
+    const keys = matchSeries("En España hay casi 7 millones de extranjeros en 2025", "ES", { year: 2025, month: null }).map((s) => s.key);
+    expect(keys).toEqual(["foreign_population"]);
+    const keys2 = matchSeries("La población extranjera en España es de 6,9 millones", "ES", { year: 2025, month: null }).map((s) => s.key);
+    expect(keys2).toEqual(["foreign_population"]);
+  });
+});

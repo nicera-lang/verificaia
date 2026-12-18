@@ -8,13 +8,15 @@ import { POLICY_VERSION } from "../core/rules";
 import { PROMPT_VERSIONS } from "../core/prompts";
 import { ArticleRequest, AssessRequest, ExtractRequest, zodErrors } from "../core/schemas";
 import { ArticleError, fetchArticle } from "../connectors/article";
+import { withPublicCache } from "./cache";
 
 /** Punto de inyección para pruebas: permite sustituir fetch sin red. */
 let testFetch: typeof fetch | null = null;
 export function setFetchForTests(f: typeof fetch | null): void {
   testFetch = f;
 }
-const fetchImplFor = (_env: Env): typeof fetch => testFetch ?? fetch;
+const cachedFetch = withPublicCache((input, init) => fetch(input, init));
+const fetchImplFor = (_env: Env): typeof fetch => testFetch ?? cachedFetch;
 
 export interface Env {
   ASSETS: Fetcher;
@@ -32,16 +34,20 @@ export interface Env {
   TURNSTILE_SECRET_KEY?: string;
   /** Límite de ráfagas por IP (binding de Cloudflare; opcional). */
   RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  /** Límite propio para /claims/assess (un análisis hace una llamada por afirmación). */
+  ASSESS_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  /** Token para el diagnóstico de servicios (?check=…). Sin él, el diagnóstico está desactivado. */
+  DIAG_TOKEN?: string;
 }
 
 /**
  * Límite de ráfagas por IP con el binding de Cloudflare. Si no está
  * configurado o falla, no bloquea (el límite diario y Turnstile siguen activos).
  */
-export async function burstAllowed(env: Env, key: string): Promise<boolean> {
-  if (!env.RATE_LIMITER) return true;
+export async function burstAllowed(env: Env, key: string, limiter = env.RATE_LIMITER): Promise<boolean> {
+  if (!limiter) return true;
   try {
-    return (await env.RATE_LIMITER.limit({ key })).success;
+    return (await limiter.limit({ key })).success;
   } catch {
     return true;
   }
@@ -132,6 +138,28 @@ export async function verifyTurnstile(env: Env, token: string | undefined, ip: s
   }
 }
 
+/** Lee el cuerpo como texto sin pasar de max bytes (no carga en memoria cuerpos enormes). */
+async function readBounded(request: Request, max: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let off = 0;
+  for (const c of chunks) { all.set(c, off); off += c.byteLength; }
+  return new TextDecoder().decode(all);
+}
+
 async function readJson(request: Request, cid: string): Promise<unknown | Response> {
   const type = request.headers.get("content-type") ?? "";
   if (!type.includes("application/json")) {
@@ -139,8 +167,8 @@ async function readJson(request: Request, cid: string): Promise<unknown | Respon
   }
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return problem(413, "payload_too_large", "La petición es demasiado grande", cid, "Máximo 64 KB.");
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return problem(413, "payload_too_large", "La petición es demasiado grande", cid, "Máximo 64 KB.");
+  const raw = await readBounded(request, MAX_BODY_BYTES);
+  if (raw === null) return problem(413, "payload_too_large", "La petición es demasiado grande", cid, "Máximo 64 KB.");
   try {
     return JSON.parse(raw);
   } catch {
@@ -192,6 +220,60 @@ async function checkServices(env: Env): Promise<Record<string, unknown>> {
   };
 }
 
+/**
+ * Prueba real y mínima de la IA con una frase fija (sin datos de nadie):
+ * dice si la extracción y el juez funcionan y, si no, por qué.
+ */
+async function checkLlm(env: Env): Promise<Record<string, unknown>> {
+  if (!env.MISTRAL_API_KEY) return { ok: false, note: "sin clave" };
+  const llm = new MistralLlm({
+    apiKey: env.MISTRAL_API_KEY,
+    readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest",
+    judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest",
+    fetchImpl: fetchImplFor(env),
+  });
+  const run = async (fn: () => Promise<unknown>) => {
+    const t = Date.now();
+    try {
+      const r = await fn();
+      return { ok: true, ms: Date.now() - t, ...(r && typeof r === "object" && "claims" in r ? { claims: (r as { claims: unknown[] }).claims.length } : {}) };
+    } catch (e) {
+      return e instanceof LlmError
+        ? { ok: false, ms: Date.now() - t, kind: e.kind, status: e.status ?? null, detail: e.detail ?? null }
+        : { ok: false, ms: Date.now() - t, kind: e instanceof Error ? e.name : "unknown" };
+    }
+  };
+  const sentence = "La tasa de paro juvenil en España fue del 28,7 % en 2023 según Eurostat.";
+  const claim = { id: "c1", claim_text: sentence, normalized_claim: sentence, claim_type: "statistical" as const, temporal_scope: "2023", geographic_scope: "ES", checkworthy: 0.9, span: [0, sentence.length] as [number, number] };
+  return {
+    reader_model: env.LLM_MODEL_READER ?? "mistral-small-latest",
+    judge_model: env.LLM_MODEL_JUDGE ?? "mistral-large-latest",
+    extract: await run(() => llm.extractClaims(sentence, 3, "ES")),
+    judge: await run(() => llm.judge(claim, [])),
+  };
+}
+
+/** Comparación de cadenas en tiempo constante (evita adivinar el token por tiempos). */
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * Diagnóstico de servicios externos y de la IA. Gasta cuota de terceros, así que
+ * solo funciona con el token DIAG_TOKEN (cabecera x-diag-token) y con límite por IP.
+ */
+async function diagnostics(env: Env, request: Request, url: URL): Promise<Record<string, unknown>> {
+  const check = url.searchParams.get("check");
+  if (check !== "services" && check !== "llm") return {};
+  const given = request.headers.get("x-diag-token") ?? "";
+  if (!env.DIAG_TOKEN || !safeEqual(given, env.DIAG_TOKEN)) return { diagnostics: "requiere token" };
+  if (!(await burstAllowed(env, `diag:${request.headers.get("cf-connecting-ip") ?? "local"}`))) return { diagnostics: "límite alcanzado" };
+  return check === "services" ? { services: await checkServices(env) } : { llm_check: await checkLlm(env) };
+}
+
 export async function handleApi(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const cid = correlationId(request);
@@ -220,9 +302,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
         factcheck_configured: !!env.FACTCHECK_API_KEY,
         turnstile_configured: !!env.TURNSTILE_SITE_KEY && !!env.TURNSTILE_SECRET_KEY,
         versions: { pipeline: PIPELINE_VERSION, policy: POLICY_VERSION, prompts: PROMPT_VERSIONS },
-        ...(url.searchParams.get("check") === "services" && (await burstAllowed(env, `diag:${request.headers.get("cf-connecting-ip") ?? "local"}`))
-          ? { services: await checkServices(env) }
-          : {}),
+        ...(await diagnostics(env, request, url)),
       },
       200,
       cid,
@@ -299,6 +379,11 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     if (body instanceof Response) return body;
     const parsed = AssessRequest.safeParse(body);
     if (!parsed.success) return problem(422, "validation_failed", "La petición no es válida", cid, undefined, zodErrors(parsed.error));
+    // Cada comprobación usa la IA y fuentes externas: también se limita por IP.
+    const ip = request.headers.get("cf-connecting-ip") ?? "local";
+    if (!(await burstAllowed(env, `ass:${ip}`, env.ASSESS_LIMITER))) {
+      return problem(429, "too_many_requests", "Demasiadas comprobaciones seguidas", cid, "Espera un minuto antes de volver a intentarlo.", undefined, { "retry-after": "60" });
+    }
     return json(await assess(parsed.data, buildDeps(env, request)), 200, cid);
   }
 

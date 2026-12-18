@@ -23,8 +23,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logotipo de VerificaIA: una lupa con una marca de verificación.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/styles.css?v=1.2.1">
-  <script type="module" src="/app.js?v=1.2.1"></script>
+  <link rel="stylesheet" href="/styles.css?v=2.0.0">
+  <script type="module" src="/app.js?v=2.0.0"></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaIA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
@@ -91,6 +91,14 @@
           <input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-hint">
           <p id="image-hint" class="hint">El texto se lee en tu dispositivo: la imagen no se envía a ningún servidor. Después podrás revisarlo.</p>
           <p id="ocr-status" class="hint" role="status" aria-live="polite"></p>
+          <div class="reverse-search">
+            <p class="hint"><strong>¿La imagen es real o está sacada de contexto?</strong> Búscala en otros servicios (tendrás que subirla allí; no son de VerificaIA):</p>
+            <ul class="inline-links">
+              <li><a href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">Google Lens<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
+              <li><a href="https://tineye.com/" target="_blank" rel="noopener noreferrer">TinEye<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
+              <li><a href="https://www.bing.com/visualsearch" target="_blank" rel="noopener noreferrer">Bing Visual Search<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
+            </ul>
+          </div>
         </div>
 
         <div class="field">
@@ -155,18 +163,25 @@
     <section id="results" aria-labelledby="h-results" hidden tabindex="-1">
       <div class="results-head">
         <h2 id="h-results">Resultado</h2>
-        <button id="btn-new" class="btn btn-primary no-print" type="button">Analizar otro texto</button>
+        <div class="results-tools no-print">
+          <label class="check easy-switch"><input id="easy-toggle" type="checkbox"> Lectura fácil</label>
+          <button id="btn-new" class="btn btn-primary" type="button">Analizar otro texto</button>
+        </div>
       </div>
+      <p class="ai-notice"><span aria-hidden="true">ⓘ</span> Resultado generado automáticamente con inteligencia artificial y reglas fijas. Puede contener errores: revisa las fuentes. <a href="/correcciones.html">¿Has visto un error?</a></p>
       <div id="summary" class="summary"></div>
       <div id="source-info"></div>
       <div id="prior-checks"></div>
       <ol id="claims" class="claims"></ol>
       <div class="actions actions-grid no-print">
+        <button id="btn-share" class="btn btn-primary" type="button">Compartir resultado</button>
         <button id="btn-print" class="btn" type="button">Imprimir o guardar PDF</button>
         <button id="btn-export" class="btn" type="button">Descargar datos (JSON)</button>
         <button id="btn-report" class="btn" type="button">Reportar un error</button>
         <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
       </div>
+      <p class="hint no-print">«Compartir resultado» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
+      <p id="share-status" class="hint no-print" role="status" aria-live="polite"></p>
       <p class="hint">Versiones: <span id="versions"></span></p>
     </section>
 
@@ -208,6 +223,7 @@
         <li><a href="/privacidad.html">Privacidad</a></li>
         <li><a href="/aviso-legal.html">Aviso legal</a></li>
         <li><a href="/accesibilidad.html">Accesibilidad</a></li>
+        <li><a href="/correcciones.html">Correcciones</a></li>
       </ul>
     </div>
   </footer>

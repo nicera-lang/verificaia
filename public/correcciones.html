@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de correcciones · VerificaIA</title>
+  <meta name="description" content="Cómo avisar de un error en VerificaIA, qué hacemos con cada aviso y registro público de correcciones.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f5f73">
+  <link rel="canonical" href="https://verificaia.nicera.workers.dev/correcciones.html">
+  <link rel="stylesheet" href="/styles.css?v=2.0.0">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="VerificaIA, inicio"><img src="/icons/logo.svg" alt="" width="32" height="32"><span>Verifica<span class="brand-accent">IA</span></span></a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="/#analizar">Analizar</a></li>
+          <li><a href="/#historial">Historial</a></li>
+          <li><a href="/metodo.html">Cómo funciona</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <h1>Política de correcciones</h1>
+    <p class="hint">Última actualización: 18 de diciembre de 2026</p>
+
+    <p>VerificaIA puede equivocarse. Cuando alguien nos señala un error y lo comprobamos, lo corregimos y lo dejamos anotado aquí, para que cualquiera pueda ver qué cambió y por qué.</p>
+
+    <h2>Cómo avisar de un error</h2>
+    <ol>
+      <li>En el resultado, pulsa <strong>«Reportar un error»</strong>. Se prepara un informe <strong>sin tu texto ni tus datos</strong>: solo las versiones y los resultados técnicos.</li>
+      <li>Añade qué está mal y, si puedes, <strong>la fuente que lo demuestra</strong> (un dato oficial o una verificación publicada).</li>
+      <li>Envíalo por la <a href="https://github.com/nicera-lang/verificaia/issues/new">página de incidencias del proyecto</a> o por correo a <a href="mailto:nicera@unex.es">nicera@unex.es</a>.</li>
+    </ol>
+
+    <h2>Qué hacemos con cada aviso</h2>
+    <ul>
+      <li>Revisamos el caso con las fuentes, no con la IA.</li>
+      <li>Si el error está en una regla, en el catálogo de datos o en la lista de verificadores, lo corregimos en el código, añadimos una prueba para que no se repita y lo anotamos en el registro de abajo.</li>
+      <li>Si el error está en la lectura de la IA, ajustamos las instrucciones o las reglas que la vigilan; nunca «retocamos» un resultado concreto a mano.</li>
+      <li>Si no es un error, te explicamos por qué.</li>
+    </ul>
+
+    <h2>Principios</h2>
+    <ul>
+      <li><strong>Transparencia:</strong> el código es público y cada resultado indica las versiones del método con que se obtuvo.</li>
+      <li><strong>Imparcialidad:</strong> las mismas reglas para cualquier tema, persona o medio. VerificaIA no califica a personas ni a medios, solo afirmaciones concretas.</li>
+      <li><strong>Prudencia:</strong> ante la duda, VerificaIA se abstiene. Que no haya pruebas nunca se presenta como un desmentido.</li>
+    </ul>
+
+    <h2>Registro de correcciones</h2>
+    <table>
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Qué se corrigió</th><th scope="col">Versión</th></tr></thead>
+      <tbody>
+        <tr><td>18/12/2026</td><td>La IA dejaba de usarse con algunas respuestas del proveedor; ahora se interpretan correctamente y, si falla, se avisa con un código.</td><td>1.2.2</td></tr>
+        <tr><td>11/12/2026</td><td>Las fuentes no fiables se marcan como «dudosa» y ya no cuentan como prueba.</td><td>1.1.0</td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">
+    <ul class="footer-links">
+      <li><a href="/">Volver a VerificaIA</a></li>
+      <li><a href="/privacidad.html">Privacidad</a></li>
+      <li><a href="/aviso-legal.html">Aviso legal</a></li>
+      <li><a href="/accesibilidad.html">Accesibilidad</a></li>
+      <li><a href="/correcciones.html">Correcciones</a></li>
+    </ul>
+  </div></footer>
+</body>
+</html>

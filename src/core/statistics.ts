@@ -12,6 +12,8 @@
  * Series comprobadas en las APIs oficiales (10/12/2026):
  *  Eurostat une_rt_a, prc_hicp_aind, demo_pjan, nama_10_gdp, gov_10dd_edpt1 (GD y B9),
  *  edat_lfse_14, edat_lfse_03, ilc_li02; INE IPC251856.
+ *  Añadidas el 18/12/2026, comprobadas en la API de Eurostat: prc_hpi_a (ES 2025: 12,7 %),
+ *  migr_pop1ctz FOR_STLS (ES 2025: 6.911.971).
  */
 
 export type Unit = "percent" | "count";
@@ -70,7 +72,7 @@ export const CATALOG: SeriesDef[] = [
   {
     key: "population", indicator: "Población a 1 de enero", provider: "Eurostat", dataset: "demo_pjan",
     filters: { age: "TOTAL", sex: "T" }, unit: "count", measure: "level", frequency: "annual",
-    keywords: [["población"], ["habitantes"]], exclude: ["población activa", "pobreza"],
+    keywords: [["población"], ["habitantes"]], exclude: ["población activa", "pobreza", "extranjer", "inmigrant"],
     geos: EU_GEOS_NO_EA, label: "Eurostat, Population on 1 January by age and sex (demo_pjan)",
   },
   {
@@ -111,6 +113,22 @@ export const CATALOG: SeriesDef[] = [
     keywords: [["riesgo de pobreza"], ["pobreza"], ["pobres"]], exclude: ["pobreza energética", "pobreza infantil", "exclusión"],
     geos: EU_GEOS, label: "Eurostat, At-risk-of-poverty rate (ilc_li02), 60 % de la mediana",
     note: "Encuesta de condiciones de vida: los ingresos se refieren al año anterior al de la encuesta.",
+  },
+  {
+    key: "house_prices", indicator: "Precio de la vivienda, variación anual media", provider: "Eurostat", dataset: "prc_hpi_a",
+    filters: { purchase: "TOTAL", unit: "RCH_A_AVG" }, unit: "percent", measure: "rate", frequency: "annual",
+    keywords: [["precio", "vivienda"], ["precios", "vivienda"], ["vivienda", "encareci"], ["pisos", "precio"], ["precio", "casas"]],
+    exclude: ["alquiler"],
+    geos: EU_GEOS_NO_EA, label: "Eurostat, House price index – annual data (prc_hpi_a), tasa de variación anual media",
+    note: "Índice de precios de vivienda comprada por hogares (nueva y usada). No mide el precio del alquiler.",
+  },
+  {
+    key: "foreign_population", indicator: "Población con nacionalidad extranjera a 1 de enero", provider: "Eurostat", dataset: "migr_pop1ctz",
+    filters: { citizen: "FOR_STLS", age: "TOTAL", unit: "NR", sex: "T" }, unit: "count", measure: "level", frequency: "annual",
+    keywords: [["extranjeros"], ["población", "extranjera"], ["inmigrantes"]],
+    exclude: ["irregular", "ilegales", "pateras", "nacidos en el extranjero"],
+    geos: EU_GEOS_NO_EA, label: "Eurostat, Population on 1 January by age group, sex and citizenship (migr_pop1ctz), nacionalidad extranjera",
+    note: "Cuenta a residentes con nacionalidad extranjera (o apátridas). No incluye a personas nacidas fuera que ya tienen la nacionalidad española ni mide la inmigración irregular.",
   },
 ];
 

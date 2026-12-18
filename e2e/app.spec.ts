@@ -12,7 +12,11 @@ async function axeViolations(page: import("@playwright/test").Page) {
   });
 }
 
-test.beforeEach(async ({ page }) => {
+let ipCounter = 0;
+test.beforeEach(async ({ page }, info) => {
+  // En local, cada prueba simula una IP distinta para no chocar con el límite
+  // de análisis por minuto (en Cloudflare esta cabecera la pone la red y no se puede falsear).
+  await page.setExtraHTTPHeaders({ "cf-connecting-ip": `10.${info.parallelIndex}.${Math.floor(ipCounter++ / 250)}.${ipCounter % 250}` });
   await page.goto("/");
   await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("verificaia"); q.onsuccess = q.onerror = q.onblocked = () => r(null); }));
   await page.reload();
@@ -77,4 +81,55 @@ test("bibliotecas de PDF y OCR servidas desde la propia web", async ({ request }
   }
   const csp = (await request.get("/")).headers()["content-security-policy"] ?? "";
   expect(csp).not.toContain("cdn.jsdelivr.net");
+});
+
+test("v2: titular claro, lectura fácil y resultados por partes", async ({ page }) => {
+  await page.getByRole("button", { name: "Un dato del paro" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator(".headline")).not.toHaveText("", { timeout: 30_000 });
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await expect(page.locator(".easy-read").first()).toBeHidden();
+  await page.getByLabel("Lectura fácil").check();
+  await expect(page.locator(".easy-read").first()).toBeVisible();
+  await page.getByText("Cómo leer este resultado").click();
+  await expect(page.locator(".guide-list li")).toHaveCount(11);
+  await expect(page.getByText(/generado automáticamente con inteligencia artificial/)).toBeVisible();
+});
+
+test("v2: compartir crea un enlace que abre un resumen sin servidor", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => { (navigator as unknown as { share?: unknown }).share = undefined; });
+  await page.getByRole("button", { name: "Un bulo de salud" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Compartir resultado" }).click();
+  await expect(page.locator("#share-status")).toContainText("Enlace copiado", { timeout: 10_000 });
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const url = copied.match(/https?:\/\/\S+/)![0];
+  expect(url).toContain("/resultado.html#d=");
+  await page.goto(url);
+  await expect(page.getByRole("heading", { name: "Resultado compartido" })).toBeVisible();
+  await expect(page.locator("#shared blockquote").first()).toContainText("vacunas");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2: un enlace compartido manipulado no inyecta nada", async ({ page }) => {
+  await page.goto("/resultado.html#d=jPHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg");
+  await expect(page.getByText("El enlace no es válido")).toBeVisible();
+});
+
+test("v2: recibe texto compartido desde otra app", async ({ page }) => {
+  await page.goto("/?text=" + encodeURIComponent("Dicen que el paro juvenil fue del 50 % en 2023 en España"));
+  await expect(page.getByLabel("Texto a analizar")).toHaveValue(/paro juvenil/);
+  expect(page.url()).not.toContain("text=");
+  await page.goto("/?url=" + encodeURIComponent("https://example.com/noticia"));
+  await expect(page.locator("#url")).toHaveValue("https://example.com/noticia");
+});
+
+test("v2: política de correcciones accesible", async ({ page }) => {
+  await page.goto("/correcciones.html");
+  await expect(page.getByRole("heading", { level: 1, name: "Política de correcciones" })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
 });
