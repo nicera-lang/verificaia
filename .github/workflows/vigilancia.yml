@@ -1,0 +1,29 @@
+name: Vigilancia diaria
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    env:
+      URL: https://verificaia.nicera.workers.dev
+      DIAG_TOKEN: ${{ secrets.DIAG_TOKEN }}
+    steps:
+      - name: La web responde
+        run: curl -fsS --max-time 20 "$URL/" -o /dev/null
+      - name: Servicios externos (claves de Mistral y Google)
+        run: |
+          body=$(curl -fsS --max-time 30 -H "x-diag-token: $DIAG_TOKEN" "$URL/api/v1/health?check=services")
+          echo "$body"
+          echo "$body" | jq -e '.mode == "live" and .services.mistral.ok and .services.factcheck.ok' > /dev/null
+      - name: Prueba real minima de la IA
+        run: |
+          body=$(curl -fsS --max-time 90 -H "x-diag-token: $DIAG_TOKEN" "$URL/api/v1/health?check=llm")
+          echo "$body" | jq '.llm_check'
+          echo "$body" | jq -e '.llm_check.extract.ok and .llm_check.judge.ok' > /dev/null
