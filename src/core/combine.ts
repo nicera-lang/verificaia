@@ -5,6 +5,7 @@
 import type { Evidence, LlmVerdict } from "./schemas";
 import { areOpposite, morePrudent, type Confidence, type Label } from "./states";
 import type { ReadEvidence, RulesResult } from "./rules";
+import { isDoubtful } from "./reliability";
 
 const NON_FACTUAL: Label[] = ["satire", "opinion", "prediction", "unverifiable"];
 
@@ -51,7 +52,8 @@ export function sanitizeLlmVerdict(
   // No puede refutar ni confirmar sin una evidencia citada que vaya en ese sentido.
   if (label === "refuted" || label === "supported" || label === "misleading" || label === "outdated" || label === "disputed") {
     const needed = label === "refuted" ? "contradicts" : label === "supported" ? "supports" : null;
-    const citedReadings = readings.filter((r) => valid.includes(r.evidence.id));
+    // Las fuentes dudosas no sirven para respaldar el veredicto de la IA.
+    const citedReadings = readings.filter((r) => valid.includes(r.evidence.id) && !isDoubtful(r.evidence));
     const backed = needed ? citedReadings.some((r) => r.stance === needed) : citedReadings.length > 0;
     if (!backed) {
       abstained = true;
@@ -75,6 +77,9 @@ export interface FinalAssessment {
   agreement: Agreement;
   confidence: Confidence;
   confidence_note: string;
+  /** Resultado no firme que se apoya en fuentes dudosas (se muestra «fuente dudosa»). */
+  doubtful?: boolean;
+  doubtful_sources?: string[];
 }
 
 export function combine(rules: RulesResult, llm: LlmJudgeOutcome, readings: ReadEvidence[]): FinalAssessment {
@@ -128,7 +133,7 @@ export function combine(rules: RulesResult, llm: LlmJudgeOutcome, readings: Read
 
 export const AGREEMENT_TEXT: Record<Agreement, string> = {
   coinciden: "Coinciden reglas e IA",
-  discrepan_grado: "Provisional: las verificaciones no coinciden del todo",
+  discrepan_grado: "Las verificaciones no coinciden del todo",
   discrepan_sentido: "Las verificaciones no coinciden",
   solo_reglas: "Solo verificación por reglas (la IA no pudo opinar)",
   tipo_no_factual: "No se evalúa como hecho",

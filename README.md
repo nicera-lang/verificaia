@@ -146,7 +146,7 @@ de pantalla (NVDA, VoiceOver, TalkBack) ni a Lighthouse para el contraste.
 
 - [ ] Que la exclusión del entrenamiento está activa en la cuenta de Mistral.
 - [ ] Que Newtral, Maldita.es y EFE Verifica aparecen en la API de Google Fact Check (búsquedas de prueba).
-- [ ] Que el OCR (Tesseract.js 5.1.1) y el lector de PDF (pdf.js 4.10.38), cargados desde jsDelivr, funcionan con la política de seguridad de `public/_headers`.
+- [x] El OCR (Tesseract.js 5.1.1) y el lector de PDF (pdf.js 4.10.38) se sirven desde la propia web (`public/vendor/`, licencia Apache-2.0); probados en local sin peticiones externas.
 - [ ] Rellenar los datos del titular en `public/privacidad.html`, `aviso-legal.html` y `accesibilidad.html`.
 - [ ] Límites vigentes del plan gratuito de Mistral y cuota de la API de Fact Check.
 - [ ] Prueba con lector de pantalla y prueba de comprensión con 5–8 personas.

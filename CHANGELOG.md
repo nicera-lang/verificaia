@@ -1,5 +1,37 @@
 # Cambios
 
+## 1.2.0 — 2026-12-17
+
+### Diseño
+- Identidad visual: logotipo, color propio (#0f5f73) con contraste AA en modo claro y oscuro.
+- Selector de entrada como pestañas con icono (siguen siendo botones de opción accesibles).
+- Botones «Prueba un ejemplo» (dato del paro, bulo de salud, opinión).
+- Al analizar, el formulario se pliega y el resultado aparece arriba con contadores por tipo (icono + texto) y el botón «Analizar otro texto».
+- Lenguaje claro: «Dos comprobaciones independientes llegan a la misma conclusión · seguridad media» con explicación desplegable (ⓘ).
+- Acciones del resultado en cuadrícula en el móvil; historial en tarjetas con fecha, número de afirmaciones y resultados.
+- Concordancia singular/plural en resúmenes e historial.
+
+### Desarrollo web
+- Vista previa al compartir (Open Graph y X), icono de pestaña, `manifest.webmanifest` e iconos: se puede instalar como app.
+- pdf.js y Tesseract.js (y el idioma español) alojados en `public/vendor/`: ya no se usa jsDelivr; CSP más estricta.
+- Límite de ráfagas por IP con el binding de Cloudflare `RATE_LIMITER` (6 por minuto, aproximado), además del límite diario y Turnstile.
+- Registros de errores (Workers Logs) sin textos ni cabeceras: solo ruta, estado y duración.
+- Caché: bibliotecas inmutables 1 año; HTML, CSS y JS siempre revalidados y con número de versión.
+- SEO: `robots.txt`, `sitemap.xml`, enlace canónico, datos estructurados y página 404 propia.
+- Pruebas de extremo a extremo con Playwright (ordenador y móvil, accesibilidad con axe) en GitHub Actions.
+- `MODE = "live"` por defecto en `wrangler.toml`.
+
+## 1.1.0 — 2026-12-11
+
+### Añadido
+- **Fuentes dudosas.** Cada fuente se clasifica como «fiable» o «dudosa» con reglas fijas (`src/core/reliability.ts`): verificador no reconocido, sin fecha o sin conclusión; artículo retractado o de poco peso (caso aislado, carta, editorial, preprint); dirección sin https. Una fuente dudosa se etiqueta, nunca cuenta como prueba sólida y no respalda el veredicto de la IA. Si el resultado no es firme, se muestra «fuente dudosa» en lugar de «provisional».
+- **Búsqueda en el historial** por palabra, fuente, resultado o fecha (sin distinguir tildes), con contador accesible.
+
+### Cambiado
+- Historial limitado a los 100 análisis más recientes en cada navegador; los más antiguos se borran solos. Borrar todo pide confirmación.
+- Política de reglas `rules-2026.12-v2`; pipeline 1.1.0.
+- Texto «Provisional: las verificaciones no coinciden del todo» → «Las verificaciones no coinciden del todo».
+
 ## 1.0.0 — 11/12/2026
 
 ### Añadido

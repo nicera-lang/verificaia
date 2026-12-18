@@ -77,12 +77,16 @@ function fetchWithPubMed() {
 }
 
 describe("bulo de salud con literatura científica", () => {
-  it("refuta con un metaanálisis, ignora el retractado y queda provisional por ser tema de salud", async () => {
+  it("refuta con un metaanálisis y marca como fuente dudosa el retractado (no como provisional)", async () => {
     const deps: Deps = { llm: new ScienceLlm(), fetchImpl: fetchWithPubMed(), mode: "live", maxClaims: 8 };
     const ex = await extract({ text: "Está demostrado que las vacunas causan autismo en los niños pequeños.", country: "ES", personal_data_ack: true }, deps);
     const r = await assess({ claim: ex.claims[0]!, country: "ES" }, deps);
     expect(r.final.label).toBe("refuted");
-    expect(r.final.provisional).toBe(true);
+    expect(r.final.doubtful).toBe(true);
+    expect(r.final.provisional).toBe(false);
+    expect(r.final.doubtful_sources.length).toBe(1);
+    expect(r.evidence.find((e) => e.id === "pm_222")?.reliability.level).toBe("dudosa");
+    expect(r.evidence.find((e) => e.id === "pm_111")?.reliability.level).toBe("fiable");
     expect(r.sensitive_domain).toBe("salud");
     expect(r.limitations.join(" ")).toContain("retractado");
     expect(r.limitations.join(" ")).toContain("no da consejo médico");

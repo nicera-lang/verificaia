@@ -65,6 +65,20 @@ const TYPE_TEXT = {
   factual: "Hecho", statistical: "Dato estadístico", causal: "Relación causa-efecto", attributed_quote: "Cita atribuida",
   opinion: "Opinión", prediction: "Predicción", satire: "Sátira", unverifiable: "No verificable",
 };
+/** Explicación en lenguaje claro de cómo se llegó al resultado. */
+const AGREEMENT_PLAIN = {
+  coinciden: "Dos comprobaciones independientes llegan a la misma conclusión",
+  discrepan_grado: "Las dos comprobaciones no coinciden del todo",
+  discrepan_sentido: "Las dos comprobaciones se contradicen",
+  solo_reglas: "Solo se pudo hacer una de las dos comprobaciones",
+  tipo_no_factual: "No es un dato que se pueda comprobar",
+};
+const CONFIDENCE_PLAIN = { alta: "seguridad alta", media: "seguridad media", baja: "seguridad baja" };
+const TONE_LABEL = {
+  ok: ["confirmada", "confirmadas"], bad: ["desmentida", "desmentidas"], warn: ["con matices o en disputa", "con matices o en disputa"],
+  neutral: ["sin conclusión", "sin conclusión"], doubt: ["con fuente dudosa", "con fuente dudosa"],
+};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const STANCE_TEXT = { supports: "La apoya", contradicts: "La contradice", neutral: "No se pronuncia", insufficient: "No permite saberlo" };
 
 /* ---------- API ---------- */
@@ -101,7 +115,13 @@ async function store(mode, fn) {
     tx.onerror = () => reject(tx.error);
   });
 }
-const saveAnalysis = (a) => store("readwrite", (s) => s.put(a));
+/** Máximo de análisis guardados en este navegador; se borran los más antiguos. */
+const HISTORY_MAX = 100;
+const saveAnalysis = async (a) => {
+  await store("readwrite", (s) => s.put(a));
+  const all = await listAnalyses();
+  for (const old of all.slice(HISTORY_MAX)) await deleteAnalysis(old.id);
+};
 const deleteAnalysis = (id) => store("readwrite", (s) => s.delete(id));
 const clearAnalyses = () => store("readwrite", (s) => s.clear());
 const listAnalyses = async () => {
@@ -198,8 +218,13 @@ async function runAnalysis(evt) {
 }
 
 /* ---------- resultados ---------- */
+function showForm(show) {
+  $("form").hidden = !show;
+  $("analizar").classList.toggle("collapsed", !show);
+}
 function renderResults(a) {
   $("progress").hidden = true;
+  showForm(false);
   const results = $("results");
   results.hidden = false;
   const demo = a.extraction.versions?.mode === "demo";
@@ -228,15 +253,21 @@ function renderResults(a) {
     );
   }
 
-  // Resumen
+  // Resumen con contadores por tipo de resultado (icono + texto, no solo color).
   const lim = [...(a.extraction.limitations ?? [])];
-  const counts = {};
-  for (const as of a.assessments) if (as.final) counts[as.final.plain] = (counts[as.final.plain] ?? 0) + 1;
+  const tally = { ok: 0, bad: 0, warn: 0, neutral: 0, doubt: 0 };
+  for (const as of a.assessments) {
+    if (!as.final) { tally.neutral++; continue; }
+    if (as.final.doubtful) tally.doubt++;
+    else tally[TONE[as.final.label] ?? "neutral"]++;
+  }
+  const n = a.extraction.claims.length;
   const summaryParts = [
-    el("p", {}, el("strong", { text: `${a.extraction.claims.length} afirmaciones analizadas.` }), " ",
-      Object.entries(counts).map(([k, v]) => `${k}: ${v}.`).join(" ")),
+    el("p", { class: "summary-title" }, el("strong", { text: `${plural(n, "afirmación analizada", "afirmaciones analizadas")}.` })),
+    el("ul", { class: "tally" }, Object.entries(tally).filter(([, v]) => v > 0).map(([k, v]) =>
+      el("li", { class: `tally-item tone-${k}` }, icon(k === "doubt" ? "warn" : k), el("span", { class: "tally-n", text: String(v) }), " ", TONE_LABEL[k][v === 1 ? 0 : 1]))),
   ];
-  if (lim.length) summaryParts.push(el("p", {}, el("strong", { text: "Limitaciones: " }), lim.join(" ")));
+  if (lim.length) summaryParts.push(el("p", { class: "hint" }, el("strong", { text: "Limitaciones: " }), lim.join(" ")));
   $("summary").replaceChildren(...summaryParts);
 
   // Tarjetas
@@ -259,9 +290,14 @@ function renderClaim(c, as, n, total) {
   return el("li", { class: "claim" },
     el("div", { class: `claim-head tone-${tone}` }, icon(tone),
       el("h3", {}, el("span", { class: "visually-hidden", text: `Afirmación ${n} de ${total}: ` }), f.plain,
-        f.provisional ? el("span", { class: "provisional", text: "provisional" }) : null)),
+        f.doubtful ? el("span", { class: "badge-doubtful", text: "fuente dudosa" })
+          : f.provisional ? el("span", { class: "provisional", text: "provisional" }) : null)),
+    f.doubtful ? el("p", { class: "meta tone-doubt", text: `Fuente dudosa: ${(f.doubtful_sources ?? []).join(", ")}. No se ha usado como prueba; contrasta con verificadores reconocidos o fuentes oficiales.` }) : null,
     el("blockquote", { text: c.claim_text }),
-    el("p", { class: "meta" }, f.agreement_text, " · confianza ", f.confidence),
+    el("p", { class: "meta" }, AGREEMENT_PLAIN[f.agreement] ?? f.agreement_text, " · ", CONFIDENCE_PLAIN[f.confidence] ?? f.confidence, " ",
+      el("details", { class: "info-tip" },
+        el("summary", {}, el("span", { "aria-hidden": "true", text: "ⓘ" }), el("span", { class: "visually-hidden", text: "¿Qué significa?" })),
+        el("p", { text: "VerificaIA hace dos comprobaciones por separado: unas reglas fijas y una IA. Solo da un resultado firme si coinciden y hay fuentes sólidas. La seguridad indica cuánto respaldo hay; todavía es orientativa." }))),
     as.sensitive_domain ? el("p", { class: "meta tone-warn", text: `Tema sensible (${as.sensitive_domain}): resultado provisional; consúltalo con profesionales.` }) : null,
     main ? el("p", { class: "meta hint" }, "Fuente principal: ", main.source_name, main.data ? `, ${main.data.period}` : main.published_at ? `, ${formatDate(main.published_at)}` : "") : null,
     el("details", { class: "more" },
@@ -276,7 +312,10 @@ function renderClaim(c, as, n, total) {
       el("p", { text: as.llm.abstained ? "La IA no emitió un estado respaldado por evidencias." : as.llm.rationale || "Sin explicación." }),
       as.evidence.length ? el("div", {}, el("h4", { text: "Evidencias" }),
         el("ul", { class: "evidence" }, as.evidence.map((e) => el("li", {},
-          el("strong", { text: e.source_name }), e.kind === "scientific" && e.pub_types?.length ? ` (${studyType(e.pub_types)})` : "", " — ", STANCE_TEXT[e.stance] ?? e.stance, ". ",
+          el("strong", { text: e.source_name }), e.kind === "scientific" && e.pub_types?.length ? ` (${studyType(e.pub_types)})` : "",
+          e.reliability?.level === "dudosa" ? el("span", { class: "badge-doubtful", text: "dudosa" }) : null,
+          " — ", STANCE_TEXT[e.stance] ?? e.stance, ". ",
+          e.reliability?.level === "dudosa" ? el("span", { class: "hint", text: `${e.reliability.reasons.join(" ")} ` }) : null,
           e.quote && e.kind !== "statistic" ? el("q", { text: e.quote }) : null, " ",
           e.published_at ? `(${formatDate(e.published_at)}) ` : "", extLink(e.url, e.kind === "statistic" ? "Datos" : e.kind === "scientific" ? "Ver en PubMed" : "Artículo"))))) : null,
       as.verifier_links.length ? el("div", {}, el("h4", { text: "Buscar en verificadores" }),
@@ -310,20 +349,46 @@ function exportJson(a) {
   link.click();
   link.remove();
 }
+/** Texto en el que se busca: noticia, afirmaciones, resultados y fuentes. */
+function searchableText(a) {
+  const parts = [a.input?.text, a.input?.article?.title, a.input?.article?.site_name, formatDate(a.created_at)];
+  for (const c of a.extraction?.claims ?? []) parts.push(c.claim_text);
+  for (const as of a.assessments ?? []) {
+    parts.push(as.final?.plain, as.final?.doubtful ? "fuente dudosa" : "");
+    for (const e of as.evidence ?? []) parts.push(e.source_name);
+  }
+  return normalizeForSearch(parts.filter(Boolean).join(" "));
+}
+function normalizeForSearch(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
 async function renderHistory() {
   const list = $("history");
-  let items = [];
-  try { items = await listAnalyses(); } catch { /* navegador sin IndexedDB */ }
+  let all = [];
+  try { all = await listAnalyses(); } catch { /* navegador sin IndexedDB */ }
+  const q = normalizeForSearch($("history-search")?.value.trim() ?? "");
+  const items = q ? all.filter((a) => q.split(/\s+/).every((w) => searchableText(a).includes(w))) : all;
+  $("history-count").textContent = q
+    ? `${items.length} de ${all.length} análisis coinciden con la búsqueda.`
+    : `${all.length} ${all.length === 1 ? "análisis guardado" : "análisis guardados"} (máximo ${HISTORY_MAX}).`;
+  $("btn-clear-history").hidden = all.length === 0;
   if (!items.length) {
-    list.replaceChildren(el("li", { class: "hint", text: "Todavía no hay análisis guardados." }));
+    list.replaceChildren(el("li", { class: "hint", text: all.length ? "Ningún análisis coincide con la búsqueda." : "Todavía no hay análisis guardados." }));
     return;
   }
-  list.replaceChildren(...items.map((a) => el("li", {},
-    `${formatDate(a.created_at)} · «${a.input.text.slice(0, 80)}${a.input.text.length > 80 ? "…" : ""}»`,
-    el("span", { class: "row-actions" },
-      button("Abrir", () => { current = a; renderResults(a); }),
-      button("Exportar", () => exportJson(a)),
-      button("Borrar", async () => { await deleteAnalysis(a.id); renderHistory(); }, "btn-danger")))));
+  list.replaceChildren(...items.map((a) => {
+    const counts = (a.assessments ?? []).map((x) => x.final?.plain).filter(Boolean);
+    return el("li", { class: "history-card" },
+      el("p", { class: "history-meta" }, el("time", { datetime: a.created_at, text: formatDate(a.created_at) }),
+        " · ", plural(a.extraction?.claims?.length ?? 0, "afirmación", "afirmaciones"),
+        (a.assessments ?? []).some((x) => x.final?.doubtful) ? el("span", { class: "badge-doubtful", text: "fuente dudosa" }) : null),
+      el("p", { class: "history-text", text: `«${a.input.text.slice(0, 140)}${a.input.text.length > 140 ? "…" : ""}»` }),
+      counts.length ? el("p", { class: "hint", text: [...new Set(counts)].join(" · ") }) : null,
+      el("div", { class: "row-actions" },
+        button("Abrir", () => { current = a; renderResults(a); }),
+        button("Descargar", () => exportJson(a)),
+        button("Borrar", async () => { await deleteAnalysis(a.id); renderHistory(); }, "btn-danger")));
+  }));
 }
 function button(text, onClick, extra = "") {
   const b = el("button", { type: "button", class: `btn ${extra}`, text });
@@ -502,14 +567,21 @@ function seriesTable(e) {
 }
 
 /* ---------- OCR en el navegador ---------- */
-const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js";
-const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
-const PDFJS_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+// Bibliotecas alojadas en la propia web (public/vendor): sin terceros que vean tu IP.
+// pdf.js 4.10.38 y Tesseract.js 5.1.1 (Apache-2.0); idioma: español (4.0.0_best_int).
+const VENDOR = `${location.origin}/vendor`;
+const TESSERACT_URL = `${VENDOR}/tesseract/tesseract.esm.min.js`;
+const PDFJS_URL = `${VENDOR}/pdfjs/pdf.min.mjs`;
+const PDFJS_WORKER_URL = `${VENDOR}/pdfjs/pdf.worker.min.mjs`;
 let tesseract = null;
 async function ocrWorker(status) {
   tesseract ??= await import(TESSERACT_URL);
   const T = tesseract.default ?? tesseract;
   return T.createWorker("spa", 1, {
+    workerPath: `${VENDOR}/tesseract/worker.min.js`,
+    corePath: `${VENDOR}/tesseract-core`,
+    langPath: `${VENDOR}/tessdata`,
+    gzip: true,
     logger: (m) => { if (m.status === "recognizing text") status.textContent = `Leyendo: ${Math.round(m.progress * 100)} %`; },
   });
 }
@@ -532,6 +604,11 @@ async function runOcr(file) {
 }
 
 /* ---------- arranque ---------- */
+const EXAMPLES = {
+  stat: "La tasa de paro juvenil en España fue del 28,7 % en 2023, la más alta de la Unión Europea.",
+  hoax: "Las vacunas contra la COVID-19 contienen chips 5G para controlar a la población.",
+  opinion: "El nuevo horario de los colegios es un desastre y nadie debería aceptarlo.",
+};
 function updateCount() {
   $("text-count").textContent = `${$("text").value.length.toLocaleString("es-ES")} de 20.000 caracteres`;
 }
@@ -548,6 +625,23 @@ function init() {
     });
   }
   $("btn-fetch").addEventListener("click", fetchArticleIntoForm);
+  for (const b of document.querySelectorAll("[data-example]")) {
+    b.addEventListener("click", () => {
+      const radio = document.querySelector('input[name="input-type"][value="text"]');
+      radio.checked = true;
+      radio.dispatchEvent(new Event("change"));
+      $("text").value = EXAMPLES[b.dataset.example];
+      $("country").value = "ES";
+      updateCount();
+      $("text").focus();
+    });
+  }
+  $("btn-new").addEventListener("click", () => {
+    showForm(true);
+    $("results").hidden = true;
+    $("analizar").scrollIntoView({ block: "start" });
+    $("text").focus();
+  });
   $("pdf").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) readPdf(f); });
   $("btn-pdf-ocr").addEventListener("click", ocrPdfPages);
   $("image").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) runOcr(f); });
@@ -558,10 +652,16 @@ function init() {
     await deleteAnalysis(current.id);
     current = null;
     $("results").hidden = true;
+    showForm(true);
     renderHistory();
     $("h-analizar").focus?.();
   });
-  $("btn-clear-history").addEventListener("click", async () => { await clearAnalyses(); renderHistory(); });
+  $("btn-clear-history").addEventListener("click", async () => {
+    if (!window.confirm("¿Borrar todo tu historial de este navegador? No se puede deshacer.")) return;
+    await clearAnalyses();
+    renderHistory();
+  });
+  $("history-search").addEventListener("input", () => renderHistory());
   $("btn-report").addEventListener("click", () => $("report-dialog").showModal());
   $("report-copy").addEventListener("click", async () => {
     const report = {

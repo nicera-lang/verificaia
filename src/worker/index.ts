@@ -30,6 +30,21 @@ export interface Env {
   REPORT_URL?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
+  /** Límite de ráfagas por IP (binding de Cloudflare; opcional). */
+  RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+}
+
+/**
+ * Límite de ráfagas por IP con el binding de Cloudflare. Si no está
+ * configurado o falla, no bloquea (el límite diario y Turnstile siguen activos).
+ */
+export async function burstAllowed(env: Env, key: string): Promise<boolean> {
+  if (!env.RATE_LIMITER) return true;
+  try {
+    return (await env.RATE_LIMITER.limit({ key })).success;
+  } catch {
+    return true;
+  }
 }
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -190,6 +205,9 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
   if (path === "/api/v1/claims/extract") {
     if (request.method !== "POST") return problem(405, "method_not_allowed", "Método no permitido", cid, undefined, undefined, { allow: "POST" });
     const ip = request.headers.get("cf-connecting-ip") ?? "local";
+    if (!(await burstAllowed(env, `ext:${ip}`))) {
+      return problem(429, "too_many_requests", "Demasiados análisis seguidos", cid, "Espera un minuto antes de volver a intentarlo.", undefined, { "retry-after": "60" });
+    }
     if (!allowRequest(ip, Number(env.DAILY_LIMIT_PER_IP ?? 10) || 10)) {
       return problem(429, "quota_exceeded", "Has alcanzado el límite diario de análisis", cid, "El servicio es gratuito y compartido. Vuelve mañana o usa tu propia clave.", undefined, { "retry-after": "3600" });
     }
@@ -211,6 +229,9 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
   if (path === "/api/v1/articles/fetch") {
     if (request.method !== "POST") return problem(405, "method_not_allowed", "Método no permitido", cid, undefined, undefined, { allow: "POST" });
     const ip = request.headers.get("cf-connecting-ip") ?? "local";
+    if (!(await burstAllowed(env, `art:${ip}`))) {
+      return problem(429, "too_many_requests", "Demasiadas noticias seguidas", cid, "Espera un minuto antes de volver a intentarlo.", undefined, { "retry-after": "60" });
+    }
     if (!allowRequest(`art:${ip}`, 2 * (Number(env.DAILY_LIMIT_PER_IP ?? 10) || 10))) {
       return problem(429, "quota_exceeded", "Has alcanzado el límite diario de enlaces", cid, "Vuelve mañana o pega el texto directamente.", undefined, { "retry-after": "3600" });
     }

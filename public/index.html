@@ -3,16 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VerificaIA · Apoyo a la verificación de información</title>
-  <meta name="description" content="Herramienta gratuita y abierta que ayuda a comprobar afirmaciones con fuentes oficiales y verificaciones publicadas.">
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
+  <title>VerificaIA · Comprueba afirmaciones con fuentes oficiales</title>
+  <meta name="description" content="Herramienta gratuita y abierta que ayuda a comprobar afirmaciones con estadísticas oficiales y verificaciones publicadas. Sin cuenta; tu historial se queda en tu dispositivo.">
+  <link rel="canonical" href="https://verificaia.nicera.workers.dev/">
+  <meta name="theme-color" content="#0f5f73" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="VerificaIA">
+  <meta property="og:title" content="VerificaIA · Comprueba afirmaciones con fuentes oficiales">
+  <meta property="og:description" content="Pega un texto, un enlace, un PDF o una captura: VerificaIA busca si ya fue desmentido y lo compara con estadísticas oficiales. Gratuita y abierta.">
+  <meta property="og:url" content="https://verificaia.nicera.workers.dev/">
+  <meta property="og:image" content="https://verificaia.nicera.workers.dev/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logotipo de VerificaIA: una lupa con una marca de verificación.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/styles.css?v=1.2.0">
+  <script type="module" src="/app.js?v=1.2.0"></script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaIA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header class="site-header">
     <div class="wrap header-row">
-      <a class="brand" href="/" aria-label="VerificaIA, inicio">VerificaIA</a>
+      <a class="brand" href="/" aria-label="VerificaIA, inicio"><img src="/icons/logo.svg" alt="" width="32" height="32"><span>Verifica<span class="brand-accent">IA</span></span></a>
       <nav aria-label="Principal">
         <ul class="nav">
           <li><a href="#analizar">Analizar</a></li>
@@ -36,14 +57,14 @@
         y las compara con estadísticas oficiales. <strong>Es una ayuda, no un juez:</strong> revisa siempre las fuentes.
       </p>
 
-      <form id="form" novalidate>
+      <form id="form" class="card" novalidate>
         <fieldset class="field">
           <legend>¿Qué quieres analizar?</legend>
-          <div class="choice-row">
-            <label class="choice"><input type="radio" name="input-type" value="text" checked> Texto</label>
-            <label class="choice"><input type="radio" name="input-type" value="url"> Enlace a una noticia</label>
-            <label class="choice"><input type="radio" name="input-type" value="pdf"> Documento PDF</label>
-            <label class="choice"><input type="radio" name="input-type" value="image"> Captura o imagen</label>
+          <div class="choice-row segmented">
+            <label class="seg"><input type="radio" name="input-type" value="text" checked><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Texto</span></label>
+            <label class="seg"><input type="radio" name="input-type" value="url"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Enlace a una noticia</span></label>
+            <label class="seg"><input type="radio" name="input-type" value="pdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg><span>Documento PDF</span></label>
+            <label class="seg"><input type="radio" name="input-type" value="image"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Captura o imagen</span></label>
           </div>
         </fieldset>
 
@@ -77,6 +98,12 @@
           <textarea id="text" name="text" rows="8" maxlength="20000" aria-describedby="text-hint text-count" required></textarea>
           <p id="text-hint" class="hint">Entre 20 y 20.000 caracteres. Se analizan como máximo 8 afirmaciones.</p>
           <p id="text-count" class="hint" aria-live="polite">0 de 20.000 caracteres</p>
+          <div class="examples" role="group" aria-labelledby="examples-label">
+            <p id="examples-label" class="examples-label">¿No sabes por dónde empezar? Prueba un ejemplo:</p>
+            <button class="chip" type="button" data-example="stat">Un dato del paro</button>
+            <button class="chip" type="button" data-example="hoax">Un bulo de salud</button>
+            <button class="chip" type="button" data-example="opinion">Una opinión</button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -115,7 +142,7 @@
 
         <div id="turnstile" class="field"></div>
         <div id="form-error" class="notice notice-error" role="alert" hidden></div>
-        <button id="submit" class="btn btn-primary" type="submit">Analizar</button>
+        <button id="submit" class="btn btn-primary btn-lg" type="submit">Analizar</button>
       </form>
     </section>
 
@@ -126,14 +153,17 @@
     </section>
 
     <section id="results" aria-labelledby="h-results" hidden tabindex="-1">
-      <h2 id="h-results">Resultado</h2>
+      <div class="results-head">
+        <h2 id="h-results">Resultado</h2>
+        <button id="btn-new" class="btn btn-primary no-print" type="button">Analizar otro texto</button>
+      </div>
+      <div id="summary" class="summary"></div>
       <div id="source-info"></div>
       <div id="prior-checks"></div>
-      <div id="summary" class="summary"></div>
       <ol id="claims" class="claims"></ol>
-      <div class="actions no-print">
-        <button id="btn-export" class="btn" type="button">Exportar JSON</button>
+      <div class="actions actions-grid no-print">
         <button id="btn-print" class="btn" type="button">Imprimir o guardar PDF</button>
+        <button id="btn-export" class="btn" type="button">Descargar datos (JSON)</button>
         <button id="btn-report" class="btn" type="button">Reportar un error</button>
         <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
       </div>
@@ -141,8 +171,13 @@
     </section>
 
     <section id="historial" aria-labelledby="h-historial" class="no-print">
-      <h2 id="h-historial">Historial en este dispositivo</h2>
-      <p class="hint">Se guarda solo en tu navegador. Nadie más puede verlo.</p>
+      <h2 id="h-historial">Tu historial</h2>
+      <p class="hint">Se guarda solo en este navegador: no se envía a ningún servidor y ninguna otra persona puede verlo. Puedes borrar cada análisis o todo el historial cuando quieras.</p>
+      <div class="field">
+        <label for="history-search">Buscar en tu historial</label>
+        <input id="history-search" type="search" autocomplete="off" aria-describedby="history-count" placeholder="Palabra, fuente, resultado o fecha">
+        <p id="history-count" class="hint" aria-live="polite"></p>
+      </div>
       <ul id="history" class="history"></ul>
       <div class="actions">
         <button id="btn-clear-history" class="btn btn-danger" type="button">Borrar todo el historial</button>

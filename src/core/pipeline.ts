@@ -7,6 +7,7 @@
  *   2. assess(): por cada afirmación → verificaciones previas + estadísticas
  *      → lector de evidencias → juez de reglas + juez LLM → combinación.
  */
+import { assessSource, isDoubtful, type Reliability } from "./reliability";
 import { quoteIsLiteral, locateSpan } from "./citations";
 import { combine, sanitizeLlmVerdict, AGREEMENT_TEXT, type FinalAssessment, type LlmJudgeOutcome } from "./combine";
 import type { Llm } from "./llm";
@@ -29,7 +30,7 @@ import { demoFactChecks, searchFactChecks, verifierSearchLinks } from "../connec
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "1.0.0";
+export const PIPELINE_VERSION = "1.1.0";
 
 export interface Deps {
   llm: Llm;
@@ -104,11 +105,12 @@ export interface EvidenceView extends Evidence {
   quote_valid: boolean;
   same_claim: ReadEvidence["same_claim"];
   stat: StatComparison | null;
+  reliability: Reliability;
 }
 
 export interface AssessResult {
   claim_id: string;
-  final: FinalAssessment & { technical: string; plain: string; agreement_text: string };
+  final: FinalAssessment & { technical: string; plain: string; agreement_text: string; doubtful: boolean; doubtful_sources: string[] };
   rules: RulesResult & { policy_version: string };
   llm: LlmJudgeOutcome & { model: string };
   evidence: EvidenceView[];
@@ -273,6 +275,18 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
   const final = domain && !NON_FACTUAL_TYPES.has(claim.claim_type)
     ? { ...combined, provisional: true, confidence_note: `${combined.confidence_note} Tema sensible (${domain}): el resultado es siempre provisional y debe revisarlo una persona experta.` }
     : combined;
+  // Fuentes dudosas que se pronuncian: si el resultado no es firme, se
+  // etiqueta como «fuente dudosa» en lugar de «provisional».
+  const doubtfulSources = [...new Set(
+    readings
+      .filter((r) => (r.stance === "supports" || r.stance === "contradicts") && isDoubtful(r.evidence))
+      .map((r) => r.evidence.source_name),
+  )];
+  const notFirm = final.provisional || final.label === "insufficient" || final.label === "unproven";
+  const doubtful = doubtfulSources.length > 0 && notFirm && !NON_FACTUAL_TYPES.has(claim.claim_type);
+  if (doubtful) {
+    limitations.push(`Fuente dudosa: ${doubtfulSources.join(", ")}. No se ha usado como prueba; contrasta con verificadores reconocidos o fuentes oficiales.`);
+  }
   if (domain && !NON_FACTUAL_TYPES.has(claim.claim_type)) {
     limitations.push(
       domain === "salud"
@@ -287,6 +301,9 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
     claim_id: claim.id,
     final: {
       ...final,
+      provisional: doubtful ? false : final.provisional,
+      doubtful,
+      doubtful_sources: doubtful ? doubtfulSources : [],
       technical: TECHNICAL_NAME[final.label],
       plain: PLAIN_TEXT[final.label],
       agreement_text: AGREEMENT_TEXT[final.agreement],
@@ -300,6 +317,7 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
       quote_valid: r.quote_valid,
       same_claim: r.same_claim,
       stat: r.stat,
+      reliability: assessSource(r.evidence),
     })),
     verifier_links: NON_FACTUAL_TYPES.has(claim.claim_type) ? [] : verifierSearchLinks(claim.normalized_claim),
     limitations,

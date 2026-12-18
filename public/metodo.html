@@ -4,13 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cómo funciona · VerificaIA</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f5f73">
+  <link rel="canonical" href="https://verificaia.nicera.workers.dev/metodo.html">
+  <link rel="stylesheet" href="/styles.css?v=1.2.0">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header class="site-header">
     <div class="wrap header-row">
-      <a class="brand" href="/">VerificaIA</a>
+      <a class="brand" href="/" aria-label="VerificaIA, inicio"><img src="/icons/logo.svg" alt="" width="32" height="32"><span>Verifica<span class="brand-accent">IA</span></span></a>
       <nav aria-label="Principal">
         <ul class="nav">
           <li><a href="/#analizar">Analizar</a></li>
@@ -52,6 +58,7 @@
         </ul>
         Junto al resultado verás la evolución reciente del dato.</li>
       <li><strong>Salud.</strong> Si la afirmación trata de salud, se buscan artículos en PubMed. Solo cuentan los metaanálisis, las revisiones sistemáticas, los ensayos controlados y las guías; los artículos retractados se muestran, pero no cuentan.</li>
+      <li><strong>Fuentes dudosas.</strong> Cada fuente se clasifica como fiable o dudosa con reglas fijas, no con la IA. Es dudosa una verificación publicada por una web que no está entre los verificadores profesionales reconocidos, sin fecha o sin conclusión; un artículo científico retractado o que solo es un caso aislado, una carta, un editorial o un preprint; o una fuente sin conexión segura (https). Una fuente dudosa se muestra con la etiqueta «dudosa», nunca cuenta como prueba y, si el resultado no es firme, se indica «fuente dudosa» en lugar de «provisional». La etiqueta se refiere a ese documento concreto, no a personas ni a medios en general.</li>
       <li><strong>Temas sensibles.</strong> En salud, elecciones y derecho, el resultado es siempre provisional y se recomienda consultar a profesionales y fuentes oficiales.</li>
       <li><strong>PDF e imágenes.</strong> Se leen en tu dispositivo, sin subirlos a ningún servidor. Los metadatos de un PDF (autoría, fechas) se muestran como indicio, no como prueba.</li>
       <li><strong>Enlaces.</strong> Si pegas una noticia, se lee su texto, su medio, su autoría y sus fechas de publicación y actualización. Se respetan los muros de pago y las normas del sitio (robots.txt).</li>

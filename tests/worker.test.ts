@@ -88,3 +88,17 @@ describe("configuración pública y anti-bots", () => {
     expect(ok.status).toBe(200);
   });
 });
+
+describe("límite de ráfagas", () => {
+  it("devuelve 429 cuando el binding de Cloudflare lo indica", async () => {
+    const limited: Env = { ...env, RATE_LIMITER: { limit: async () => ({ success: false }) } };
+    const r = await handleApi(post("/api/v1/claims/extract", { text: "El paro juvenil fue del 28,7 % en 2023 en España.", personal_data_ack: true }), limited);
+    expect(r.status).toBe(429);
+    expect(r.headers.get("retry-after")).toBe("60");
+  });
+  it("si el binding falla, no bloquea", async () => {
+    const broken: Env = { ...env, RATE_LIMITER: { limit: async () => { throw new Error("x"); } } };
+    const r = await handleApi(post("/api/v1/claims/extract", { text: "El paro juvenil fue del 28,7 % en 2023 en España.", personal_data_ack: true }), broken);
+    expect(r.status).toBe(200);
+  });
+});

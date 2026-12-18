@@ -7,8 +7,9 @@ import type { Claim, Evidence } from "./schemas";
 import type { Label, Stance } from "./states";
 import type { StatComparison } from "./statistics";
 import { HIGH_LEVEL_TYPES, RETRACTED_TYPES } from "../connectors/pubmed";
+import { assessSource, isDoubtful } from "./reliability";
 
-export const POLICY_VERSION = "rules-2026.12-v1";
+export const POLICY_VERSION = "rules-2026.12-v2";
 
 /** Umbrales de prueba; se recalibrarán con datos etiquetados. */
 export const THRESHOLDS = {
@@ -74,6 +75,8 @@ export function ratingSuggestsMisleading(rating: string | null): boolean {
 /** Una evidencia es sólida si su postura es clara y está justificada. */
 export function isStrong(r: ReadEvidence): boolean {
   if (r.stance !== "supports" && r.stance !== "contradicts") return false;
+  // Una fuente dudosa nunca cuenta como prueba sólida.
+  if (isDoubtful(r.evidence)) return false;
   if (r.evidence.kind === "statistic") {
     // La postura estadística la decide el código, no un modelo.
     return r.stat !== null && r.stat.verdict !== "not_comparable";
@@ -103,6 +106,13 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
   // Regla 5: ninguna fuente consultable respondió.
   if (!coverage.factcheck_ok && !coverage.statistics_ok && !coverage.science_ok) {
     return { label: "insufficient", rule: 5, reasons: ["No se pudo consultar ninguna fuente."], abstention_reason: "source_unavailable" };
+  }
+
+  // Fuentes dudosas que sí se pronuncian: se avisa y no se usan como prueba.
+  for (const r of readings) {
+    if ((r.stance === "supports" || r.stance === "contradicts") && isDoubtful(r.evidence)) {
+      reasons.push(`No se usa como prueba ${r.evidence.source_name} por ser una fuente dudosa: ${assessSource(r.evidence).reasons.join(" ")}`);
+    }
   }
 
   const strong = readings.filter(isStrong);
@@ -135,17 +145,17 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
     return {
       label: "misleading",
       rule: 7,
-      reasons: [`${misleadingFc.evidence.source_name} la califica como «${misleadingFc.evidence.rating}».`],
+      reasons: [`${misleadingFc.evidence.source_name} la califica como «${misleadingFc.evidence.rating}».`, ...reasons],
       abstention_reason: null,
     };
   }
 
   // Reglas 9 y 10.
   if (supports.length > 0 && contradicts.length === 0) {
-    return { label: "supported", rule: 9, reasons: supports.map(describe), abstention_reason: null };
+    return { label: "supported", rule: 9, reasons: [...supports.map(describe), ...reasons], abstention_reason: null };
   }
   if (contradicts.length > 0 && supports.length === 0) {
-    return { label: "refuted", rule: 10, reasons: contradicts.map(describe), abstention_reason: null };
+    return { label: "refuted", rule: 10, reasons: [...contradicts.map(describe), ...reasons], abstention_reason: null };
   }
 
   // Regla 11: se buscó con fuentes adecuadas y no hay nada sólido.
@@ -154,7 +164,7 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
     return {
       label: "unproven",
       rule: 11,
-      reasons: ["Se consultaron fuentes adecuadas y ninguna permite confirmarla o desmentirla."],
+      reasons: ["Se consultaron fuentes adecuadas y ninguna fiable permite confirmarla o desmentirla.", ...reasons],
       abstention_reason: "no_relevant_evidence",
     };
   }
@@ -167,6 +177,7 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
       coverage.statistics_applicable
         ? "Las fuentes estadísticas no respondieron."
         : "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas.",
+      ...reasons,
     ],
     abstention_reason: coverage.statistics_applicable ? "source_unavailable" : "no_relevant_evidence",
   };

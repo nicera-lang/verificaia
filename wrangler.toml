@@ -9,6 +9,8 @@ directory = "./public"
 binding = "ASSETS"
 # Las rutas /api/* las atiende el Worker; el resto, los archivos estáticos.
 run_worker_first = ["/api/*"]
+# Página propia para direcciones que no existen (public/404.html, estado 404).
+not_found_handling = "404-page"
 
 [vars]
 # "demo" funciona sin claves (respuestas simuladas, claramente marcadas en la interfaz).
@@ -24,6 +26,28 @@ REPORT_URL = ""
 CONTACT_EMAIL = "nicera@unex.es"
 # Clave pública de Cloudflare Turnstile (anti-bots). Vacía: desactivado.
 TURNSTILE_SITE_KEY = ""
+
+# Límite de ráfagas por IP (anti-abuso). Aproximado y por centro de datos de
+# Cloudflare; se suma al límite diario de DAILY_LIMIT_PER_IP y a Turnstile.
+# Requiere Wrangler 4.36 o posterior. Si el despliegue falla por esta sección,
+# bórrala: el resto de la herramienta funciona sin ella.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7311"
+
+  [ratelimits.simple]
+  limit = 6
+  period = 60
+
+# Registros de errores en Cloudflare (Workers Logs). No se registran los
+# textos analizados: el código solo anota la ruta y un código de error.
+# Las trazas automáticas de cada petición (que incluyen cabeceras) se desactivan.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+invocation_logs = false
 
 # Secretos (no se escriben aquí; se crean con `npx wrangler secret put NOMBRE`):
 #   MISTRAL_API_KEY      clave de la API de Mistral (plan gratuito con exclusión del entrenamiento)

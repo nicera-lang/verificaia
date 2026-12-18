@@ -42,7 +42,7 @@ const statReading = (verdict: "matches" | "does_not_match", id = "e1"): ReadEvid
 });
 
 const fcReading = (stance: "supports" | "contradicts", rating: string, over: Partial<ReadEvidence> = {}): ReadEvidence => ({
-  evidence: ev({ id: "f1", kind: "factcheck", source_name: "Newtral", rating, fragment: `Conclusión: ${rating}` }),
+  evidence: ev({ id: "f1", kind: "factcheck", source_name: "Newtral", url: "https://www.newtral.es/bulo-x/", published_at: "2025-03-01", rating, fragment: `Conclusión: ${rating}` }),
   stance,
   quote: `Conclusión: ${rating}`,
   quote_valid: true,
