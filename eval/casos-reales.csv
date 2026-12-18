@@ -1,0 +1,7 @@
+id;afirmacion;resultado_esperado;fuente;nota
+E001;La tasa de paro juvenil en España fue del 28,7 % en 2023.;supported;https://ec.europa.eu/eurostat/databrowser/view/une_rt_a/default/table;Eurostat une_rt_a Y15-24 (comprobado 10/12/2026)
+E002;La tasa de paro juvenil en España fue del 40 % en 2023.;refuted;https://ec.europa.eu/eurostat/databrowser/view/une_rt_a/default/table;Mismo dato, cifra falsa
+E003;El precio de la vivienda subió un 12,7 % en España en 2025.;supported;https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_a/default/table;Eurostat prc_hpi_a (comprobado 18/12/2026)
+E004;En 2025 había 6,9 millones de extranjeros viviendo en España.;supported;https://ec.europa.eu/eurostat/databrowser/view/migr_pop1ctz/default/table;Eurostat migr_pop1ctz FOR_STLS: 6.911.971 (comprobado 18/12/2026)
+E005;En 2025 había 12 millones de extranjeros viviendo en España.;refuted;https://ec.europa.eu/eurostat/databrowser/view/migr_pop1ctz/default/table;Cifra falsa
+E006;El nuevo horario de los colegios es un desastre.;opinion;;Opinión: no se verifica
