@@ -23,8 +23,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logotipo de VerificaIA: una lupa con una marca de verificación.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/styles.css?v=2.1.0">
-  <script type="module" src="/app.js?v=2.1.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=2.4.0">
+  <script type="module" src="/app.js?v=2.4.0"></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaIA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
@@ -37,6 +37,7 @@
       <nav aria-label="Principal">
         <ul class="nav">
           <li><a href="#analizar">Analizar</a></li>
+          <li><a href="/aprende.html">Aprende</a></li>
           <li><a href="#historial">Historial</a></li>
           <li><a href="/metodo.html">Cómo funciona</a></li>
         </ul>
@@ -56,6 +57,7 @@
         Pega un texto, un enlace, un PDF o una captura. VerificaIA separa las afirmaciones, busca si ya fueron desmentidas
         y las compara con estadísticas oficiales. <strong>Es una ayuda, no un juez:</strong> revisa siempre las fuentes.
       </p>
+      <p class="hint">¿Quieres aprender a detectar bulos por tu cuenta o enseñarlo en clase? Visita <a href="/aprende.html">Aprende a verificar</a>.</p>
 
       <form id="form" class="card" novalidate>
         <fieldset class="field">
@@ -71,7 +73,7 @@
         <div id="pdf-block" class="field" hidden>
           <label for="pdf">Documento PDF (máximo 20 MB y 100 páginas)</label>
           <input id="pdf" type="file" accept="application/pdf" aria-describedby="pdf-hint">
-          <p id="pdf-hint" class="hint">El PDF se lee en tu dispositivo y no se sube a ningún servidor. No se ejecuta ningún contenido activo del documento.</p>
+          <p id="pdf-hint" class="hint">El PDF se lee en tu dispositivo y no se sube a ningún servidor; al pulsar «Analizar» solo se envía el texto que veas en el cuadro. No se ejecuta ningún contenido activo del documento.</p>
           <p id="pdf-status" class="hint" role="status" aria-live="polite"></p>
           <div id="pdf-card" class="notice notice-info" hidden></div>
           <button id="btn-pdf-ocr" class="btn" type="button" hidden>Leer las páginas escaneadas (OCR)</button>
@@ -89,14 +91,21 @@
         <div id="image-block" class="field" hidden>
           <label for="image">Imagen (PNG o JPG, máximo 10 MB)</label>
           <input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-hint">
-          <p id="image-hint" class="hint">El texto se lee en tu dispositivo: la imagen no se envía a ningún servidor. Después podrás revisarlo.</p>
+          <p id="image-hint" class="hint">El texto de la imagen y su procedencia se analizan en tu dispositivo: la imagen no se envía a ningún servidor. Al pulsar «Analizar» solo se envía el texto que veas en el cuadro, que podrás revisar antes.</p>
           <p id="ocr-status" class="hint" role="status" aria-live="polite"></p>
+          <section id="img-forensics" class="forensics" aria-labelledby="h-forensics" hidden>
+            <h3 id="h-forensics">Procedencia y posibles manipulaciones</h3>
+            <p class="hint">Se analiza en tu dispositivo: la imagen no se envía a ningún servidor. Son <strong>indicios, no pruebas</strong>: los metadatos se pueden borrar o falsificar. No se analizan los rostros ni a las personas.</p>
+            <div id="forensics-body" aria-live="polite"></div>
+          </section>
           <div class="reverse-search">
-            <p class="hint"><strong>¿La imagen es real o está sacada de contexto?</strong> Búscala en otros servicios (tendrás que subirla allí; no son de VerificaIA):</p>
+            <p class="hint"><strong>¿De dónde viene la imagen? ¿Ya la han verificado?</strong> Búscala en estos servicios externos (tendrás que subirla allí; no son de VerificaIA):</p>
             <ul class="inline-links">
               <li><a href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">Google Lens<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
               <li><a href="https://tineye.com/" target="_blank" rel="noopener noreferrer">TinEye<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
               <li><a href="https://www.bing.com/visualsearch" target="_blank" rel="noopener noreferrer">Bing Visual Search<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
+              <li><a href="https://toolbox.google.com/factcheck/explorer?hl=es" target="_blank" rel="noopener noreferrer">Google Fact Check Explorer<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
+              <li><a href="https://contentcredentials.org/verify" target="_blank" rel="noopener noreferrer">Verificar credenciales de contenido (C2PA)<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
             </ul>
           </div>
         </div>
@@ -174,13 +183,14 @@
       <div id="prior-checks"></div>
       <ol id="claims" class="claims"></ol>
       <div class="actions actions-grid no-print">
+        <a id="btn-informe" class="btn btn-primary" href="/informe" hidden>Ver informe de verificación</a>
         <button id="btn-share" class="btn btn-primary" type="button">Compartir resultado</button>
         <button id="btn-print" class="btn" type="button">Imprimir o guardar PDF</button>
         <button id="btn-export" class="btn" type="button">Descargar datos (JSON)</button>
         <button id="btn-report" class="btn" type="button">Reportar un error</button>
         <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
       </div>
-      <p class="hint no-print">«Compartir resultado» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
+      <p class="hint no-print">El «informe de verificación» reúne resultados, nivel de certeza justificado, evidencias con enlaces, contradicciones y limitaciones; se crea en tu navegador y puedes imprimirlo o descargarlo. «Compartir resultado» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
       <p id="share-status" class="hint no-print" role="status" aria-live="polite"></p>
       <p class="hint">Versiones: <span id="versions"></span></p>
     </section>
@@ -204,11 +214,11 @@
         <h2 id="h-report">Reportar un error</h2>
         <label for="report-text">¿Qué está mal y qué fuente lo demuestra?</label>
         <textarea id="report-text" rows="6"></textarea>
-        <p class="hint">Se copiará un informe sin tus datos para que lo envíes al equipo de VerificaIA.</p>
+        <p class="hint">Se copiará un aviso sin tus datos para que lo envíes al equipo de VerificaIA.</p>
         <p id="report-link" class="hint" hidden></p>
         <p id="report-status" class="hint" role="status" aria-live="polite"></p>
         <div class="actions">
-          <button id="report-copy" class="btn btn-primary" value="copy">Copiar informe</button>
+          <button id="report-copy" class="btn btn-primary" value="copy">Copiar el aviso de error</button>
           <button class="btn" value="cancel">Cancelar</button>
         </div>
       </form>
@@ -220,6 +230,7 @@
       <p>VerificaIA es software libre (AGPL-3.0). No es un sistema de decisión: ayuda a personas a verificar.</p>
       <ul class="footer-links">
         <li><a href="/metodo.html">Método, fuentes y límites</a></li>
+        <li><a href="/aprende.html">Aprende a verificar</a></li>
         <li><a href="/privacidad.html">Privacidad</a></li>
         <li><a href="/aviso-legal.html">Aviso legal</a></li>
         <li><a href="/accesibilidad.html">Accesibilidad</a></li>

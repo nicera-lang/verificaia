@@ -1,6 +1,6 @@
 {
   "name": "verificaia",
-  "version": "2.1.0",
+  "version": "2.4.0",
   "private": true,
   "description": "VerificaIA: herramienta gratuita y abierta de apoyo a la verificación de información.",
   "license": "AGPL-3.0-only",
@@ -14,7 +14,7 @@
     "eval": "vitest run tests/eval.test.ts",
     "check": "npm run typecheck && npm run test",
     "e2e": "playwright test",
-    "eval:real": "vitest run tests/eval-real.test.ts",
+    "eval:real": "vitest run tests/eval-real.test.ts tests/eval-banco.test.ts",
     "dev:local": "node scripts/e2e-config.mjs && wrangler dev -c wrangler.e2e.toml --var MODE:demo"
   },
   "dependencies": {

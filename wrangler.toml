@@ -73,6 +73,8 @@ invocation_logs = false
 #                        Secret en el panel para que GitHub no la borre)
 #   TURNSTILE_SECRET_KEY clave secreta de Turnstile
 #   Turnstile solo se activa si existen las dos.
+#   OPENALEX_API_KEY     clave gratuita de OpenAlex (búsqueda académica); sin ella
+#                        el presupuesto diario de búsquedas es muy pequeño
 #   DIAG_TOKEN           token largo y aleatorio para el diagnóstico (?check=…);
 #                        el mismo valor como secreto del repositorio para la vigilancia diaria
 #   NCBI_API_KEY         opcional: sube el límite de PubMed de 3 a 10 peticiones/s

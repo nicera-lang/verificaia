@@ -5,12 +5,14 @@
 import { z } from "zod";
 import {
   LlmExtraction,
+  LlmHeadline,
+  LlmPlausibility,
   LlmReading,
   LlmVerdict,
   type Claim,
   type Evidence,
 } from "./schemas";
-import { EXTRACT_SYSTEM, JUDGE_SYSTEM, QUERY_SYSTEM, READ_SYSTEM } from "./prompts";
+import { EXTRACT_SYSTEM, HEADLINE_SYSTEM, JUDGE_SYSTEM, PLAUSIBILITY_SYSTEM, QUERY_SYSTEM, READ_SYSTEM } from "./prompts";
 import type { StatComparison } from "./statistics";
 import { normalizeForMatch } from "./sanitize";
 
@@ -25,7 +27,16 @@ export interface Llm {
   /** Consulta en inglés para PubMed; null si el modelo no está disponible. */
   toEnglishQuery(claim: Claim): Promise<string | null>;
   readEvidence(claim: Claim, evidence: Evidence[]): Promise<LlmReading>;
-  judge(claim: Claim, items: EvidenceForJudge[]): Promise<z.infer<typeof LlmVerdict>>;
+  judge(claim: Claim, items: EvidenceForJudge[], context?: JudgeContext): Promise<z.infer<typeof LlmVerdict>>;
+  /** Sentido común científico: ¿es compatible con el conocimiento básico? */
+  assessPlausibility(claim: Claim): Promise<LlmPlausibility>;
+  /** Compara el titular con el comienzo del texto de la noticia. */
+  checkHeadline(headline: string, body: string): Promise<LlmHeadline>;
+}
+
+/** Contexto adicional para el juez: principio científico respaldado por artículos. */
+export interface JudgeContext {
+  principle?: { text: string; evidence_ids: string[] } | null;
 }
 
 /** Tipo de fallo de la IA, para responder con un mensaje claro y registrarlo sin contenido. */
@@ -157,13 +168,24 @@ abstract class JsonChatLlm implements Llm {
     );
   }
 
-  judge(claim: Claim, items: EvidenceForJudge[]) {
+  assessPlausibility(claim: Claim) {
+    return this.callJson(this.readerModel, PLAUSIBILITY_SYSTEM, { afirmacion: claim.normalized_claim, texto_original: claim.claim_text }, LlmPlausibility);
+  }
+
+  checkHeadline(headline: string, body: string) {
+    return this.callJson(this.readerModel, HEADLINE_SYSTEM, { titular: headline, texto: body.slice(0, 4_000) }, LlmHeadline);
+  }
+
+  judge(claim: Claim, items: EvidenceForJudge[], context?: JudgeContext) {
     return this.callJson(
       this.judgeModel,
       JUDGE_SYSTEM,
       {
         afirmacion: claim.normalized_claim,
         tipo: claim.claim_type,
+        principio_cientifico: context?.principle
+          ? { principio: context.principle.text, respaldado_por: context.principle.evidence_ids }
+          : null,
         evidencias: items.map(({ evidence: e, stat }) => ({
           id: e.id,
           tipo: e.kind === "statistic" ? "dato estadístico oficial" : e.kind === "scientific" ? "artículo científico" : "verificación publicada",
@@ -237,7 +259,7 @@ export interface WorkersAiBinding {
 /**
  * Workers AI por su API REST (para usarlo fuera del Worker, p. ej. en la
  * evaluación desde GitHub Actions). Necesita el ID de cuenta y un token con
- * permiso «Workers AI: Read».
+ * permisos «Workers AI - Read» y «Workers AI - Edit».
  */
 export function workersAiRest(accountId: string, token: string, fetchImpl: typeof fetch = fetch): WorkersAiBinding {
   return {
@@ -308,7 +330,9 @@ export class FallbackLlm implements Llm {
   extractClaims(text: string, maxClaims: number, country: string) { return this.run((l) => l.extractClaims(text, maxClaims, country)); }
   toEnglishQuery(claim: Claim) { return this.run((l) => l.toEnglishQuery(claim)); }
   readEvidence(claim: Claim, evidence: Evidence[]) { return this.run((l) => l.readEvidence(claim, evidence)); }
-  judge(claim: Claim, items: EvidenceForJudge[]) { return this.run((l) => l.judge(claim, items)); }
+  judge(claim: Claim, items: EvidenceForJudge[], context?: JudgeContext) { return this.run((l) => l.judge(claim, items, context)); }
+  assessPlausibility(claim: Claim) { return this.run((l) => l.assessPlausibility(claim)); }
+  checkHeadline(headline: string, body: string) { return this.run((l) => l.checkHeadline(headline, body)); }
 }
 
 /* ------------------------------------------------------------------ */
@@ -400,7 +424,73 @@ export class DemoLlm implements Llm {
     };
   }
 
-  async judge(claim: Claim, items: EvidenceForJudge[]) {
+  /**
+   * Demostración: reconoce unos pocos imposibles evidentes por palabras clave.
+   * La versión real usa el modelo de lenguaje.
+   */
+  async assessPlausibility(claim: Claim): Promise<LlmPlausibility> {
+    const t = claim.normalized_claim.toLowerCase();
+    const base = { domains: [] as LlmPlausibility["domains"], contradictions: [] as string[], exceptions: [] as string[], alternative_explanations: [] as string[], limitations: "", satire_suspected: false, context_topic_es: "" };
+    const human = /(persona|hombre|mujer|niñ[oa]|humano|ser humano|vecino|señor|señora)/.test(t);
+    if (human && /(alas|le salieron alas|vol(ó|ar|ando) sin)/.test(t)) {
+      return {
+        ...base, category: "contradicts_established", domains: ["biologia", "fisica"],
+        explanation: "La anatomía humana no tiene alas ni puede desarrollarlas, y nuestra musculatura y peso no permiten el vuelo activo.",
+        principle: "Los seres humanos no tienen alas ni pueden desarrollarlas: la anatomía humana no permite el vuelo autónomo.",
+        contradictions: ["Las alas de aves y murciélagos son extremidades anteriores modificadas; los humanos ya usan esas extremidades como brazos."],
+        alternative_explanations: ["montaje fotográfico o de vídeo", "prótesis o disfraz", "traje aéreo (wingsuit) o parapente", "sátira"],
+        limitations: "No se puede descartar que exista un vídeo o una foto manipulados que hayan originado la noticia.",
+        query_en: "human anatomy wings flight impossibility vertebrate limb development", context_topic_es: "", confidence: 0.95,
+      };
+    }
+    if (/(movimiento perpetuo|energía infinita)/.test(t)) {
+      return { ...base, category: "contradicts_established", domains: ["fisica"], explanation: "Viola la conservación de la energía.", principle: "Ninguna máquina puede producir energía indefinidamente sin aporte externo (leyes de la termodinámica).", query_en: "perpetual motion thermodynamics impossibility", confidence: 0.95 };
+    }
+    if (/delf[ií]n/.test(t) && /\br[ií]o\b|guadiana|tajo|ebro|guadalquivir/.test(t)) {
+      return {
+        ...base, category: "extraordinary", domains: ["biologia", "geografia"],
+        explanation: "No es habitual, pero hay especies de delfines de río y delfines marinos que remontan estuarios y tramos bajos de grandes ríos.",
+        principle: "Algunos delfines toleran el agua dulce o salobre y pueden entrar en estuarios y ríos.",
+        exceptions: ["Existen delfines de agua dulce en otros continentes.", "Los delfines marinos a veces entran en la desembocadura y el tramo bajo de los ríos."],
+        alternative_explanations: ["confusión con otra especie", "foto de otro río o de otra fecha"],
+        limitations: "Solo las fuentes pueden confirmar el avistamiento concreto, el lugar y la especie.",
+        query_en: "dolphins estuary river freshwater incursion", context_topic_es: "delfín de río", confidence: 0.8,
+      };
+    }
+    if (/llov(i[óo]|er|ido|ía)\s+(pescado|peces|ranas|animales)|lluvia de (peces|ranas|animales)/.test(t)) {
+      return {
+        ...base, category: "extraordinary", domains: ["climatologia", "biologia"],
+        explanation: "Es un fenómeno raro, pero hay casos documentados: trombas marinas o tormentas pueden levantar peces pequeños y dejarlos caer lejos.",
+        principle: "Las trombas marinas y las corrientes ascendentes de las tormentas pueden arrastrar animales pequeños.",
+        exceptions: ["Trombas marinas o tormentas fuertes cerca de lagos, ríos o el mar."],
+        alternative_explanations: ["peces arrastrados por una inundación", "aves que dejan caer presas", "foto antigua o de otro lugar", "broma"],
+        limitations: "Solo testigos, imágenes verificadas y servicios meteorológicos pueden confirmar el caso concreto.",
+        query_en: "waterspout animal rain fish falls", context_topic_es: "lluvia de animales", confidence: 0.75,
+      };
+    }
+    return { ...base, category: "not_evaluable", explanation: "", principle: "", query_en: "", confidence: 0.5 };
+  }
+
+  async checkHeadline(headline: string, body: string): Promise<LlmHeadline> {
+    const h = headline.toLowerCase();
+    const sens = /(!|urgente|increíble|impactante|no te lo vas a creer|lo que no quieren)/.test(h);
+    return {
+      verdict: sens ? "exaggerated" : body.length > 200 ? "faithful" : "not_evaluable",
+      explanation: sens ? "El titular usa un tono sensacionalista que el texto no justifica (demostración)." : "Demostración: comprobación simplificada sin IA.",
+      exaggerations: [], omissions: [], body_quote: null,
+    };
+  }
+
+  async judge(claim: Claim, items: EvidenceForJudge[], context?: JudgeContext) {
+    if (context?.principle && context.principle.evidence_ids.length > 0) {
+      return {
+        label: "refuted" as const,
+        rationale: `Contradice un principio científico establecido: ${context.principle.text}`,
+        cited_evidence_ids: context.principle.evidence_ids,
+        confidence: 0.85,
+        what_would_change: "Pruebas científicas verificables y revisadas por pares de lo contrario.",
+      };
+    }
     const stats = items.filter((i) => i.stat && i.stat.verdict !== "not_comparable");
     const facts = items.filter((i) => i.evidence.kind === "factcheck" && i.evidence.rating);
     if (stats.length > 0) {

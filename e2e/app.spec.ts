@@ -56,6 +56,9 @@ test("historial: se guarda, se busca y se borra", async ({ page }) => {
     await page.getByLabel(/Entiendo que el texto se enviará/).check();
     await page.getByRole("button", { name: "Analizar", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Resultado" })).toBeVisible({ timeout: 30_000 });
+    // Espera a que termine y se guarde antes de empezar el siguiente análisis.
+    await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "Ver informe de verificación" })).toBeVisible();
   }
   await expect(page.locator(".history-card")).toHaveCount(2);
   await page.getByLabel("Buscar en tu historial").fill("horario colegios");
@@ -131,5 +134,115 @@ test("v2: recibe texto compartido desde otra app", async ({ page }) => {
 test("v2: política de correcciones accesible", async ({ page }) => {
   await page.goto("/correcciones.html");
   await expect(page.getByRole("heading", { level: 1, name: "Política de correcciones" })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.4: tres paneles visibles (sentido común, verificación, conclusión) con el ejemplo de las alas", async ({ page }) => {
+  await page.getByLabel("Texto a analizar").fill("A un vecino de Badajoz le salieron alas y voló sobre la ciudad durante una hora.");
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const claim = page.locator("#claims .claim").first();
+  await expect(claim.getByRole("heading", { level: 4, name: /1 · Sentido común/ })).toBeVisible();
+  await expect(claim.getByRole("heading", { level: 4, name: /2 · Verificación documental/ })).toBeVisible();
+  await expect(claim.getByRole("heading", { level: 4, name: /3 · Conclusión conjunta/ })).toBeVisible();
+  await expect(claim.locator(".panel-m1 .panel-result")).toContainText("Contradice conocimientos consolidados");
+  // Sin respaldo académico consultable (sin red en las pruebas), no se declara falsa.
+  await expect(claim.locator(".panel-m3 .panel-result")).toContainText(/Extraordinaria|Contradice/);
+  await claim.locator(".panel-m1 summary").click();
+  await expect(claim.locator(".panel-m1")).toContainText("prótesis o disfraz");
+  await claim.getByText("Tabla de trazabilidad de evidencias").click();
+  await claim.getByText("Aprende a detectar este bulo").click();
+  await expect(claim.locator(".learn-box")).toContainText("Cómo comprobarla por tu cuenta");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.4: delfines en el Guadiana no se descartan por parecer raros; titular sensacionalista", async ({ page }) => {
+  await page.getByLabel("Texto a analizar").fill("¡INCREÍBLE! DELFINES EN EL GUADIANA\nSe han descubierto delfines en el río Guadiana a la altura de Ayamonte, según varios pescadores.");
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await expect(page.locator(".headline-check")).toContainText("Titular");
+  const dolphins = page.locator("#claims .claim", { hasText: "delfines en el río Guadiana" }).first();
+  await expect(dolphins.locator(".panel-m1 .panel-result")).toContainText("Extraordinaria");
+  await expect(dolphins.locator(".claim-head")).not.toContainText("contradicen");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.3: informe de verificación con certeza, evidencias, contradicciones y limitaciones", async ({ page }) => {
+  await page.getByRole("button", { name: "Un dato del paro" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const link = page.getByRole("link", { name: "Ver informe de verificación" });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Informe de verificación" })).toBeVisible();
+  for (const h of ["1. Resumen", "2. Análisis de cada afirmación", "3. Transparencia y limitaciones generales", "4. Fuentes consultadas", "5. Método"]) {
+    await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+  }
+  await expect(page.getByRole("heading", { level: 4, name: /Nivel de certeza/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 4, name: "Contradicciones" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 4, name: /Motor 1 · Sentido común/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 4, name: /Motor 3 · Conclusión conjunta/ }).first()).toBeVisible();
+  await expect(page.getByText("Uso de IA:")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Descargar informe (HTML)" })).toBeEnabled();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar informe (HTML)" }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^informe-verificacion-\d{4}-\d{2}-\d{2}\.html$/);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.3: informe inexistente muestra un aviso", async ({ page }) => {
+  await page.goto("/informe?id=00000000-0000-4000-8000-000000000000");
+  await expect(page.locator(".notice-error")).toContainText("No se ha encontrado este análisis");
+});
+
+test("v2.3: procedencia de imagen (metadatos, IA declarada, edición y ELA) sin subirla", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (r) => { if (r.method() !== "GET") requests.push(r.url()); });
+  await page.getByText("Captura o imagen").click();
+  await page.setInputFiles("#image", "e2e/fixtures/imagen-ia.jpg");
+  const box = page.locator("#img-forensics");
+  await expect(box).toBeVisible();
+  await expect(box.locator(".headline")).toContainText("inteligencia artificial", { timeout: 15_000 });
+  await expect(box).toContainText("Los metadatos declaran contenido de IA");
+  await expect(box).toContainText("Editada con un programa");
+  await expect(box).toContainText("Canon EOS R6");
+  await box.getByText("Ver el análisis del nivel de error (ELA)").click();
+  await expect(box.locator("canvas.ela-canvas")).toBeVisible({ timeout: 15_000 });
+  expect(requests.filter((u) => !u.includes("/api/"))).toEqual([]);
+  expect(requests.filter((u) => u.includes("/api/"))).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.3: enlace a Google Fact Check Explorer en cada afirmación", async ({ page }) => {
+  await page.getByRole("button", { name: "Un bulo de salud" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await page.locator(".panel-m2 summary").first().click();
+  await expect(page.getByRole("link", { name: /Buscar en Google Fact Check Explorer/ }).first()).toHaveAttribute("href", /^https:\/\/toolbox\.google\.com\/factcheck\/explorer\/search\/.+;hl=es$/);
+});
+
+test("v2.3: sección Aprende accesible y actividad interactiva", async ({ page }) => {
+  for (const p of ["/aprende", "/aprende-tecnicas", "/aprende-pensamiento", "/aprende-docentes"]) {
+    await page.goto(p);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow, p).toBe(false);
+    expect(await axeViolations(page), p).toEqual([]);
+  }
+  await page.goto("/aprende-actividades");
+  const q1 = page.locator(".quiz-q").first();
+  await q1.getByLabel("Falso experto").check();
+  await q1.getByRole("button", { name: "Comprobar" }).click();
+  await expect(q1.locator(".quiz-feedback")).toContainText("Correcto");
+  const q2 = page.locator(".quiz-q").nth(1);
+  await q2.getByLabel("Apelar a las emociones").check();
+  await q2.getByRole("button", { name: "Comprobar" }).click();
+  await expect(q2.locator(".quiz-feedback")).toContainText("Contexto falso");
+  await expect(q2.locator(".quiz-expl")).toBeVisible();
+  await page.locator("#pause-check input").first().check();
+  await expect(page.locator(".pause-result")).toContainText("1 de 6");
   expect(await axeViolations(page)).toEqual([]);
 });

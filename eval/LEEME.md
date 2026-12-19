@@ -20,7 +20,7 @@ Reparto recomendado: 120 bulos desmentidos por verificadores reconocidos, 40 dat
 
 En GitHub: **Actions → «Evaluación con casos reales» → Run workflow**. Usa estos secretos del repositorio (Settings → Secrets and variables → Actions):
 
-- `CF_ACCOUNT_ID` y `CF_API_TOKEN`: para usar Workers AI, la misma IA que la web. El token se crea en Cloudflare → My Profile → API Tokens, con el permiso «Workers AI: Read».
+- `CF_ACCOUNT_ID` y `CF_API_TOKEN`: para usar Workers AI, la misma IA que la web. El token se crea en Cloudflare → My Profile → API Tokens, con los permisos «Workers AI - Read» y «Workers AI - Edit» (o con el botón «Create a Workers AI API Token» de la página Workers AI → Use REST API).
 - `FACTCHECK_API_KEY`: verificaciones previas de Google.
 - `MISTRAL_API_KEY` (opcional): solo si no hay credenciales de Cloudflare y la cuenta de Mistral tiene saldo.
 

@@ -1,3 +1,4 @@
+import { noHeadline, plaus } from "./helpers/plaus";
 import { describe, expect, it } from "vitest";
 import { assess, extract, type Deps } from "../src/core/pipeline";
 import { DemoLlm, type Llm } from "../src/core/llm";
@@ -33,6 +34,8 @@ describe("extracción", () => {
       toEnglishQuery: async () => null,
       readEvidence: async () => ({ readings: [] }),
       judge: async () => { throw new Error("no usado"); },
+      assessPlausibility: async () => plaus(),
+      checkHeadline: noHeadline,
     };
     const ex = await extract({ text: "Según los datos, la población creció mucho el último año.", country: "ES", personal_data_ack: true }, deps({ llm: liar }));
     expect(ex.claims).toHaveLength(1);
@@ -54,7 +57,7 @@ describe("evaluación de una afirmación (reglas + IA + datos reales simulados)"
     expect(r.final.agreement).toBe("coinciden");
     expect(r.final.provisional).toBe(false);
     expect(r.evidence[0]?.data?.value).toBe(26.5);
-    expect(r.verifier_links.map((l) => l.name)).toEqual(["Newtral", "Maldita.es", "EFE Verifica"]);
+    expect(r.verifier_links.map((l) => l.name)).toEqual(["Google Fact Check Explorer", "Newtral", "Maldita.es", "EFE Verifica"]);
   });
 
   it("respalda una cifra correcta de población", async () => {

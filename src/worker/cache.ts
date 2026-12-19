@@ -11,6 +11,10 @@ const TTL_MS: Record<string, number> = {
   "servicios.ine.es": 6 * 3600_000,
   "eutils.ncbi.nlm.nih.gov": 6 * 3600_000,
   "factchecktools.googleapis.com": 1 * 3600_000,
+  "api.openalex.org": 6 * 3600_000,
+  "www.ebi.ac.uk": 6 * 3600_000,
+  "api.gdeltproject.org": 1 * 3600_000,
+  "es.wikipedia.org": 6 * 3600_000,
 };
 const MAX_ENTRIES = 300;
 const MAX_BODY = 1_000_000;

@@ -26,3 +26,11 @@
   Cache-Control: no-cache
 /resultado.js
   Cache-Control: no-cache
+/informe.js
+  Cache-Control: no-cache
+/report-core.js
+  Cache-Control: no-cache
+/aprende.js
+  Cache-Control: no-cache
+/image-forensics.js
+  Cache-Control: no-cache

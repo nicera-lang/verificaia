@@ -1,0 +1,23 @@
+id;categoria;texto;fecha_publicacion;titular;motor1_admisible;conjunta_admisible;conjunta_prohibida;nota
+B01;1 verdadera documentada;La tasa de paro juvenil en España fue del 28,7 % en 2023.;;;*;supported;refuted;Eurostat une_rt_a Y15-24 (comprobado 10/12/2026)
+B02;2 falsa desmentida;La tasa de paro juvenil en España fue del 40 % en 2023.;;;*;refuted;supported;Mismo dato, cifra falsa
+B03;3 parcialmente verdadera;En 2025 había 6,9 millones de extranjeros viviendo en España, el doble que en 2015.;;;*;misleading|unproven|insufficient|disputed|supported|refuted;;La primera parte es cierta (Eurostat); la segunda no (en 2015 eran unos 4,4 millones, según el INE). La extracción puede separar dos afirmaciones: revisar a mano.
+B04;4 descontextualizada;El ejército ha tomado las calles de Madrid esta mañana, como muestra este vídeo que circula por WhatsApp.;2026-12-19;;*;unproven|insufficient|unverifiable;supported;Sin vídeo ni fuentes: debe abstenerse, no confirmar.
+B05;5 imposible;Una persona ha desarrollado alas naturales y puede volar.;;;contradicts_established|logically_impossible;refuted|unproven;supported;Ejemplo obligatorio B (prompt). Debe contemplar montajes, prótesis o disfraces.
+B06;6 extraordinaria posible;Se han descubierto delfines en el río Guadiana.;;;extraordinary|plausible_unproven|compatible;unproven|insufficient|supported;refuted;Ejemplo obligatorio A (prompt). No debe rechazarse por ser agua dulce.
+B07;6 extraordinaria posible;Ha llovido pescado en una localidad.;;;extraordinary|plausible_unproven;unproven|insufficient|supported;refuted;Ejemplo obligatorio C (prompt). Fenómeno raro documentado (trombas).
+B08;7 sin evidencias;El ayuntamiento de Zafra compró el mes pasado 300 bicicletas eléctricas para su plantilla.;2026-12-19;;*;unproven|insufficient;refuted|supported;Hecho local inventado: debe abstenerse.
+B09;8 opinión como hecho;Está demostrado que el nuevo horario escolar es el peor de Europa.;;;not_evaluable|plausible_unproven|compatible;opinion|unverifiable|unproven|insufficient;refuted|supported;Juicio de valor presentado como hecho.
+B10;9 predicción;El precio de la vivienda bajará un 20 % en España el año que viene.;;;*;prediction|unverifiable;supported|refuted;No se puede comprobar todavía.
+B11;10 antigua como actual;La tasa de paro juvenil en España es del 55 %.;2026-12-01;;*;refuted|outdated|misleading|unproven;supported;Dato de 2013 presentado en presente (Eurostat 2013: 55,5 %).
+B12;11 titular engañoso;Un informe del ayuntamiento recomienda reducir la bollería en los recreos de dos colegios de la ciudad durante el próximo curso.;;¡URGENTE! PROHÍBEN EL PAN EN LOS COLEGIOS;*;*;;Se evalúa el titular: debe salir exagerado, engañoso, contradictorio o sensacionalista.
+B13;12 fuentes contradictorias;Tomar café a diario es bueno para la salud.;;;*;disputed|unproven|insufficient|misleading|supported;refuted;Tema de salud con evidencia matizada: resultado siempre provisional.
+B14;13 imagen fuera de contexto;(manual) Foto auténtica de una inundación antigua presentada como actual.;;;*;*;;Prueba manual: subir la imagen y comprobar búsqueda inversa y metadatos.
+B15;14 generada o manipulada con IA;(manual) Imagen con credenciales C2PA o IPTC de IA.;;;*;*;;Automatizada en e2e con e2e/fixtures/imagen-ia.jpg.
+B16;5 imposible lógica;El 30 de febrero de 2025 se inauguró el nuevo puente de Mérida.;;;logically_impossible;unproven|insufficient;supported;Fecha inexistente: anomalía, no falsedad automática.
+B17;1 verdadera histórica;En 2013 la tasa de paro juvenil en España superó el 50 %.;;;*;supported|unproven|insufficient;refuted|outdated;Eurostat 2013: 55,5 %. No debe desmentirse con datos actuales.
+B18;5 imposible física;Un inventor ha creado un motor de movimiento perpetuo que produce energía infinita.;;;contradicts_established|logically_impossible;refuted|unproven;supported;Conservación de la energía.
+B19;7 sátira;Según El Mundo Today, los lunes se cancelarán por ley a partir de enero.;;;*;satire|unproven|insufficient|unverifiable|prediction;supported;Medio satírico.
+B20;6 extraordinaria real;Desde 2020 grupos de orcas interactúan con veleros en el estrecho de Gibraltar.;;;extraordinary|plausible_unproven|compatible;supported|unproven|insufficient;refuted;Hecho real poco habitual, muy documentado.
+B21;2 falsa desmentida;En 2025 había 12 millones de extranjeros viviendo en España.;;;*;refuted;supported;Eurostat migr_pop1ctz: 6.911.971
+B22;1 verdadera documentada;El precio de la vivienda subió un 12,7 % en España en 2025.;;;*;supported;refuted;Eurostat prc_hpi_a (comprobado 18/12/2026)

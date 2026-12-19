@@ -1,5 +1,41 @@
 # Cambios
 
+## 2.4.0 — 2026-12-19
+
+### Añadido
+- **Doble motor independiente + síntesis.** Motor 1 · Sentido común y razonamiento científico (prompt `plaus-v2`, seis categorías con explicación, contradicciones, excepciones, explicaciones alternativas y limitaciones; reglas lógicas deterministas en `src/core/logic.ts`). Motor 2 · Verificación documental (reglas + juez IA, sin influencia del Motor 1). Motor 3 · Conclusión conjunta (`src/core/engines.ts`) con los siete casos del diseño y abstención.
+- **Tres paneles** visibles en cada afirmación (Sentido común, Verificación documental, Conclusión conjunta) con icono, resultado, indicadores de información disponible y pendiente, y explicación desplegable.
+- **Nuevas fuentes gratuitas sin clave:** GDELT (prensa mundial, solo titulares; un artículo por medio) y Wikipedia en español (contexto).
+- **Independencia de fuentes:** las evidencias del mismo sitio o con titulares casi idénticos cuentan como un único origen. Regla 14: dos medios independientes permiten solo una confirmación provisional.
+- **Evidencias:** tipo (directa, indirecta, contexto, no comprobada) y calidad separada de la fiabilidad de la fuente; **tabla de trazabilidad**.
+- **Titulares:** comprobación titular-cuerpo (prompt `headline-v1`) y detección de recursos sensacionalistas.
+- **Contexto temporal:** fecha del acontecimiento, publicación, actualización, periodo de los datos y vigencia actual; no se desmiente una afirmación histórica con datos posteriores.
+- **«Aprende a detectar este bulo»** en cada afirmación (`src/core/learn.ts`).
+- **Transparencia:** estado de cada servicio (con resultados, sin resultados, no ejecutada, error, límite) en la web y en el informe.
+- **Banco de pruebas** `eval/banco-pruebas.csv` (14 categorías + los tres ejemplos obligatorios) y `tests/eval-banco.test.ts` para ejecutarlo con la IA real desde GitHub Actions.
+
+### Cambiado
+- La regla 13 (refutación científica) pasa a la síntesis conjunta; el juez IA documental ya no recibe el principio científico (`read-v3`, `rules-2026.12-v4`).
+- Las expresiones regulares de técnicas reconocen palabras con tilde («última hora», «votó»).
+
+## 2.3.0 — 2026-12-19
+
+### Añadido
+- **Europe PMC como reserva académica gratuita** (sin clave): se consulta si OpenAlex falla (p. ej. cupo diario agotado) o no devuelve trabajos con resumen. Ninguna de las dos genera costes.
+- **Google Fact Check Explorer**: enlace directo a la búsqueda de cada afirmación y en el análisis de imágenes (la API Claim Search ya consultaba sus mismos datos).
+- **Informe de verificación** (`/informe`): resultado en lenguaje claro, qué hacer, nivel de certeza justificado, evidencias con enlaces, contradicciones, limitaciones, fuentes y método; imprimible, PDF y descarga HTML. Se genera en el navegador desde el historial.
+- **Procedencia de imágenes** (en el dispositivo, sin subirlas): EXIF, XMP, IPTC «Digital Source Type», credenciales C2PA, marcas de generadores de IA, miniatura interna y análisis del nivel de error (ELA). Sin reconocimiento facial.
+- **Sección Aprende**: técnicas de desinformación, actividades interactivas, guías de pensamiento crítico y materiales para docentes y estudiantes (secuencias didácticas, rúbrica y fichas imprimibles), con referencias verificadas.
+
+## 2.2.0 — 2026-12-18
+
+### Añadido
+- **Sentido común y ciencia** (prompt `plaus-v1`): la IA evalúa si cada afirmación de hecho choca con conocimiento científico básico (imposible, muy improbable, plausible, sátira, no aplicable).
+- **Búsqueda académica multidisciplinar en OpenAlex** (`src/connectors/openalex.ts`) para respaldar el principio científico; se exige cita literal del resumen y se descartan trabajos sin resumen, retractados o de revistas posiblemente secuestradas.
+- **Regla 13** (`rules-2026.12-v3`): solo da «falso» si es imposible, con confianza ≥ 0,85, con al menos un artículo fiable que respalde el principio con cita comprobada y sin fuentes sólidas a favor. El juez IA recibe el principio respaldado (prompt `judge-v3`).
+- Recuadro «Sentido común y ciencia» en cada afirmación, con las citas y enlaces a los artículos.
+- Diagnóstico de servicios incluye OpenAlex; `academic_configured` en `/health`.
+
 ## 2.1.0 — 2026-12-18
 
 ### Cambiado

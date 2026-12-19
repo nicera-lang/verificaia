@@ -82,13 +82,20 @@ export function assessSource(e: Evidence): Reliability {
     return reasons.length ? { level: "dudosa", reasons } : { level: "fiable", reasons: ["Organismo estadístico oficial."] };
   }
 
+  if (e.kind === "news") {
+    return reasons.length ? { level: "dudosa", reasons } : { level: "fiable", reasons: ["Medio de comunicación: no se valora por su reputación; su titular solo indica que se ha publicado."] };
+  }
+  if (e.kind === "reference") {
+    return { level: "fiable", reasons: ["Obra de referencia colaborativa: solo se usa como contexto."] };
+  }
+
   if (e.kind === "scientific") {
     const types = e.pub_types ?? [];
     if (types.some((t) => RETRACTED.includes(t))) reasons.push("El artículo ha sido retractado.");
     else if (types.some((t) => WEAK_SCIENTIFIC_TYPES.includes(t)) && !types.some((t) => STRONG_SCIENTIFIC_TYPES.includes(t))) {
       reasons.push("Es un caso aislado, una carta, un editorial o un preprint: tiene poco peso como prueba.");
     }
-    return reasons.length ? { level: "dudosa", reasons } : { level: "fiable", reasons: ["Artículo indexado en PubMed."] };
+    return reasons.length ? { level: "dudosa", reasons } : { level: "fiable", reasons: ["Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."] };
   }
 
   // Verificaciones previas (ClaimReview): cualquier web puede publicarlas.

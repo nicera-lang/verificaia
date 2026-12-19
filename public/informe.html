@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Informe de verificación · VerificaIA</title>
+  <meta name="description" content="Informe de verificación de un análisis guardado en tu navegador: resultados, evidencias, contradicciones y limitaciones.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f5f73">
+  <link rel="canonical" href="https://verificaia.nicera.workers.dev/informe">
+  <link rel="stylesheet" href="/styles.css?v=2.4.0">
+  <script type="module" src="/informe.js?v=2.4.0"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header no-print">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="VerificaIA, inicio"><img src="/icons/logo.svg" alt="" width="32" height="32"><span>Verifica<span class="brand-accent">IA</span></span></a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="/#analizar">Analizar</a></li>
+          <li><a href="/aprende.html">Aprende</a></li>
+          <li><a href="/#historial">Historial</a></li>
+          <li><a href="/metodo.html">Cómo funciona</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap report">
+    <div class="report-tools no-print">
+      <p class="notice notice-info">Este informe se crea en tu navegador a partir de tu historial: no se envía a ningún servidor. Puedes imprimirlo, guardarlo como PDF o descargarlo como página web para enviarlo.</p>
+      <div class="actions">
+        <button id="btn-print" class="btn btn-primary" type="button" disabled>Imprimir o guardar PDF</button>
+        <button id="btn-download" class="btn" type="button" disabled>Descargar informe (HTML)</button>
+        <a class="btn" href="/#historial">Volver al historial</a>
+      </div>
+      <p id="report-status" class="hint" role="status" aria-live="polite"></p>
+    </div>
+    <div id="report" aria-live="polite"><p class="hint">Cargando el informe…</p></div>
+    <p class="ai-notice"><span aria-hidden="true">ⓘ</span> Informe generado automáticamente con inteligencia artificial y reglas fijas. Puede contener errores: revisa las fuentes.</p>
+  </main>
+
+  <footer class="site-footer no-print"><div class="wrap">
+    <ul class="footer-links">
+      <li><a href="/">Volver a VerificaIA</a></li>
+      <li><a href="/privacidad.html">Privacidad</a></li>
+      <li><a href="/aviso-legal.html">Aviso legal</a></li>
+      <li><a href="/accesibilidad.html">Accesibilidad</a></li>
+      <li><a href="/correcciones.html">Correcciones</a></li>
+    </ul>
+  </div></footer>
+</body>
+</html>

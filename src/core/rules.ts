@@ -8,13 +8,16 @@ import type { Label, Stance } from "./states";
 import type { StatComparison } from "./statistics";
 import { HIGH_LEVEL_TYPES, RETRACTED_TYPES } from "../connectors/pubmed";
 import { assessSource, isDoubtful } from "./reliability";
+import { originGroups } from "./origins";
 
-export const POLICY_VERSION = "rules-2026.12-v2";
+export const POLICY_VERSION = "rules-2026.12-v4";
 
 /** Umbrales de prueba; se recalibrarán con datos etiquetados. */
 export const THRESHOLDS = {
   strongStance: 0.8,
   minCheckworthy: 0.3,
+  /** Confianza mínima de la comprobación de sentido común para la regla 13. */
+  scienceImpossible: 0.85,
 } as const;
 
 /** Calidad metodológica por tipo de evidencia en el MVP. */
@@ -51,6 +54,8 @@ export interface Coverage {
   /** Literatura científica (PubMed) aplicable y consultada. */
   science_applicable?: boolean;
   science_ok?: boolean;
+  /** Cobertura de prensa (GDELT) consultada. */
+  news_ok?: boolean;
 }
 
 export interface RulesResult {
@@ -75,6 +80,8 @@ export function ratingSuggestsMisleading(rating: string | null): boolean {
 /** Una evidencia es sólida si su postura es clara y está justificada. */
 export function isStrong(r: ReadEvidence): boolean {
   if (r.stance !== "supports" && r.stance !== "contradicts") return false;
+  // Un titular de prensa o una enciclopedia nunca son prueba sólida por sí solos.
+  if (r.evidence.kind === "news" || r.evidence.kind === "reference") return false;
   // Una fuente dudosa nunca cuenta como prueba sólida.
   if (isDoubtful(r.evidence)) return false;
   if (r.evidence.kind === "statistic") {
@@ -92,7 +99,16 @@ export function isStrong(r: ReadEvidence): boolean {
   );
 }
 
-export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: Coverage): RulesResult {
+/** Resultado de la comprobación de sentido común, ya contrastada con artículos. */
+export interface ScienceCheck {
+  category: "impossible" | "very_unlikely" | "plausible" | "satire" | "not_applicable";
+  confidence: number;
+  principle: string;
+  /** Artículos científicos fiables que respaldan el principio, con cita literal validada. */
+  backing: number;
+}
+
+export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: Coverage, science?: ScienceCheck | null): RulesResult {
   const reasons: string[] = [];
 
   // Reglas 1–4: el tipo de afirmación fija el estado.
@@ -104,7 +120,7 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
   }
 
   // Regla 5: ninguna fuente consultable respondió.
-  if (!coverage.factcheck_ok && !coverage.statistics_ok && !coverage.science_ok) {
+  if (!coverage.factcheck_ok && !coverage.statistics_ok && !coverage.science_ok && !coverage.news_ok) {
     return { label: "insufficient", rule: 5, reasons: ["No se pudo consultar ninguna fuente."], abstention_reason: "source_unavailable" };
   }
 
@@ -150,6 +166,28 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
     };
   }
 
+  // Regla 13: contradice un principio científico bien establecido y hay
+  // artículos científicos fiables que respaldan ese principio con cita literal.
+  // Nunca se aplica si alguna fuente sólida apoya la afirmación.
+  if (
+    science?.category === "impossible" &&
+    science.confidence >= THRESHOLDS.scienceImpossible &&
+    science.backing > 0 &&
+    supports.length === 0
+  ) {
+    return {
+      label: "refuted",
+      rule: 13,
+      reasons: [
+        `Contradice un principio científico establecido: ${science.principle}`,
+        `Lo respalda${science.backing === 1 ? " 1 artículo científico" : `n ${science.backing} artículos científicos`} con cita literal comprobada.`,
+        ...contradicts.map(describe),
+        ...reasons,
+      ],
+      abstention_reason: null,
+    };
+  }
+
   // Reglas 9 y 10.
   if (supports.length > 0 && contradicts.length === 0) {
     return { label: "supported", rule: 9, reasons: [...supports.map(describe), ...reasons], abstention_reason: null };
@@ -158,9 +196,23 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
     return { label: "refuted", rule: 10, reasons: [...contradicts.map(describe), ...reasons], abstention_reason: null };
   }
 
+  // Regla 14: sin fuentes primarias, pero al menos dos medios independientes
+  // lo publican y ninguno lo desmiente → confirmado de forma provisional
+  // (la síntesis lo marca como pendiente de fuente primaria).
+  const newsFor = readings.filter((r) => r.evidence.kind === "news" && r.stance === "supports" && r.quote_valid && r.same_claim !== "different" && r.confidence >= THRESHOLDS.strongStance);
+  const newsAgainst = readings.filter((r) => r.evidence.kind === "news" && r.stance === "contradicts" && r.quote_valid && r.same_claim !== "different");
+  if (supports.length === 0 && contradicts.length === 0 && newsAgainst.length === 0 && originGroups(newsFor.map((r) => r.evidence)).length >= 2) {
+    return {
+      label: "supported",
+      rule: 14,
+      reasons: [`Lo publican ${originGroups(newsFor.map((r) => r.evidence)).length} medios independientes; no se ha encontrado la fuente primaria.`, ...newsFor.map(describe), ...reasons],
+      abstention_reason: null,
+    };
+  }
+
   // Regla 11: se buscó con fuentes adecuadas y no hay nada sólido.
   // La ausencia de pruebas nunca lleva a "Refutada".
-  if ((coverage.statistics_applicable && coverage.statistics_ok) || (coverage.science_applicable && coverage.science_ok)) {
+  if ((coverage.statistics_applicable && coverage.statistics_ok) || (coverage.science_applicable && coverage.science_ok) || coverage.news_ok) {
     return {
       label: "unproven",
       rule: 11,

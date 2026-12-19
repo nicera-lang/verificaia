@@ -95,10 +95,24 @@ export const VERIFIER_SITES = [
   { name: "EFE Verifica", site: "verifica.efe.com" },
 ] as const;
 
+/**
+ * Google Fact Check Explorer: buscador público de verificaciones de todo el
+ * mundo. VerificaIA ya consulta sus mismos datos mediante la API Claim Search;
+ * el enlace permite a la persona ver la búsqueda completa y probar otras palabras.
+ */
+export const FACTCHECK_EXPLORER = "https://toolbox.google.com/factcheck/explorer";
+export function explorerSearchUrl(query: string): string {
+  const q = query.replace(/[;/\\?#]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
+  return q ? `${FACTCHECK_EXPLORER}/search/${encodeURIComponent(q)};hl=es` : `${FACTCHECK_EXPLORER}?hl=es`;
+}
+
 export function verifierSearchLinks(query: string): { name: string; url: string }[] {
   const q = query.slice(0, 200);
-  return VERIFIER_SITES.map((v) => ({
-    name: v.name,
-    url: `https://duckduckgo.com/?q=${encodeURIComponent(`site:${v.site} ${q}`)}`,
-  }));
+  return [
+    { name: "Google Fact Check Explorer", url: explorerSearchUrl(q) },
+    ...VERIFIER_SITES.map((v) => ({
+      name: v.name,
+      url: `https://duckduckgo.com/?q=${encodeURIComponent(`site:${v.site} ${q}`)}`,
+    })),
+  ];
 }

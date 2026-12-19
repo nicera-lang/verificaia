@@ -1,3 +1,4 @@
+import { USER_AGENT } from "../connectors/common";
 /**
  * Worker de Cloudflare: sirve la web estática (public/) y la API /api/v1.
  * Errores en formato Problem Details (RFC 9457). Sin cookies ni datos personales.
@@ -36,6 +37,8 @@ export interface Env {
   RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   /** Límite propio para /claims/assess (un análisis hace una llamada por afirmación). */
   ASSESS_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  /** Clave gratuita de OpenAlex para la búsqueda académica (opcional pero recomendada). */
+  OPENALEX_API_KEY?: string;
   /** Workers AI (binding [ai] en wrangler.toml). */
   AI?: WorkersAiBinding;
   AI_MODEL_READER?: string;
@@ -123,6 +126,7 @@ function buildDeps(env: Env, request: Request): Deps {
     mode: live && llm.name !== "demo" ? "live" : "demo",
     factcheckKey: env.FACTCHECK_API_KEY,
     ncbiKey: env.NCBI_API_KEY,
+    openalexKey: env.OPENALEX_API_KEY,
     contactEmail: env.CONTACT_EMAIL,
     maxClaims: Math.min(Number(env.MAX_CLAIMS ?? 8) || 8, 15),
   };
@@ -215,7 +219,7 @@ async function checkServices(env: Env): Promise<Record<string, unknown>> {
   const f = fetchImplFor(env);
   const probe = async (url: string, init?: RequestInit) => {
     try {
-      const r = await f(url, { ...init, signal: AbortSignal.timeout(8_000) });
+      const r = await f(url, { ...init, headers: { "user-agent": USER_AGENT, ...((init?.headers as Record<string, string>) ?? {}) }, signal: AbortSignal.timeout(8_000) });
       return { ok: r.ok, status: r.status };
     } catch {
       return { ok: false, status: 0 };
@@ -225,6 +229,10 @@ async function checkServices(env: Env): Promise<Record<string, unknown>> {
     mistral: env.MISTRAL_API_KEY
       ? await probe("https://api.mistral.ai/v1/models", { headers: { authorization: `Bearer ${env.MISTRAL_API_KEY}` } })
       : { ok: false, status: null, note: "sin clave" },
+    openalex: await probe(`https://api.openalex.org/works?search=vertebrate%20flight&per_page=1&select=id${env.OPENALEX_API_KEY ? `&api_key=${encodeURIComponent(env.OPENALEX_API_KEY)}` : ""}`),
+    europepmc: await probe("https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=vertebrate%20flight&format=json&pageSize=1"),
+    gdelt: await probe("https://api.gdeltproject.org/api/v2/doc/doc?query=climate%20change&mode=artlist&maxrecords=1&format=json"),
+    wikipedia: await probe("https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=delf%C3%ADn&srlimit=1&format=json"),
     factcheck: env.FACTCHECK_API_KEY
       ? await probe(`https://factchecktools.googleapis.com/v1alpha1/claims:search?languageCode=es&pageSize=1&query=vacunas&key=${encodeURIComponent(env.FACTCHECK_API_KEY)}`)
       : { ok: false, status: null, note: "sin clave" },
@@ -306,6 +314,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
         mode: serverLlm(env) ? "live" : "demo",
         factcheck_configured: !!env.FACTCHECK_API_KEY,
         turnstile_configured: !!env.TURNSTILE_SITE_KEY && !!env.TURNSTILE_SECRET_KEY,
+        academic_configured: !!env.OPENALEX_API_KEY,
         versions: { pipeline: PIPELINE_VERSION, policy: POLICY_VERSION, prompts: PROMPT_VERSIONS },
         ...(await diagnostics(env, request, url)),
       },

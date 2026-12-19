@@ -10,8 +10,8 @@
   <link rel="apple-touch-icon" href="/icons/icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0f5f73">
-  <link rel="canonical" href="https://verificaia.nicera.workers.dev/privacidad.html">
-  <link rel="stylesheet" href="/styles.css?v=2.1.0">
+  <link rel="canonical" href="https://verificaia.nicera.workers.dev/privacidad">
+  <link rel="stylesheet" href="/styles.css?v=2.4.0">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -21,6 +21,7 @@
       <nav aria-label="Principal">
         <ul class="nav">
           <li><a href="/#analizar">Analizar</a></li>
+          <li><a href="/aprende.html">Aprende</a></li>
           <li><a href="/#historial">Historial</a></li>
           <li><a href="/metodo.html">Cómo funciona</a></li>
         </ul>
@@ -40,9 +41,10 @@
       <caption>Tratamientos de datos</caption>
       <thead><tr><th scope="col">Dato</th><th scope="col">Finalidad</th><th scope="col">Base jurídica</th><th scope="col">Conservación</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Texto que pegas o que se extrae de un enlace, PDF o imagen</th><td>Analizar las afirmaciones que pides comprobar</td><td>Prestación del servicio que solicitas (art. 6.1.b RGPD)</td><td>No se guarda en nuestros servidores; solo dura lo que tarda el análisis</td></tr>
-        <tr><th scope="row">Dirección IP</th><td>Seguridad y límites de uso para evitar abusos</td><td>Interés legítimo (art. 6.1.f RGPD)</td><td>Contadores en memoria de un día como máximo; no se escribe en nuestros registros</td></tr>
-        <tr><th scope="row">Historial de análisis</th><td>Que puedas volver a consultar tus análisis</td><td>Lo guardas tú en tu dispositivo</td><td>Hasta que lo borres desde la propia herramienta</td></tr>
+        <tr><th scope="row">Texto que pegas o que se extrae de un enlace, PDF o imagen (el archivo no se sube, pero el texto extraído sí se envía al pulsar «Analizar»)</th><td>Analizar las afirmaciones que pides comprobar</td><td>Prestación del servicio que solicitas (art. 6.1.b RGPD)</td><td>No se guarda en nuestros servidores; solo dura lo que tarda el análisis</td></tr>
+        <tr><th scope="row">Dirección IP</th><td>Seguridad y límites de uso para evitar abusos</td><td>Interés legítimo (art. 6.1.f RGPD)</td><td>Contadores de uso: los de Cloudflare duran un minuto y los nuestros, en memoria, un día como máximo. No se escribe en nuestros registros</td></tr>
+        <tr><th scope="row">Imágenes que eliges para analizar</th><td>Leer su texto y analizar su procedencia (metadatos, credenciales de contenido, nivel de error)</td><td>Prestación del servicio que solicitas (art. 6.1.b RGPD)</td><td>Se analizan solo en tu dispositivo: la imagen no se envía a ningún servidor. Si la imagen contiene ubicación GPS, VerificaIA no la muestra ni la guarda</td></tr>
+        <tr><th scope="row">Historial de análisis</th><td>Que puedas volver a consultar tus análisis</td><td>Lo guardas tú en tu dispositivo</td><td>Hasta que lo borres desde la propia herramienta. Los informes de verificación se crean a partir de este historial, también en tu navegador</td></tr>
         <tr><th scope="row">Tu clave de API (si decides usarla)</th><td>Analizar con tu propia cuenta de Mistral</td><td>Tu decisión</td><td>Solo en tu navegador si marcas «recordar»; no se guarda en el servidor</td></tr>
       </tbody>
     </table>
@@ -53,7 +55,9 @@
       <li><strong>Cloudflare, Inc.</strong>: alojamiento, protección anti-bots (Turnstile) y análisis del texto con inteligencia artificial (Workers AI). Encargado del tratamiento. Cloudflare declara que no usa el contenido procesado por Workers AI para entrenar modelos (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/">uso de datos de Workers AI</a>). Trata los datos en centros de Europa y de EE. UU.; las transferencias a EE. UU. se amparan en su certificación en el Marco de Privacidad de Datos UE-EE. UU. (<a href="https://www.cloudflare.com/trust-hub/gdpr/">información de Cloudflare</a>).</li>
       <li><strong>Mistral AI</strong> (Francia): solo si usas tu propia clave de Mistral, o como respaldo si la IA de Cloudflare no está disponible.</li>
       <li><strong>Google</strong> (API Google Fact Check Tools): recibe solo la afirmación normalizada para buscar verificaciones previas.</li>
-      <li><strong>Eurostat, INE y PubMed (NCBI)</strong>: reciben consultas sobre indicadores o temas, sin datos personales.</li>
+      <li><strong>Eurostat, INE, PubMed (NCBI), OpenAlex y Europe PMC (EMBL-EBI)</strong>: reciben consultas sobre indicadores o temas científicos (en el caso de PubMed, OpenAlex y Europe PMC, unas pocas palabras clave en inglés), sin datos personales.</li>
+      <li><strong>GDELT Project</strong> (búsqueda de prensa mundial) y <strong>Wikipedia</strong> (Fundación Wikimedia): reciben unas pocas palabras clave de la afirmación (por ejemplo, «delfines Guadiana Ayamonte») para buscar noticias y contexto. Por eso es importante no incluir nombres de particulares en los textos.</li>
+      <li>Los servicios externos de búsqueda de imágenes y verificación que enlazamos (Google Lens, TinEye, Bing, Google Fact Check Explorer, Content Credentials) solo reciben lo que tú decidas subir o buscar en ellos, con sus propias políticas de privacidad.</li>
       <li>Si analizas un enlace, nuestro servidor visita esa página en tu nombre.</li>
     </ul>
 

@@ -1,5 +1,6 @@
 // VerificaIA – interfaz. Sin dependencias; todo el texto se inserta con textContent.
 import { encodeSummary, summarize } from "./share-codec.js";
+import { analyzeImageBytes } from "./image-forensics.js";
 const API = "/api/v1";
 const MAX_CHARS = 20000;
 const $ = (id) => document.getElementById(id);
@@ -192,7 +193,10 @@ async function runAnalysis(evt) {
   setSteps(["Extrayendo afirmaciones", "Buscando verificaciones previas y estadísticas oficiales", "Comparando fuentes (reglas e IA)", "Preparando el informe"]);
   try {
     markStep(0, "active");
-    const ex = await api("/claims/extract", { text, country, reference_date, personal_data_ack: true, turnstile_token: turnstileToken ?? undefined });
+    const mode = document.querySelector('input[name="input-type"]:checked')?.value;
+    const art = mode === "url" ? currentArticle : null;
+    const headline = guessHeadline(text, art);
+    const ex = await api("/claims/extract", { text, country, reference_date, personal_data_ack: true, turnstile_token: turnstileToken ?? undefined, headline });
     if (turnstileWidget !== null && turnstileWidget !== -1) { window.turnstile?.reset(turnstileWidget); turnstileToken = null; }
     markStep(0, "done");
     markStep(1, "active");
@@ -216,7 +220,8 @@ async function runAnalysis(evt) {
     await runPool(claims, ASSESS_CONCURRENCY, async (claim) => {
       let result;
       try {
-        result = await api("/claims/assess", { claim, country, reference_date });
+        const context = art ? { published_at: art.published_at ?? null, modified_at: art.modified_at ?? null } : undefined;
+        result = await api("/claims/assess", { claim, country, reference_date, context });
       } catch (e) {
         result = { claim_id: claim.id, error: e.message };
       }
@@ -245,6 +250,14 @@ async function runAnalysis(evt) {
   } finally {
     $("submit").disabled = false;
   }
+}
+
+/** Titular: el de la noticia leída o, en un texto pegado, una primera línea corta seguida de más texto. */
+function guessHeadline(text, art) {
+  if (art?.title) return art.title.slice(0, 400);
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length >= 2 && lines[0].length >= 15 && lines[0].length <= 160 && !/[.:]$/.test(lines[0])) return lines[0];
+  return undefined;
 }
 
 /* ---------- resultados ---------- */
@@ -301,11 +314,27 @@ function renderResults(a, { focus = true } = {}) {
     el("ul", { class: "tally" }, Object.entries(tally).filter(([, v]) => v > 0).map(([k, v]) =>
       el("li", { class: `tally-item tone-${k}` }, icon(k === "doubt" ? "warn" : k), el("span", { class: "tally-n", text: String(v) }), " ", TONE_LABEL[k][v === 1 ? 0 : 1]))),
   ];
+  const hc = a.extraction.headline_check;
+  if (hc && hc.verdict !== "not_evaluable") {
+    const tone = hc.verdict === "faithful" ? "ok" : "warn";
+    summaryParts.push(el("div", { class: `headline-check tone-${tone}` }, icon(tone),
+      el("div", {},
+        el("p", {}, el("strong", { text: `Titular: ${hc.title}` })),
+        el("p", { class: "hint" }, "«", hc.headline, "»"),
+        hc.explanation ? el("p", { text: hc.explanation }) : null,
+        hc.exaggerations?.length ? el("p", { text: `Exageraciones: ${hc.exaggerations.join("; ")}` }) : null,
+        hc.omissions?.length ? el("p", { text: `Omisiones: ${hc.omissions.join("; ")}` }) : null,
+        hc.body_quote ? el("p", {}, "El texto dice: ", el("q", { text: hc.body_quote })) : null,
+        hc.techniques?.length ? el("p", { class: "hint", text: `Recursos detectados: ${hc.techniques.map((t) => t.name.toLowerCase()).join(", ")}.` }) : null)));
+  }
   if (lim.length) summaryParts.push(el("p", { class: "hint" }, el("strong", { text: "Limitaciones: " }), lim.join(" ")));
   summaryParts.push(readingGuide());
   $("summary").replaceChildren(...summaryParts);
   $("summary").setAttribute("aria-busy", a.pending ? "true" : "false");
   $("btn-share").disabled = !!a.pending;
+  // El informe se genera desde el historial: solo cuando el análisis está terminado y guardado.
+  $("btn-informe").hidden = !!a.pending;
+  $("btn-informe").href = `/informe?id=${encodeURIComponent(a.id)}`;
 
   // Tarjetas
   const byId = new Map(a.assessments.map((x) => [x.claim_id, x]));
@@ -341,6 +370,29 @@ function claimNode(c, as, i, total) {
   return li;
 }
 
+const PLAUS_TEXT = {
+  impossible: ["bad", "Contradice la ciencia básica"],
+  very_unlikely: ["warn", "Muy improbable según la ciencia"],
+  satire: ["neutral", "Parece humor o sátira"],
+};
+/** Recuadro «Sentido común y ciencia», con los artículos académicos que lo respaldan. */
+function plausibilityBox(p) {
+  if (!p || !PLAUS_TEXT[p.category]) return null;
+  const [tone, title] = PLAUS_TEXT[p.category];
+  return el("div", { class: `science-box tone-${tone}` },
+    el("p", { class: "science-title" }, icon(tone), el("strong", { text: `Sentido común y ciencia: ${title}` })),
+    p.principle ? el("p", { class: "science-principle", text: p.principle }) : null,
+    p.backing?.length
+      ? el("div", {},
+          el("p", { class: "hint", text: `Respaldo académico (${p.backing.length === 1 ? "1 artículo" : `${p.backing.length} artículos`} con cita literal de su resumen):` }),
+          el("ul", { class: "science-list" }, p.backing.map((b) => el("li", {},
+            el("q", { text: b.quote }), " — ", extLink(b.url, b.title), el("span", { class: "hint", text: ` · ${b.source_name}` })))))
+      : p.category === "impossible"
+        ? el("p", { class: "hint", text: p.searched ? "No se encontró respaldo académico con cita literal: este aviso no se usa para el resultado." : "No se pudo consultar las bases académicas: este aviso no se usa para el resultado." })
+        : null,
+    p.databases?.length ? el("p", { class: "hint", text: `Bases académicas consultadas: ${p.databases.join(", ")}.` }) : null);
+}
+
 /** Frase de resultado principal, en lenguaje claro. */
 function headline(a, tally, prior) {
   const n = a.extraction.claims.length;
@@ -356,6 +408,7 @@ function headline(a, tally, prior) {
   if (tally.ok === n) return n === 1 ? "Las fuentes lo confirman." : "Las fuentes confirman todo lo comprobado.";
   if (tally.ok > 0) return `${tally.ok} de ${n} ${n === 1 ? "afirmación está confirmada" : "afirmaciones están confirmadas"}; del resto no hay pruebas suficientes.`;
   if (tally.doubt > 0) return "Solo hemos encontrado fuentes dudosas: no se puede confirmar ni desmentir.";
+  if (a.assessments.some((x) => x.engines?.joint?.extraordinary)) return "Hay afirmaciones extraordinarias: no se pueden dar por falsas ni por ciertas sin más pruebas.";
   return "No hay pruebas suficientes para confirmarlo ni desmentirlo.";
 }
 
@@ -387,7 +440,168 @@ function readingGuide() {
     el("p", { class: "hint" }, "«Fuente dudosa»: la única fuente que se pronuncia no es fiable y no se ha usado como prueba. «Provisional»: tema sensible o pruebas incompletas; consúltalo con profesionales."));
 }
 
+/* ---------- tres paneles: sentido común, verificación documental, conclusión conjunta ---------- */
+const ENGINE_ICON = {
+  // Bombilla: sentido común · Documento con lupa: verificación · Balanza: conclusión.
+  m1: ["path:M9 18h6M10 21h4", "path:M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"],
+  m2: ["path:M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5", "path:M14 3v5h5v3", "circle:16.5,16.5,3", "path:M18.7 18.7 21 21"],
+  m3: ["path:M12 3v18M7 21h10M5 7h14", "path:M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"],
+};
+function engineIcon(kind) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  svg.setAttribute("class", "engine-icon");
+  for (const sh of ENGINE_ICON[kind]) {
+    const [type, data] = sh.split(":");
+    const n = document.createElementNS(SVG_NS, type);
+    if (type === "circle") { const [cx, cy, r] = data.split(","); n.setAttribute("cx", cx); n.setAttribute("cy", cy); n.setAttribute("r", r); }
+    else n.setAttribute("d", data);
+    n.setAttribute("fill", "none"); n.setAttribute("stroke", "currentColor"); n.setAttribute("stroke-width", "1.8");
+    n.setAttribute("stroke-linecap", "round"); n.setAttribute("stroke-linejoin", "round");
+    svg.append(n);
+  }
+  return svg;
+}
+const M1_TONE = { compatible: "ok", plausible_unproven: "neutral", extraordinary: "warn", contradicts_established: "bad", logically_impossible: "bad", not_evaluable: "neutral" };
+const CHECK_TEXT = {
+  con_resultados: "con resultados", sin_resultados: "sin resultados", no_ejecutada: "no ejecutada",
+  error: "no se pudo consultar", limite: "límite del servicio gratuito", no_aplica: "no aplicable",
+};
+const EV_TYPE = { directa: "Evidencia directa", indirecta: "Evidencia indirecta", contexto: "Contexto complementario", no_comprobada: "No comprobada" };
+const list = (items, cls) => (items?.length ? el("ul", { class: cls ?? "" }, items.map((x) => el("li", { text: x }))) : null);
+const block = (title, ...content) => (content.some(Boolean) ? el("div", { class: "panel-block" }, el("h5", { text: title }), ...content) : null);
+
+function panel(kind, num, name, tone, result, indicators, ...details) {
+  const id = `p-${kind}-${Math.random().toString(36).slice(2, 8)}`;
+  return el("section", { class: `panel panel-${kind}`, "aria-labelledby": id },
+    el("header", { class: "panel-head" }, engineIcon(kind),
+      el("div", {},
+        el("h4", { id }, el("span", { class: "panel-num", text: `${num} · ` }), name),
+        el("p", { class: `panel-result tone-${tone}` }, icon(tone), el("span", { text: result })))),
+    indicators?.length ? el("ul", { class: "indicators" }, indicators.map(([k, v, warn]) => el("li", { class: warn ? "ind-pending" : "ind-ok" }, el("span", { class: "visually-hidden", text: warn ? "Pendiente: " : "Disponible: " }), el("strong", { text: `${k}: ` }), v))) : null,
+    el("details", { class: "panel-more" }, el("summary", { text: "Ver explicación" }), ...details));
+}
+
+function panelCommonSense(m) {
+  const tone = M1_TONE[m.category] ?? "neutral";
+  const ind = [
+    ["Razonamiento", m.evaluated_by === "ia_y_reglas" ? "IA y reglas lógicas" : m.evaluated_by === "solo_reglas" ? "solo reglas lógicas (IA no disponible)" : "no evaluado", m.evaluated_by === "solo_reglas"],
+  ];
+  if (m.category === "extraordinary" || m.category === "contradicts_established") {
+    const failed = (m.limitations ?? []).some((l) => /bases académicas/.test(l));
+    ind.push(["Respaldo académico", m.searched ? (m.backing.length ? `${m.backing.length} con cita comprobada` : "sin cita que lo respalde") : failed ? "no se pudo consultar" : "búsqueda no realizada", !m.backing.length]);
+  }
+  if (m.context?.length) ind.push(["Contexto", `${m.context.length} ${m.context.length === 1 ? "referencia" : "referencias"}`, false]);
+  return panel("m1", 1, "Sentido común", tone, m.title, ind,
+    m.explanation ? el("p", { text: m.explanation }) : null,
+    m.principle ? block("Conocimiento en juego", el("p", { text: m.principle })) : null,
+    block("Contradicciones detectadas", list(m.contradictions)),
+    block("Excepciones posibles", list(m.exceptions)),
+    block("Explicaciones alternativas a descartar", list(m.alternative_explanations)),
+    m.backing?.length ? block("Respaldo académico (cita literal comprobada)", el("ul", {}, m.backing.map((b) => el("li", {}, el("q", { text: b.quote }), " — ", extLink(b.url, b.title), el("span", { class: "hint", text: ` · ${b.source_name}` }))))) : null,
+    m.context?.length ? block("Contexto complementario", el("ul", {}, m.context.map((x) => el("li", {}, x.quote ? el("q", { text: x.quote }) : null, " — ", extLink(x.url, `${x.source_name}: ${x.title}`))))) : null,
+    block("Limitaciones del razonamiento", list([...(m.limitations ?? []), "El sentido común orienta, pero no demuestra: un hecho improbable puede ser real y uno razonable puede no haber ocurrido."])),
+    m.domains?.length ? el("p", { class: "hint", text: `Áreas de conocimiento: ${m.domains.join(", ")}.` }) : null);
+}
+
+function panelDocumentary(d, as) {
+  const tone = TONE[d.label] ?? "neutral";
+  const counts = { ok: 0, empty: 0, fail: 0 };
+  for (const c of d.checks) {
+    if (c.status === "con_resultados") counts.ok++;
+    else if (c.status === "sin_resultados") counts.empty++;
+    else if (c.status === "error" || c.status === "limite" || c.status === "no_ejecutada") counts.fail++;
+  }
+  const t = d.temporal;
+  const temporalRows = t ? [
+    ["Fecha del acontecimiento", t.event_period], ["Fecha de publicación", t.published_at ? formatDate(t.published_at) : null],
+    ["Fecha de actualización", t.modified_at ? formatDate(t.modified_at) : null], ["Periodo de los datos", t.data_period],
+    ["Último dato disponible", t.current_period], ["Cuando se publicó", t.at_publication], ["Vigencia actual", t.current],
+  ].filter(([, v]) => v) : [];
+  return panel("m2", 2, "Verificación documental", d.provisional && tone !== "neutral" ? "warn" : tone, `${d.title}${d.provisional && tone !== "neutral" ? " (provisional)" : ""}`,
+    [["Servicios con resultados", String(counts.ok), false], ["Sin resultados", String(counts.empty), false], ["No consultados o con error", String(counts.fail), counts.fail > 0], ["Orígenes independientes", String(d.independent_origins), d.independent_origins === 0]],
+    el("p", { text: d.summary }),
+    block("Confirmaciones", list(d.confirmations)),
+    block("Desmentidos", list(d.refutations)),
+    d.origin_groups?.some((g) => g.length > 1) ? block("Fuentes del mismo origen", el("p", { class: "hint", text: "Estas fuentes parecen repetir la misma información, así que cuentan como un único origen:" }), list(d.origin_groups.filter((g) => g.length > 1).map((g) => g.join(", ")))) : null,
+    temporalRows.length ? block("Contexto temporal", el("dl", { class: "temporal" }, temporalRows.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })])), t.note ? el("p", { class: "hint", text: t.note }) : null) : null,
+    block("Servicios consultados", el("ul", { class: "checks" }, d.checks.map((c) => el("li", { class: `check-${c.status}` }, el("strong", { text: `${c.service}: ` }), CHECK_TEXT[c.status] ?? c.status, c.detail ? el("span", { class: "hint", text: ` (${c.detail})` }) : null)))),
+    block("Limitaciones de la búsqueda", list(d.search_limitations)),
+    as.verifier_links?.length ? block("Buscar tú en verificadores", el("ul", {}, as.verifier_links.map((l) => el("li", {}, extLink(l.url, `Buscar en ${l.name}`))))) : null,
+    el("p", { class: "hint", text: `Dentro de este motor, reglas e IA: ${d.agreement}.` }));
+}
+
+function panelJoint(j, as) {
+  const tone = as.final.doubtful ? "warn" : TONE[j.label] ?? "neutral";
+  return panel("m3", 3, "Conclusión conjunta", tone, j.title,
+    [["Coincidencia", j.engines === "coinciden" ? "los dos análisis coinciden" : j.engines === "discrepan" ? "los análisis discrepan" : j.engines === "se_complementan" ? "se complementan" : "no se comparan", j.engines === "discrepan"],
+      ["Certeza", `${CONFIDENCE_PLAIN[j.confidence] ?? j.confidence}${j.provisional ? ", provisional" : ""}`, j.confidence === "baja"],
+      ["Aspectos desconocidos", String(j.unknowns.length), j.unknowns.length > 0]],
+    el("p", {}, el("strong", { text: j.case_text }), ". ", j.engines_text),
+    block("Argumentación", list(j.argument)),
+    block("Evidencias determinantes", list(j.determinant)),
+    block("Lo que todavía no se sabe", list(j.unknowns)),
+    block("Recomendaciones para seguir comprobando", list(j.recommendations)),
+    as.what_would_change ? block("Qué podría cambiar esta conclusión", el("p", { text: as.what_would_change })) : null,
+    el("p", { class: "hint", text: "La certeza es orientativa: no se usan porcentajes de veracidad, y todavía no está calibrada con casos revisados por verificadores profesionales." }));
+}
+
+function traceTable(c, as) {
+  const rows = as.evidence ?? [];
+  if (!rows.length) return el("p", { class: "hint", text: "No hay evidencias asociadas a esta afirmación." });
+  return el("div", { class: "table-wrap" }, el("table", { class: "trace" },
+    el("caption", { text: "Tabla de trazabilidad: cada evidencia con su fuente y su valoración" }),
+    el("thead", {}, el("tr", {}, ["Afirmación", "Evidencia", "Fuente", "Fecha", "Valoración"].map((h) => el("th", { scope: "col", text: h })))),
+    el("tbody", {}, rows.map((e, i) => el("tr", {},
+      i === 0 ? el("td", { rowspan: String(rows.length), text: c.claim_text }) : null,
+      el("td", {}, e.quote && e.kind !== "statistic" ? el("q", { text: e.quote }) : e.stat?.explanation ?? e.title),
+      el("td", {}, extLink(e.url, e.source_name), el("br"), el("span", { class: "hint", text: e.specialization ?? "" })),
+      el("td", { text: e.data?.period ?? (e.published_at ? formatDate(e.published_at) : "—") }),
+      el("td", {}, el("strong", { text: EV_TYPE[e.evidence_type] ?? "—" }), el("br"), e.role ?? STANCE_TEXT[e.stance],
+        el("br"), el("span", { class: "hint", text: `Calidad ${e.quality ?? "—"}${e.reliability?.level === "dudosa" ? " · fuente dudosa" : ""}` }),
+        e.quality_reasons?.length ? el("details", { class: "info-tip" }, el("summary", {}, el("span", { "aria-hidden": "true", text: "ⓘ" }), el("span", { class: "visually-hidden", text: "Por qué" })), list(e.quality_reasons)) : null))))));
+}
+
+function learnBox(l) {
+  if (!l) return null;
+  return el("details", { class: "more learn-box" },
+    el("summary", { text: "Aprende a detectar este bulo" }),
+    block("Qué puede inducir a error", list(l.elements)),
+    l.techniques?.length ? block("Técnicas de desinformación que aparecen", el("ul", {}, l.techniques.map((t) => el("li", {}, el("strong", { text: `${t.name}: ` }), t.why)))) : null,
+    block("Qué conocimientos permiten cuestionarla", list(l.knowledge)),
+    block("Cómo comprobarla por tu cuenta", el("ol", {}, l.steps.map((x) => el("li", { text: x })))),
+    el("p", { class: "hint", text: l.note }),
+    el("p", {}, el("a", { href: "/aprende-tecnicas.html", text: "Más sobre técnicas de desinformación" })));
+}
+
 function renderClaim(c, as, n, total) {
+  if (!as?.engines || as.error) return renderClaimLegacy(c, as, n, total);
+  const f = as.final;
+  const j = as.engines.joint;
+  const tone = f.doubtful ? "warn" : TONE[f.label] ?? "neutral";
+  return el("li", { class: "claim" },
+    el("div", { class: `claim-head tone-${tone}` }, icon(tone),
+      el("h3", {}, el("span", { class: "visually-hidden", text: `Afirmación ${n} de ${total}: ` }), f.plain,
+        f.doubtful ? el("span", { class: "badge-doubtful", text: "fuente dudosa" })
+          : j.extraordinary ? el("span", { class: "provisional", text: "extraordinaria" })
+          : f.provisional ? el("span", { class: "provisional", text: "provisional" }) : null)),
+    el("blockquote", { text: c.claim_text }),
+    el("p", { class: "easy-read", text: EASY_TEXT[f.label] ?? "" }),
+    as.sensitive_domain ? el("p", { class: "meta tone-warn", text: `Tema sensible (${as.sensitive_domain}): resultado provisional; consúltalo con profesionales.` }) : null,
+    el("div", { class: "engines" }, panelCommonSense(as.engines.common_sense), panelDocumentary(as.engines.documentary, as), panelJoint(j, as)),
+    el("details", { class: "more" }, el("summary", { text: "Tabla de trazabilidad de evidencias" }), traceTable(c, as)),
+    learnBox(as.learn),
+    el("details", { class: "more" },
+      el("summary", { text: "Detalles técnicos" }),
+      el("p", {}, el("strong", { text: "Tipo: " }), TYPE_TEXT[c.claim_type] ?? c.claim_type, ". ", el("strong", { text: "Estado técnico: " }), f.technical, "."),
+      el("h4", { text: "Verificación documental por reglas" }), el("ul", {}, as.rules.reasons.map((r) => el("li", { text: r }))),
+      el("h4", { text: "Verificación documental por IA" }), el("p", { text: as.llm.abstained ? "La IA no emitió un estado respaldado por evidencias." : as.llm.rationale || "Sin explicación." }),
+      as.evidence.some((e) => e.kind === "statistic") ? el("div", {}, el("h4", { text: "Series estadísticas" }), ...as.evidence.filter((e) => e.kind === "statistic").map((e) => seriesTable(e))) : null,
+      el("p", { class: "hint", text: f.confidence_note })),
+  );
+}
+
+function renderClaimLegacy(c, as, n, total) {
   if (!as && current?.pending) {
     return el("li", { class: "claim claim-pending", "aria-busy": "true" },
       el("h3", {}, el("span", { class: "spinner", "aria-hidden": "true" }), `Afirmación ${n} de ${total}: comprobando…`),
@@ -414,6 +628,7 @@ function renderClaim(c, as, n, total) {
         el("summary", {}, el("span", { "aria-hidden": "true", text: "ⓘ" }), el("span", { class: "visually-hidden", text: "¿Qué significa?" })),
         el("p", { text: "VerificaIA hace dos comprobaciones por separado: unas reglas fijas y una IA. Solo da un resultado firme si coinciden y hay fuentes sólidas. La seguridad indica cuánto respaldo hay; todavía es orientativa." }))),
     as.sensitive_domain ? el("p", { class: "meta tone-warn", text: `Tema sensible (${as.sensitive_domain}): resultado provisional; consúltalo con profesionales.` }) : null,
+    plausibilityBox(as.plausibility),
     main ? el("p", { class: "meta hint" }, "Fuente principal: ", main.source_name, main.data ? `, ${main.data.period}` : main.published_at ? `, ${formatDate(main.published_at)}` : "") : null,
     el("details", { class: "more" },
       el("summary", { text: "Ver detalles y fuentes" }),
@@ -432,7 +647,7 @@ function renderClaim(c, as, n, total) {
           " — ", STANCE_TEXT[e.stance] ?? e.stance, ". ",
           e.reliability?.level === "dudosa" ? el("span", { class: "hint", text: `${e.reliability.reasons.join(" ")} ` }) : null,
           e.quote && e.kind !== "statistic" ? el("q", { text: e.quote }) : null, " ",
-          e.published_at ? `(${formatDate(e.published_at)}) ` : "", extLink(e.url, e.kind === "statistic" ? "Datos" : e.kind === "scientific" ? "Ver en PubMed" : "Artículo"))))) : null,
+          e.published_at ? `(${formatDate(e.published_at)}) ` : "", extLink(e.url, e.kind === "statistic" ? "Datos" : e.kind === "scientific" ? "Ver el artículo científico" : "Artículo"))))) : null,
       as.verifier_links.length ? el("div", {}, el("h4", { text: "Buscar en verificadores" }),
         el("ul", {}, as.verifier_links.map((l) => el("li", {}, extLink(l.url, `Buscar en ${l.name}`))))) : null,
       el("h4", { text: "Qué podría cambiar esta evaluación" }),
@@ -501,6 +716,7 @@ async function renderHistory() {
       counts.length ? el("p", { class: "hint", text: [...new Set(counts)].join(" · ") }) : null,
       el("div", { class: "row-actions" },
         button("Abrir", () => { current = a; renderResults(a); }),
+        el("a", { class: "btn", href: `/informe?id=${encodeURIComponent(a.id)}`, text: "Informe" }),
         button("Descargar", () => exportJson(a)),
         button("Borrar", async () => { await deleteAnalysis(a.id); renderHistory(); }, "btn-danger")));
   }));
@@ -722,6 +938,161 @@ async function runOcr(file) {
   }
 }
 
+
+/* ---------- procedencia y manipulación de imágenes (en el dispositivo) ---------- */
+const FINDING = {
+  ai: ["warn", "Indicio de IA"], edit: ["warn", "Indicio de edición"], info: ["neutral", "Información"], privacy: ["warn", "Privacidad"],
+};
+const ELA_MAX_SIDE = 1600;
+
+async function decodeImage(blob, opts = {}) {
+  return createImageBitmap(blob, { imageOrientation: "none", ...opts });
+}
+function toCanvas(bmp, w = bmp.width, h = bmp.height) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  c.getContext("2d", { willReadFrequently: true }).drawImage(bmp, 0, 0, w, h);
+  return c;
+}
+
+/**
+ * Análisis del nivel de error (ELA): se vuelve a guardar la imagen como JPEG y
+ * se amplifican las diferencias. Las zonas pegadas o retocadas a veces destacan,
+ * pero los bordes, textos y zonas lisas también lo hacen: solo es un indicio.
+ */
+async function errorLevelCanvas(file) {
+  const bmp = await decodeImage(file);
+  const k = Math.min(1, ELA_MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const orig = toCanvas(bmp, w, h);
+  bmp.close?.();
+  const blob = await new Promise((r) => orig.toBlob(r, "image/jpeg", 0.9));
+  const re = await decodeImage(blob);
+  const again = toCanvas(re, w, h);
+  re.close?.();
+  const a = orig.getContext("2d").getImageData(0, 0, w, h);
+  const b = again.getContext("2d").getImageData(0, 0, w, h);
+  const out = new ImageData(w, h);
+  for (let i = 0; i < a.data.length; i += 4) {
+    const d = Math.min(255, (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2])) * 6);
+    out.data[i] = d; out.data[i + 1] = d; out.data[i + 2] = d; out.data[i + 3] = 255;
+  }
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  c.getContext("2d").putImageData(out, 0, 0);
+  return c;
+}
+
+/** Compara la miniatura interna (EXIF) con la imagen: si no coinciden, pudo editarse o recortarse. */
+async function thumbnailCheck(file, thumbBytes) {
+  try {
+    const t = await decodeImage(new Blob([thumbBytes], { type: "image/jpeg" }));
+    const m = await decodeImage(file);
+    const ra = t.width / t.height, rb = m.width / m.height;
+    if (Math.abs(ra - rb) / rb > 0.04) {
+      return { level: "edit", title: "La miniatura interna tiene otra proporción", detail: "La pequeña vista previa que guarda el archivo no tiene la misma forma que la imagen: es habitual cuando se recorta una foto después de hacerla." };
+    }
+    const a = toCanvas(t).getContext("2d").getImageData(0, 0, t.width, t.height).data;
+    const b = toCanvas(m, t.width, t.height).getContext("2d").getImageData(0, 0, t.width, t.height).data;
+    t.close?.(); m.close?.();
+    let sum = 0;
+    for (let i = 0; i < a.length; i += 4) sum += Math.abs((a[i] + a[i + 1] + a[i + 2]) - (b[i] + b[i + 1] + b[i + 2])) / 3;
+    const mean = sum / (a.length / 4);
+    if (mean > 28) {
+      return { level: "edit", title: "La miniatura interna no coincide con la imagen", detail: "La vista previa que guarda el archivo muestra algo distinto de la imagen actual. Puede indicar que se editó después de hacer la foto (o que un programa no actualizó la miniatura)." };
+    }
+    return { level: "info", title: "La miniatura interna coincide con la imagen", detail: "No se ven cambios entre la vista previa guardada en el archivo y la imagen." };
+  } catch {
+    return null;
+  }
+}
+
+async function runForensics(file) {
+  const box = $("img-forensics");
+  const body = $("forensics-body");
+  box.hidden = false;
+  body.replaceChildren(el("p", { class: "hint", text: "Analizando la procedencia de la imagen…" }));
+  if (file.size > 10 * 1024 * 1024 || !/^image\/(png|jpeg|webp)$/.test(file.type)) {
+    body.replaceChildren(el("p", { class: "hint", text: "Solo se pueden analizar imágenes PNG, JPG o WEBP de hasta 10 MB." }));
+    return;
+  }
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const r = await analyzeImageBytes(bytes);
+    const findings = [...r.findings];
+    if (r.thumbnail) {
+      const t = await thumbnailCheck(file, r.thumbnail);
+      if (t) findings.push(t);
+    }
+    const order = { ai: 0, edit: 1, privacy: 2, info: 3 };
+    findings.sort((x, y) => order[x.level] - order[y.level]);
+    const anyAi = findings.some((f) => f.level === "ai");
+    const anyEdit = findings.some((f) => f.level === "edit");
+    const verdict = anyAi
+      ? "Hay indicios de que la imagen se creó o modificó con inteligencia artificial."
+      : anyEdit ? "Hay indicios de edición. No significa necesariamente que esté manipulada."
+      : "No hemos encontrado indicios de IA ni de edición en los metadatos. Eso no garantiza que sea auténtica.";
+    const rows = [
+      ["Formato", `${r.format.toUpperCase()}${r.width && r.height ? `, ${r.width} × ${r.height} píxeles` : ""}`],
+      r.exif?.make || r.exif?.model ? ["Cámara o móvil", [r.exif.make, r.exif.model].filter(Boolean).join(" ")] : null,
+      r.exif?.datetimeOriginal ? ["Fecha de la foto", r.exif.datetimeOriginal] : null,
+      r.exif?.software ? ["Programa", r.exif.software] : null,
+      r.xmp?.creatorTool ? ["Creada con", r.xmp.creatorTool] : null,
+      r.xmp?.historyAgents?.length ? ["Historial de edición", r.xmp.historyAgents.join(" → ")] : null,
+      ["Credenciales de contenido (C2PA)", r.c2pa ? "Sí (comprueba la firma en el verificador oficial)" : "No"],
+      ["Ubicación GPS", r.exif?.hasGps ? "Sí (no se muestra)" : "No"],
+    ].filter(Boolean);
+
+    const ela = r.format === "jpeg"
+      ? el("details", { class: "more" },
+          el("summary", { text: "Ver el análisis del nivel de error (ELA)" }),
+          el("p", { class: "hint", text: "Se vuelve a guardar la imagen y se resaltan las diferencias. Si una zona brilla mucho más que otras parecidas, pudo pegarse o retocarse. Pero los bordes, los textos y los detalles finos también brillan, y una imagen guardada muchas veces se ve uniforme: úsalo solo como pista, nunca como prueba." }),
+          el("div", { id: "ela-slot" }, el("p", { class: "hint", text: "Abre este apartado para calcularlo." })))
+      : el("p", { class: "hint", text: "El análisis del nivel de error (ELA) solo es útil con fotos JPG." });
+
+    body.replaceChildren(
+      el("p", { class: "headline", text: verdict }),
+      el("ul", { class: "findings" }, findings.map((f) => {
+        const [tone, label] = FINDING[f.level];
+        return el("li", { class: `finding tone-${tone}` }, icon(tone),
+          el("div", {}, el("p", {}, el("strong", { text: `${label}: ${f.title}` })), el("p", { text: f.detail })));
+      })),
+      el("table", { class: "meta-table" }, el("caption", { text: "Metadatos encontrados" }),
+        el("tbody", {}, rows.map(([k, v]) => el("tr", {}, el("th", { scope: "row", text: k }), el("td", { text: v }))))),
+      ela,
+      el("details", { class: "more" },
+        el("summary", { text: "Qué más mirar para detectar una imagen falsa" }),
+        el("ul", {},
+          el("li", { text: "Busca la imagen en Google Lens o TinEye: la versión más antigua suele ser la original y muestra su contexto real (fecha, lugar, autoría)." }),
+          el("li", { text: "Compara lo que dice el mensaje con lo que muestra la foto: clima, estación, carteles, matrículas, idioma de los letreros." }),
+          el("li", { text: "En imágenes de IA, revisa manos y dedos, textos deformados, reflejos y sombras incoherentes, fondos que se funden, objetos que se repiten." }),
+          el("li", { text: "Consulta si un verificador ya la analizó en Google Fact Check Explorer." }),
+          el("li", { text: "Si tiene credenciales de contenido (C2PA), ábrela en el verificador oficial: muestra quién la creó y qué cambios tuvo." }),
+          el("li", { text: "Desconfía si solo circula en mensajería o redes, sin un medio o institución que la firme." }))),
+    );
+    const det = body.querySelector("details.more");
+    if (r.format === "jpeg" && det) {
+      det.addEventListener("toggle", async () => {
+        const slot = $("ela-slot");
+        if (!det.open || slot.dataset.done) return;
+        slot.dataset.done = "1";
+        slot.replaceChildren(el("p", { class: "hint", text: "Calculando…" }));
+        try {
+          const c = await errorLevelCanvas(file);
+          c.className = "ela-canvas";
+          c.setAttribute("role", "img");
+          c.setAttribute("aria-label", "Mapa del nivel de error de la imagen: las zonas más claras cambiaron más al volver a guardarla. Es una ayuda visual, no una prueba.");
+          slot.replaceChildren(el("figure", {}, c, el("figcaption", { class: "hint", text: "Zonas claras: cambiaron más al volver a guardar la imagen." })));
+        } catch {
+          slot.replaceChildren(el("p", { class: "hint", text: "Este navegador no permite calcular el análisis del nivel de error." }));
+        }
+      });
+    }
+  } catch {
+    body.replaceChildren(el("p", { class: "hint", text: "No se pudieron leer los metadatos de esta imagen." }));
+  }
+}
+
 /* ---------- arranque ---------- */
 const EXAMPLES = {
   stat: "La tasa de paro juvenil en España fue del 28,7 % en 2023, la más alta de la Unión Europea.",
@@ -763,7 +1134,7 @@ function init() {
   });
   $("pdf").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) readPdf(f); });
   $("btn-pdf-ocr").addEventListener("click", ocrPdfPages);
-  $("image").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) runOcr(f); });
+  $("image").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) { runForensics(f); runOcr(f); } });
   $("btn-export").addEventListener("click", () => current && exportJson(current));
   $("btn-share").addEventListener("click", shareResult);
   $("easy-toggle").checked = localStorage.getItem("verificaia.easy") === "1";
@@ -798,13 +1169,13 @@ function init() {
     };
     try {
       await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-      $("report-status").textContent = "Informe copiado al portapapeles.";
+      $("report-status").textContent = "Aviso copiado al portapapeles.";
     } catch {
       $("report-status").textContent = "No se pudo copiar automáticamente; selecciona y copia el texto.";
     }
   });
   // Al imprimir se abren todos los detalles para que salgan en el PDF.
-  window.addEventListener("beforeprint", () => document.querySelectorAll("details.more").forEach((d) => (d.open = true)));
+  window.addEventListener("beforeprint", () => document.querySelectorAll("details.more, details.panel-more").forEach((d) => (d.open = true)));
   const savedKey = localStorage.getItem("verificaia.key");
   if (savedKey) { $("userkey").value = savedKey; $("remember-key").checked = true; }
   fetch(`${API}/config`).then((r) => r.json()).then((c) => {

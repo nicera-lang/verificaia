@@ -22,6 +22,8 @@ export const ExtractRequest = z
     }),
     /** Token de Cloudflare Turnstile (obligatorio solo si el servidor lo tiene activado). */
     turnstile_token: z.string().max(4096).optional(),
+    /** Titular de la noticia, si se conoce, para comprobar si representa el contenido. */
+    headline: z.string().max(400).optional(),
   })
   .strict();
 export type ExtractRequest = z.infer<typeof ExtractRequest>;
@@ -59,7 +61,12 @@ export type StatisticData = z.infer<typeof StatisticData>;
 
 export const Evidence = z.object({
   id: z.string(),
-  kind: z.enum(["factcheck", "statistic", "scientific"]),
+  /**
+   * factcheck: verificación publicada · statistic: estadística oficial ·
+   * scientific: artículo académico · news: noticia de prensa (solo titular) ·
+   * reference: obra de referencia (Wikipedia), solo como contexto.
+   */
+  kind: z.enum(["factcheck", "statistic", "scientific", "news", "reference"]),
   source_name: z.string().max(200),
   url: z.string().url(),
   title: z.string().max(400),
@@ -83,6 +90,11 @@ export const AssessRequest = z
     claim: Claim,
     country: country.default("ES"),
     reference_date: isoDate.optional(),
+    /** Fechas de la noticia analizada (si se leyó de un enlace). */
+    context: z
+      .object({ published_at: z.string().max(40).nullable().optional(), modified_at: z.string().max(40).nullable().optional() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type AssessRequest = z.infer<typeof AssessRequest>;
@@ -182,6 +194,58 @@ export const LlmVerdict = z.object({
   what_would_change: clip(400).optional().transform((w) => w ?? ""),
 });
 export type LlmVerdict = z.infer<typeof LlmVerdict>;
+
+/**
+ * Motor 1 · Sentido común y razonamiento científico. Seis categorías:
+ * compatible · plausible_unproven · extraordinary · contradicts_established ·
+ * logically_impossible · not_evaluable.
+ */
+export const PLAUSIBILITY = ["compatible", "plausible_unproven", "extraordinary", "contradicts_established", "logically_impossible", "not_evaluable"] as const;
+export type PlausibilityCategory = (typeof PLAUSIBILITY)[number];
+export const KNOWLEDGE_DOMAINS = ["biologia", "fisica", "geografia", "climatologia", "historia", "ciencia", "medicina", "logica", "matematicas"] as const;
+const PLAUS_SYNONYMS: Record<string, PlausibilityCategory> = {
+  // Versión anterior (plaus-v1) y sinónimos en español.
+  impossible: "contradicts_established", very_unlikely: "extraordinary", plausible: "plausible_unproven", not_applicable: "not_evaluable",
+  satire: "not_evaluable", imposible: "contradicts_established", muy_improbable: "extraordinary", improbable: "extraordinary",
+  extraordinaria: "extraordinary", compatible: "compatible", plausible_no_demostrada: "plausible_unproven", posible: "plausible_unproven",
+  contradictoria: "contradicts_established", contradice: "contradicts_established", logicamente_imposible: "logically_impossible",
+  no_evaluable: "not_evaluable", no_aplica: "not_evaluable",
+};
+const strList = (max: number, each: number) =>
+  z.preprocess((v) => (Array.isArray(v) ? v : typeof v === "string" && v.trim() ? [v] : []).map((x) => String(x ?? "").slice(0, each)).filter(Boolean).slice(0, max), z.array(z.string()));
+export const LlmPlausibility = z.object({
+  category: z.preprocess((v) => {
+    const k = norm(v);
+    return (PLAUSIBILITY as readonly string[]).includes(k) ? k : PLAUS_SYNONYMS[k] ?? "not_evaluable";
+  }, z.enum(PLAUSIBILITY)),
+  domains: z.preprocess((v) => (Array.isArray(v) ? v.map((x) => norm(x)).filter((x) => (KNOWLEDGE_DOMAINS as readonly string[]).includes(x)).slice(0, 4) : []), z.array(z.enum(KNOWLEDGE_DOMAINS))),
+  explanation: clip(700).optional().transform((x) => x ?? ""),
+  principle: clip(300).optional().transform((x) => x ?? ""),
+  contradictions: strList(5, 300),
+  exceptions: strList(5, 300),
+  alternative_explanations: strList(6, 200),
+  limitations: clip(400).optional().transform((x) => x ?? ""),
+  satire_suspected: z.preprocess((v) => v === true || v === "true", z.boolean()),
+  query_en: clip(200).optional().transform((x) => x ?? ""),
+  context_topic_es: clip(120).optional().transform((x) => x ?? ""),
+  confidence: prob.optional().transform((c) => c ?? 0.5),
+});
+export type LlmPlausibility = z.infer<typeof LlmPlausibility>;
+
+/** Comprobación de titular frente al cuerpo de la noticia. */
+export const HEADLINE_VERDICTS = ["faithful", "exaggerated", "misleading", "contradicts_body", "not_evaluable"] as const;
+export const LlmHeadline = z.object({
+  verdict: z.preprocess((v) => {
+    const k = norm(v);
+    const map: Record<string, string> = { fiel: "faithful", exagerado: "exaggerated", enganoso: "misleading", contradice: "contradicts_body", no_evaluable: "not_evaluable" };
+    return (HEADLINE_VERDICTS as readonly string[]).includes(k) ? k : map[k] ?? "not_evaluable";
+  }, z.enum(HEADLINE_VERDICTS)),
+  explanation: clip(600).optional().transform((x) => x ?? ""),
+  exaggerations: strList(5, 250),
+  omissions: strList(5, 250),
+  body_quote: clipOrNull(400).optional().transform((x) => x ?? null),
+});
+export type LlmHeadline = z.infer<typeof LlmHeadline>;
 
 export const ArticleRequest = z.object({ url: z.string().min(8).max(2048) }).strict();
 export type ArticleRequest = z.infer<typeof ArticleRequest>;

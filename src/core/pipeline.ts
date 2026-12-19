@@ -3,9 +3,14 @@
  * dependencias (modelo, fetch, claves) para poder probarse sin red.
  *
  * Flujo (lo dirige el navegador, una petición por paso):
- *   1. extract(): texto → afirmaciones atómicas validadas.
- *   2. assess(): por cada afirmación → verificaciones previas + estadísticas
- *      → lector de evidencias → juez de reglas + juez LLM → combinación.
+ *   1. extract(): texto → afirmaciones atómicas validadas (+ análisis del titular).
+ *   2. assess(): por cada afirmación, dos motores independientes en paralelo:
+ *        Motor 1 · sentido común y razonamiento científico (IA + lógica
+ *                  determinista + respaldo académico y contexto enciclopédico);
+ *        Motor 2 · verificación documental (verificaciones previas, estadísticas
+ *                  oficiales, literatura científica y cobertura de prensa →
+ *                  lector de evidencias → juez de reglas + juez IA);
+ *      y Motor 3 · síntesis conjunta, que los compara sin hacer una media.
  */
 import { assessSource, isDoubtful, type Reliability } from "./reliability";
 import { quoteIsLiteral, locateSpan } from "./citations";
@@ -13,7 +18,7 @@ import { combine, sanitizeLlmVerdict, AGREEMENT_TEXT, type FinalAssessment, type
 import { DemoLlm, LlmError, type Llm } from "./llm";
 import { PROMPT_VERSIONS } from "./prompts";
 import { judgeByRules, POLICY_VERSION, type Coverage, type ReadEvidence, type RulesResult } from "./rules";
-import type { AssessRequest, Claim, Evidence, ExtractRequest, LlmExtraction } from "./schemas";
+import type { AssessRequest, Claim, Evidence, ExtractRequest, LlmExtraction, LlmHeadline, LlmPlausibility } from "./schemas";
 import { hadHiddenContent, injectionSuspected, sanitizeText } from "./sanitize";
 import { PLAIN_TEXT, TECHNICAL_NAME, type Label } from "./states";
 import {
@@ -25,12 +30,21 @@ import {
   seriesFits,
   type StatComparison,
 } from "./statistics";
+import {
+  assessEvidence, buildDocumentary, CATEGORY_TEXT, synthesize,
+  type CheckStatus, type CommonSenseView, type DocumentaryView, type EvidenceAssessment, type JointView, type ServiceCheck, type TemporalView,
+} from "./engines";
+import { logicChecks } from "./logic";
+import { buildLearn, detectTechniques, type LearnView } from "./learn";
 import { searchPubMed, sensitiveDomain } from "../connectors/pubmed";
+import { searchAcademic } from "../connectors/academic";
 import { demoFactChecks, searchFactChecks, verifierSearchLinks } from "../connectors/factcheck";
-import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations } from "../connectors/statistics";
+import { newsKeywords, searchNews } from "../connectors/gdelt";
+import { searchWikipedia } from "../connectors/wikipedia";
+import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations, type Observation } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "2.1.0";
+export const PIPELINE_VERSION = "2.4.0";
 
 export interface Deps {
   llm: Llm;
@@ -41,8 +55,25 @@ export interface Deps {
   /** Clave opcional de NCBI (sube el límite de PubMed de 3 a 10 peticiones/s). */
   ncbiKey?: string;
   contactEmail?: string;
+  /** Clave gratuita de OpenAlex (búsqueda académica multidisciplinar). */
+  openalexKey?: string;
+  /** Desactiva la búsqueda en prensa (GDELT) y Wikipedia, p. ej. en pruebas. */
+  disableOpenWeb?: boolean;
 }
 
+/** Compatibilidad con versiones anteriores del historial y de la interfaz. */
+export type PlausibilityView = CommonSenseView;
+
+export interface HeadlineCheck {
+  headline: string;
+  verdict: LlmHeadline["verdict"] | "sensationalist";
+  title: string;
+  explanation: string;
+  exaggerations: string[];
+  omissions: string[];
+  body_quote: string | null;
+  techniques: { name: string; why: string }[];
+}
 
 export interface ExtractResult {
   claims: Claim[];
@@ -50,6 +81,7 @@ export interface ExtractResult {
   injection_suspected: boolean;
   hidden_content_removed: boolean;
   limitations: string[];
+  headline_check: HeadlineCheck | null;
   versions: Versions;
 }
 
@@ -63,6 +95,35 @@ export interface Versions {
 
 function versions(deps: Deps): Versions {
   return { pipeline: PIPELINE_VERSION, policy: POLICY_VERSION, prompts: PROMPT_VERSIONS, llm: deps.llm.name, mode: deps.mode };
+}
+
+const HEADLINE_TITLE: Record<HeadlineCheck["verdict"], string> = {
+  faithful: "El titular representa el contenido",
+  exaggerated: "El titular exagera lo que cuenta la noticia",
+  misleading: "El titular induce a una conclusión que el texto no sostiene",
+  contradicts_body: "El titular contradice el cuerpo de la noticia",
+  not_evaluable: "No se ha podido comparar el titular con el texto",
+  sensationalist: "El titular usa recursos sensacionalistas",
+};
+
+async function checkHeadline(headline: string, text: string, deps: Deps, limitations: string[]): Promise<HeadlineCheck> {
+  const h = sanitizeText(headline).slice(0, 400);
+  const techniques = detectTechniques(h);
+  let r: LlmHeadline | null = null;
+  try {
+    r = await deps.llm.checkHeadline(h, text);
+  } catch (e) {
+    if (e instanceof LlmError) console.log(JSON.stringify({ evt: "llm_fallback", stage: "headline", code: e.kind, detail: e.detail ?? null }));
+    limitations.push("No se pudo comparar el titular con el texto mediante IA; solo se han buscado recursos sensacionalistas.");
+  }
+  const quote = r?.body_quote && quoteIsLiteral(r.body_quote, text) ? r.body_quote : null;
+  let verdict: HeadlineCheck["verdict"] = r?.verdict ?? "not_evaluable";
+  if ((verdict === "faithful" || verdict === "not_evaluable") && techniques.length > 0) verdict = "sensationalist";
+  return {
+    headline: h, verdict, title: HEADLINE_TITLE[verdict],
+    explanation: r?.explanation || (techniques.length ? "Se han detectado recursos que buscan llamar la atención más que informar." : ""),
+    exaggerations: r?.exaggerations ?? [], omissions: r?.omissions ?? [], body_quote: quote, techniques,
+  };
 }
 
 export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractResult> {
@@ -109,20 +170,25 @@ export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractR
   if (injection) limitations.push("El texto contiene frases que parecen instrucciones dirigidas a sistemas de IA; se han tratado como datos y la confianza es menor.");
   if (hidden) limitations.push("Se eliminaron caracteres invisibles u ocultos del texto antes de analizarlo.");
   if (claims.length === 0) limitations.push("No se encontraron afirmaciones comprobables en el texto.");
-  return { claims, dropped_claims: dropped, injection_suspected: injection, hidden_content_removed: hidden, limitations, versions: versions(deps) };
+  const headline_check = req.headline && req.headline.trim().length >= 10 ? await checkHeadline(req.headline, text, deps, limitations) : null;
+  return { claims, dropped_claims: dropped, injection_suspected: injection, hidden_content_removed: hidden, limitations, headline_check, versions: versions(deps) };
 }
 
-export interface EvidenceView extends Evidence {
+export interface EvidenceView extends Evidence, EvidenceAssessment {
   stance: ReadEvidence["stance"];
   quote: string | null;
   quote_valid: boolean;
   same_claim: ReadEvidence["same_claim"];
   stat: StatComparison | null;
   reliability: Reliability;
+  /** Qué motor la usa y para qué. */
+  engine: "sentido_comun" | "documental";
+  role: string;
 }
 
 export interface AssessResult {
   claim_id: string;
+  /** Resultado final = conclusión conjunta (Motor 3). */
   final: FinalAssessment & { technical: string; plain: string; agreement_text: string; doubtful: boolean; doubtful_sources: string[] };
   rules: RulesResult & { policy_version: string };
   llm: LlmJudgeOutcome & { model: string };
@@ -131,38 +197,185 @@ export interface AssessResult {
   limitations: string[];
   what_would_change: string;
   sensitive_domain: "salud" | "elecciones" | "derecho" | null;
+  /** Motor 1 (se mantiene el nombre por compatibilidad). */
+  plausibility: CommonSenseView;
+  engines: { common_sense: CommonSenseView; documentary: DocumentaryView; joint: JointView };
+  learn: LearnView | null;
   versions: Versions;
 }
 
+/** Tipos de afirmación a los que se aplica el razonamiento de sentido común con IA. */
+const PLAUSIBILITY_TYPES = new Set(["factual", "causal", "attributed_quote", "statistical"]);
+/** Tipos en los que se busca cobertura de prensa (hechos nuevos). */
+const NEWS_TYPES = new Set(["factual", "causal", "attributed_quote"]);
 const NON_FACTUAL_TYPES = new Set(["opinion", "prediction", "satire", "unverifiable"]);
+
+const statusOf = (e: unknown): CheckStatus => (/\b(429|limit)\b/i.test(String((e as Error)?.message ?? e)) ? "limite" : "error");
+
+/** Primera(s) frase(s) literales de un extracto, como cita de contexto. */
+function leadQuote(text: string, max = 300): string {
+  const m = /^(.{40,}?[.!?])(\s|$)/s.exec(text);
+  return (m ? m[1]! : text).slice(0, max);
+}
+
+/** Último dato disponible en la fecha de publicación (no se usan datos posteriores). */
+function pickAtDate(obs: Observation[], refDate: string): Observation | null {
+  const d = new Date(refDate);
+  if (Number.isNaN(d.getTime())) return null;
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth() + 1;
+  let best: Observation | null = null;
+  for (const o of obs) {
+    const mm = /(\d{4})(?:\D?(\d{1,2}))?/.exec(o.period);
+    if (!mm) continue;
+    const oy = Number(mm[1]);
+    const om = mm[2] ? Number(mm[2]) : null;
+    const before = om === null ? oy < y : oy < y || (oy === y && om < m);
+    if (before) best = o;
+  }
+  return best;
+}
+
+/* ---------------- Motor 1 ---------------- */
+
+interface Motor1Result {
+  view: CommonSenseView;
+  papers: Evidence[];
+  paperReadings: ReadEvidence[];
+  context: Evidence[];
+}
+
+async function runCommonSense(claim: Claim, deps: Deps, refDate: string | null, checks: ServiceCheck[]): Promise<Motor1Result> {
+  const logic = logicChecks(claim.claim_text, refDate);
+  const view: CommonSenseView = {
+    category: "not_evaluable", title: CATEGORY_TEXT.not_evaluable, explanation: "", principle: "", domains: [],
+    contradictions: logic.map((l) => l.detail), exceptions: [], alternative_explanations: [], limitations: [], logic_issues: logic,
+    satire_suspected: false, confidence: 0.5, backing: [], context: [], databases: [], searched: false, evaluated_by: "no_evaluado",
+  };
+  const out: Motor1Result = { view, papers: [], paperReadings: [], context: [] };
+  if (NON_FACTUAL_TYPES.has(claim.claim_type)) {
+    view.explanation = "Es una opinión, una predicción, humor o algo demasiado general: el sentido común científico no decide si es verdadera.";
+    checks.push({ service: "IA de sentido común", status: "no_aplica" });
+    return out;
+  }
+  let p: LlmPlausibility | null = null;
+  if (PLAUSIBILITY_TYPES.has(claim.claim_type)) {
+    try {
+      p = await deps.llm.assessPlausibility(claim);
+      checks.push({ service: "IA de sentido común", status: "con_resultados" });
+    } catch (e) {
+      if (e instanceof LlmError) console.log(JSON.stringify({ evt: "llm_fallback", stage: "plausibility", code: e.kind, detail: e.detail ?? null }));
+      checks.push({ service: "IA de sentido común", status: e instanceof LlmError && e.kind === "quota" ? "limite" : "error" });
+      view.limitations.push("La IA de sentido común no estuvo disponible: solo se han aplicado comprobaciones lógicas automáticas.");
+    }
+  }
+  if (p) {
+    Object.assign(view, {
+      category: p.category, explanation: p.explanation, principle: p.principle, domains: p.domains,
+      contradictions: [...view.contradictions, ...p.contradictions], exceptions: p.exceptions,
+      alternative_explanations: p.alternative_explanations, satire_suspected: p.satire_suspected, confidence: p.confidence,
+      evaluated_by: "ia_y_reglas",
+    });
+    if (p.limitations) view.limitations.push(p.limitations);
+  } else if (logic.length) {
+    view.evaluated_by = "solo_reglas";
+  }
+  // La lógica determinista prevalece: fechas imposibles o partes que superan el total.
+  if (logic.length && view.category !== "contradicts_established") {
+    view.category = "logically_impossible";
+    if (!view.explanation) view.explanation = "Contiene una incoherencia lógica o numérica. Puede ser una errata, pero tal como está escrito no puede ser cierto.";
+    view.domains = [...new Set([...view.domains, "logica" as const])];
+  }
+  view.title = CATEGORY_TEXT[view.category];
+
+  // Respaldo académico del principio o de sus excepciones (OpenAlex → Europe PMC).
+  const anomaly = view.category === "extraordinary" || view.category === "contradicts_established";
+  if (anomaly && p?.principle && p.query_en) {
+    try {
+      const academic = await searchAcademic(p.query_en, deps.fetchImpl, { openalexKey: deps.openalexKey, email: deps.contactEmail, max: 3 });
+      view.databases = academic.sources;
+      for (const f of academic.failed) checks.push({ service: f, status: "error" });
+      if (academic.sources.length === 0) throw new Error("academic_unavailable");
+      view.searched = true;
+      checks.push({ service: `Bases académicas (${academic.sources.join(", ")})`, status: academic.papers.length ? "con_resultados" : "sin_resultados" });
+      if (academic.papers.length) {
+        out.papers = academic.papers;
+        const principleClaim: Claim = { ...claim, claim_text: p.principle, normalized_claim: p.principle };
+        const read = await deps.llm.readEvidence(principleClaim, academic.papers);
+        for (const e of academic.papers) {
+          const r = read.readings.find((x) => x.evidence_id === e.id);
+          const quoteValid = !!r?.quote && quoteIsLiteral(r.quote, e.fragment);
+          const backs = !!r && r.stance === "supports" && quoteValid && r.same_claim !== "different" && !isDoubtful(e);
+          if (backs) view.backing.push({ evidence_id: e.id, source_name: e.source_name, title: e.title, url: e.url, quote: r!.quote! });
+          out.paperReadings.push({ evidence: e, stance: "neutral", quote: quoteValid ? r!.quote : null, quote_valid: quoteValid, same_claim: "not_applicable", confidence: r?.confidence ?? 0, stat: null });
+        }
+      }
+    } catch (e) {
+      if (e instanceof LlmError) console.log(JSON.stringify({ evt: "llm_fallback", stage: "principle", code: e.kind, detail: e.detail ?? null }));
+      view.limitations.push("No se pudo completar la búsqueda en bases académicas (OpenAlex y Europe PMC).");
+    }
+  }
+  // Contexto enciclopédico (Wikipedia) para fenómenos raros o excepciones.
+  if (p?.context_topic_es && !deps.disableOpenWeb && deps.mode === "live") {
+    try {
+      const ctx = await searchWikipedia(p.context_topic_es, deps.fetchImpl, 2);
+      checks.push({ service: "Wikipedia (contexto)", status: ctx.length ? "con_resultados" : "sin_resultados" });
+      out.context = ctx;
+      view.context = ctx.map((e) => ({ source_name: e.source_name, title: e.title, url: e.url, quote: leadQuote(e.fragment) }));
+    } catch (e) {
+      checks.push({ service: "Wikipedia (contexto)", status: statusOf(e) });
+    }
+  }
+  return out;
+}
+
+/* ---------------- Motor 2 ---------------- */
 
 export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResult> {
   const claim = req.claim;
   const limitations: string[] = [];
   const evidence: Evidence[] = [];
+  const checks: ServiceCheck[] = [];
+  const m1Checks: ServiceCheck[] = [];
   const coverage: Coverage = { factcheck_ok: false, statistics_applicable: false, statistics_ok: false };
   const statByEvidence = new Map<string, { stat: StatComparison; role: "claimed_period" | "latest" }>();
+  const extraReadings: ReadEvidence[] = [];
   const searchText = `${claim.normalized_claim} ${claim.claim_text}`;
   const domain = sensitiveDomain(searchText);
+  const nonFactual = NON_FACTUAL_TYPES.has(claim.claim_type);
+  const refDate = req.reference_date ?? (req.context?.published_at ? req.context.published_at.slice(0, 10) : null);
+  const temporal: TemporalView = {
+    event_period: claim.temporal_scope ?? null, published_at: req.context?.published_at ?? req.reference_date ?? null,
+    modified_at: req.context?.modified_at ?? null, data_period: null, current_period: null, at_publication: null, current: null, note: null,
+  };
 
-  if (!NON_FACTUAL_TYPES.has(claim.claim_type)) {
-    // 1. ¿Ya fue verificada? (verificaciones previas)
+  const documentaryRetrieval = async () => {
+    if (nonFactual) {
+      checks.push({ service: "Búsqueda documental", status: "no_aplica", detail: "No es una afirmación de hecho." });
+      return;
+    }
+    // 1. Verificaciones previas (Google Fact Check Tools: los mismos datos que Fact Check Explorer).
     try {
       if (deps.mode === "demo") {
-        evidence.push(...(await demoFactChecks(searchText)));
+        const r = await demoFactChecks(searchText);
+        evidence.push(...r);
         coverage.factcheck_ok = true;
+        checks.push({ service: "Verificaciones publicadas (demostración)", status: r.length ? "con_resultados" : "sin_resultados" });
       } else if (deps.factcheckKey) {
-        evidence.push(...(await searchFactChecks(claim.normalized_claim, deps.factcheckKey, deps.fetchImpl)));
+        const r = await searchFactChecks(claim.normalized_claim, deps.factcheckKey, deps.fetchImpl);
+        evidence.push(...r);
         coverage.factcheck_ok = true;
+        checks.push({ service: "Google Fact Check Tools", status: r.length ? "con_resultados" : "sin_resultados" });
       } else {
+        checks.push({ service: "Google Fact Check Tools", status: "no_ejecutada", detail: "Sin clave configurada." });
         limitations.push("La búsqueda automática de verificaciones previas no está configurada; usa los enlaces a los verificadores.");
       }
-    } catch {
+    } catch (e) {
+      checks.push({ service: "Google Fact Check Tools", status: statusOf(e) });
       limitations.push("No se pudo consultar la base de verificaciones previas.");
     }
 
-    // 1b. Literatura científica (solo temas de salud y con un modelo real,
-    //     que traduce la afirmación a una consulta en inglés para PubMed).
+    // 2. Literatura científica (salud): PubMed.
     if (domain === "salud") {
       coverage.science_applicable = true;
       try {
@@ -171,138 +384,167 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
           const papers = await searchPubMed(q, deps.fetchImpl, { apiKey: deps.ncbiKey, email: deps.contactEmail, max: 3 });
           evidence.push(...papers);
           coverage.science_ok = true;
-          if (papers.some((p) => p.rating === "Publicación retractada")) {
-            limitations.push("Uno de los artículos encontrados está retractado: se muestra, pero no cuenta como evidencia.");
-          }
+          checks.push({ service: "PubMed", status: papers.length ? "con_resultados" : "sin_resultados" });
+          if (papers.some((p) => p.rating === "Publicación retractada")) limitations.push("Uno de los artículos encontrados está retractado: se muestra, pero no cuenta como evidencia.");
         } else {
           coverage.science_applicable = false;
+          checks.push({ service: "PubMed", status: "no_ejecutada", detail: "Requiere la IA real para traducir la consulta." });
           limitations.push("La búsqueda en literatura científica requiere el modo con IA real; no se ha consultado PubMed.");
         }
-      } catch {
+      } catch (e) {
+        checks.push({ service: "PubMed", status: statusOf(e) });
         limitations.push("No se pudo consultar PubMed.");
       }
     }
 
-    // 2. Estadísticas oficiales: se interpreta qué afirma la cifra (nivel,
-    //    variación, tendencia o proporción) y solo se usan series compatibles.
+    // 3. Estadísticas oficiales, con comprobación temporal.
     const periods = extractPeriods(claim.claim_text);
     const geo = detectGeo(searchText, req.country);
     const measure = interpretClaim(claim.claim_text);
-    const series = matchSeries(searchText, geo, periods.target)
-      .filter((s) => seriesFits(s, measure))
-      .slice(0, 2);
+    const series = matchSeries(searchText, geo, periods.target).filter((s) => seriesFits(s, measure)).slice(0, 2);
     coverage.statistics_applicable = series.length > 0;
-    if (measure.kind === "none" && matchSeries(searchText, geo, periods.target).length > 0) {
-      limitations.push(measure.reason);
-    }
+    if (measure.kind === "none" && matchSeries(searchText, geo, periods.target).length > 0) limitations.push(measure.reason);
     for (const s of series) {
+      const name = `${s.provider} (${s.indicator})`;
       try {
         const raw = s.provider === "INE" ? await fetchIne(s, deps.fetchImpl) : await fetchEurostat(s, geo, deps.fetchImpl);
         const obs = applySeriesTransform(raw, s);
         coverage.statistics_ok = true;
-        const picked = pickObservations(obs, s, periods.sinceOnly ? null : periods.target, periods.base);
+        // Sin fecha en la afirmación pero con fecha de publicación: se compara con
+        // el dato disponible entonces (no se desmiente con datos posteriores).
+        const atPub = !periods.target && !periods.sinceOnly && refDate ? pickAtDate(obs, refDate) : null;
+        let picked = pickObservations(obs, s, periods.sinceOnly ? null : periods.target, periods.base);
+        if (atPub) {
+          const i = obs.indexOf(atPub);
+          picked = { target: atPub, base: i > 0 ? obs[i - 1]! : null, role: "claimed_period" };
+        }
         if (!picked) {
+          checks.push({ service: name, status: "sin_resultados", detail: "Sin dato para el periodo indicado." });
           limitations.push(`${s.provider} todavía no tiene dato de «${s.indicator}» para el periodo indicado.`);
           continue;
         }
+        checks.push({ service: name, status: "con_resultados" });
         const ev = await observationToEvidence(s, geo, picked, obs);
         evidence.push(ev);
-        const stat = evaluateStatClaim(
-          measure,
-          s,
-          { value: picked.target.value, label: picked.target.periodLabel },
-          picked.base ? { value: picked.base.value, label: picked.base.periodLabel } : null,
-        );
+        const stat = evaluateStatClaim(measure, s, { value: picked.target.value, label: picked.target.periodLabel },
+          picked.base ? { value: picked.base.value, label: picked.base.periodLabel } : null);
         statByEvidence.set(ev.id, { stat, role: picked.role });
+        temporal.data_period = picked.target.periodLabel;
+        const latest = obs[obs.length - 1]!;
+        temporal.current_period = latest.periodLabel;
         if (picked.role === "latest") {
           limitations.push(`La afirmación no indica fecha; se ha comparado con el último dato disponible (${picked.target.periodLabel}).`);
+        } else if (latest !== picked.target) {
+          const li = obs.indexOf(latest);
+          const cur = evaluateStatClaim(measure, s, { value: latest.value, label: latest.periodLabel }, li > 0 ? { value: obs[li - 1]!.value, label: obs[li - 1]!.periodLabel } : null);
+          temporal.at_publication = `${picked.target.periodLabel}: ${stat.explanation}`;
+          temporal.current = `${latest.periodLabel}: ${cur.explanation}`;
+          // Solo si la afirmación habla en presente (sin fecha) y fue cierta al publicarse,
+          // el dato actual puede mostrar que ya no está vigente.
+          if (atPub && stat.verdict === "matches" && cur.verdict === "does_not_match") {
+            const curEv = await observationToEvidence(s, geo, { target: latest, base: li > 0 ? obs[li - 1]! : null, role: "latest" }, obs);
+            evidence.push(curEv);
+            statByEvidence.set(curEv.id, { stat: cur, role: "latest" });
+          }
+          temporal.note = atPub
+            ? `Se ha comparado con el dato disponible al publicarse (${picked.target.periodLabel}); el dato actual (${latest.periodLabel}) se muestra aparte para saber si sigue vigente.`
+            : `La afirmación se refiere a ${picked.target.periodLabel}: los datos posteriores no se usan para desmentirla.`;
         }
         if (s.note) limitations.push(s.note);
-      } catch {
+      } catch (e) {
+        checks.push({ service: name, status: statusOf(e) });
         limitations.push(`No se pudo consultar ${s.provider} (${s.indicator}).`);
       }
     }
-  }
 
-  // 3. Lectura de evidencias: las estadísticas las decide el código;
-  //    las verificaciones previas las lee el LLM y se valida la cita.
+    // 4. Cobertura de prensa mundial (GDELT): para hechos nuevos o poco habituales.
+    if (NEWS_TYPES.has(claim.claim_type) && !coverage.statistics_applicable) {
+      if (deps.disableOpenWeb || deps.mode !== "live") {
+        checks.push({ service: "Prensa mundial (GDELT)", status: "no_ejecutada", detail: deps.mode !== "live" ? "Modo demostración." : "Desactivada." });
+      } else {
+        try {
+          const kw = newsKeywords(claim.claim_text);
+          const news = await searchNews(kw, deps.fetchImpl, { max: 5 });
+          coverage.news_ok = kw.length >= 2;
+          evidence.push(...news);
+          checks.push({ service: "Prensa mundial (GDELT)", status: kw.length < 2 ? "no_ejecutada" : news.length ? "con_resultados" : "sin_resultados", detail: kw.length ? `Búsqueda: ${kw.join(" ")}` : "Pocas palabras clave." });
+        } catch (e) {
+          checks.push({ service: "Prensa mundial (GDELT)", status: statusOf(e) });
+          limitations.push("No se pudo consultar la cobertura de prensa (GDELT).");
+        }
+      }
+    } else {
+      checks.push({ service: "Prensa mundial (GDELT)", status: "no_aplica" });
+    }
+  };
+
+  // Los motores 1 y 2 trabajan en paralelo y sin ver el resultado del otro.
+  const [m1] = await Promise.all([runCommonSense(claim, deps, refDate, m1Checks), documentaryRetrieval()]);
+
+  // Lectura de evidencias: las estadísticas las decide el código; el resto lo
+  // lee la IA con cita literal obligatoria.
   const readings: ReadEvidence[] = [];
   for (const e of evidence) {
     const st = statByEvidence.get(e.id);
     if (e.kind === "statistic" && st) {
       readings.push({
-        evidence: e,
-        stance: st.stat.verdict === "matches" ? "supports" : st.stat.verdict === "does_not_match" ? "contradicts" : "neutral",
-        quote: e.fragment,
-        quote_valid: true,
-        same_claim: "not_applicable",
-        confidence: 1,
-        stat: st.stat,
-        stat_role: st.role,
+        evidence: e, stance: st.stat.verdict === "matches" ? "supports" : st.stat.verdict === "does_not_match" ? "contradicts" : "neutral",
+        quote: e.fragment, quote_valid: true, same_claim: "not_applicable", confidence: 1, stat: st.stat, stat_role: st.role,
       });
     }
   }
-  // Verificaciones previas y artículos científicos los lee el LLM, con cita literal obligatoria.
-  const factchecks = evidence.filter((e) => e.kind === "factcheck" || e.kind === "scientific");
-  if (factchecks.length > 0) {
+  const toRead = evidence.filter((e) => e.kind === "factcheck" || e.kind === "scientific" || e.kind === "news");
+  if (toRead.length > 0) {
     try {
-      const read = await deps.llm.readEvidence(claim, factchecks);
-      for (const e of factchecks) {
+      const read = await deps.llm.readEvidence(claim, toRead);
+      checks.push({ service: "IA lectora de evidencias", status: "con_resultados" });
+      for (const e of toRead) {
         const r = read.readings.find((x) => x.evidence_id === e.id);
         const quoteValid = !!r?.quote && quoteIsLiteral(r.quote, e.fragment);
         readings.push({
-          evidence: e,
-          stance: r ? (r.same_claim === "different" ? "neutral" : r.stance) : "insufficient",
-          quote: quoteValid ? r!.quote : null,
-          quote_valid: quoteValid,
-          same_claim: r?.same_claim ?? "different",
-          confidence: r?.confidence ?? 0,
-          stat: null,
+          evidence: e, stance: r ? (r.same_claim === "different" ? "neutral" : r.stance) : "insufficient",
+          quote: quoteValid ? r!.quote : null, quote_valid: quoteValid, same_claim: r?.same_claim ?? "different", confidence: r?.confidence ?? 0, stat: null,
         });
       }
     } catch (e) {
       if (e instanceof LlmError) console.log(JSON.stringify({ evt: "llm_fallback", stage: "read", code: e.kind, detail: e.detail ?? null }));
-      limitations.push("La IA no pudo leer las verificaciones previas; se muestran sin interpretar.");
-      for (const e of factchecks) {
-        readings.push({ evidence: e, stance: "insufficient", quote: null, quote_valid: false, same_claim: "different", confidence: 0, stat: null });
-      }
+      checks.push({ service: "IA lectora de evidencias", status: e instanceof LlmError && e.kind === "quota" ? "limite" : "error" });
+      limitations.push("La IA no pudo leer las evidencias; se muestran sin interpretar.");
+      for (const e of toRead) readings.push({ evidence: e, stance: "insufficient", quote: null, quote_valid: false, same_claim: "different", confidence: 0, stat: null });
     }
   }
 
-  // 4. Juez A (reglas) y juez B (LLM), por separado.
-  const rules = judgeByRules(claim, readings, coverage);
+  // Juez A (reglas) y juez B (IA), solo con evidencias documentales.
+  const rules = judgeByRules(claim, readings, coverage, null);
   let verdict = null;
-  if (!NON_FACTUAL_TYPES.has(claim.claim_type)) {
+  if (!nonFactual) {
     try {
-      verdict = await deps.llm.judge(
-        claim,
-        evidence.map((e) => ({ evidence: e, stat: statByEvidence.get(e.id)?.stat ?? null })),
-      );
+      verdict = await deps.llm.judge(claim, evidence.map((e) => ({ evidence: e, stat: statByEvidence.get(e.id)?.stat ?? null })));
+      checks.push({ service: "IA de verificación (segundo juez)", status: "con_resultados" });
     } catch (e) {
       if (e instanceof LlmError) console.log(JSON.stringify({ evt: "llm_fallback", stage: "judge", code: e.kind, detail: e.detail ?? null }));
-      limitations.push("La segunda verificación (IA) no estuvo disponible; el resultado se basa solo en reglas.");
+      checks.push({ service: "IA de verificación (segundo juez)", status: e instanceof LlmError && e.kind === "quota" ? "limite" : "error" });
+      limitations.push("La segunda verificación (IA) no estuvo disponible; el resultado documental se basa solo en reglas.");
     }
   }
   const llm = sanitizeLlmVerdict(verdict, evidence, readings, rules);
   if (llm.dropped_citations.length > 0) limitations.push("Se descartaron citas de la IA que no correspondían a evidencias recuperadas.");
-  const combined = combine(rules, llm, readings);
-  // Temas sensibles: nunca un resultado firme automático; siempre con aviso.
-  const final = domain && !NON_FACTUAL_TYPES.has(claim.claim_type)
-    ? { ...combined, provisional: true, confidence_note: `${combined.confidence_note} Tema sensible (${domain}): el resultado es siempre provisional y debe revisarlo una persona experta.` }
-    : combined;
-  // Fuentes dudosas que se pronuncian: si el resultado no es firme, se
-  // etiqueta como «fuente dudosa» en lugar de «provisional».
-  const doubtfulSources = [...new Set(
-    readings
-      .filter((r) => (r.stance === "supports" || r.stance === "contradicts") && isDoubtful(r.evidence))
-      .map((r) => r.evidence.source_name),
-  )];
-  const notFirm = final.provisional || final.label === "insufficient" || final.label === "unproven";
-  const doubtful = doubtfulSources.length > 0 && notFirm && !NON_FACTUAL_TYPES.has(claim.claim_type);
-  if (doubtful) {
-    limitations.push(`Fuente dudosa: ${doubtfulSources.join(", ")}. No se ha usado como prueba; contrasta con verificadores reconocidos o fuentes oficiales.`);
-  }
-  if (domain && !NON_FACTUAL_TYPES.has(claim.claim_type)) {
+  const doc = combine(rules, llm, readings);
+  const docProvisional = doc.provisional || rules.rule === 14 || (!!domain && !nonFactual);
+  const documentary = buildDocumentary({
+    label: doc.label, provisional: docProvisional, agreementText: AGREEMENT_TEXT[doc.agreement], confidence: doc.confidence,
+    readings, checks, searchLimitations: [...limitations], temporal: nonFactual ? null : temporal,
+  });
+
+  // Motor 3: síntesis.
+  const joint = synthesize({ claim, m1: m1.view, doc: { label: doc.label, provisional: docProvisional, confidence: doc.confidence }, readings, checks: [...m1Checks, ...checks] });
+  const sensitive = !!domain && !nonFactual;
+  const doubtfulSources = [...new Set(readings.filter((r) => (r.stance === "supports" || r.stance === "contradicts") && isDoubtful(r.evidence)).map((r) => r.evidence.source_name))];
+  const notFirm = joint.provisional || joint.label === "insufficient" || joint.label === "unproven";
+  const doubtful = doubtfulSources.length > 0 && notFirm && !nonFactual;
+  if (doubtful) limitations.push(`Fuente dudosa: ${doubtfulSources.join(", ")}. No se ha usado como prueba; contrasta con verificadores reconocidos o fuentes oficiales.`);
+  if (sensitive) {
+    joint.provisional = true;
     limitations.push(
       domain === "salud"
         ? "Tema de salud: VerificaIA no da consejo médico. Consulta a profesionales sanitarios y fuentes oficiales (Ministerio de Sanidad, OMS)."
@@ -311,33 +553,46 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
           : "Tema jurídico: consulta el texto oficial de la norma (BOE) o a un profesional del derecho.",
     );
   }
+  for (const l of m1.view.limitations) if (!limitations.includes(l)) limitations.push(l);
+  if (m1.view.category === "extraordinary" && joint.case === 2) limitations.push(`Sentido común: ${m1.view.title.toLowerCase()}. Busca la fuente original antes de creerlo o compartirlo.`);
+
+  const toView = (r: ReadEvidence, engine: EvidenceView["engine"], role: string): EvidenceView => ({
+    ...r.evidence, ...assessEvidence(r), stance: r.stance, quote: r.quote, quote_valid: r.quote_valid, same_claim: r.same_claim, stat: r.stat,
+    reliability: assessSource(r.evidence), engine, role,
+  });
+  const backingIds = new Set(m1.view.backing.map((b) => b.evidence_id));
+  const evidenceViews: EvidenceView[] = [
+    ...readings.map((r) => toView(r, "documental", r.stance === "supports" ? "Apoya la afirmación" : r.stance === "contradicts" ? "Contradice la afirmación" : "No se pronuncia")),
+    ...m1.paperReadings.map((r) => toView(r, "sentido_comun", backingIds.has(r.evidence.id) ? "Respalda el principio científico (cita comprobada)" : "Consultado para el principio científico; no lo respalda con cita")),
+    ...m1.context.map((e) => toView({ evidence: e, stance: "neutral", quote: leadQuote(e.fragment), quote_valid: true, same_claim: "not_applicable", confidence: 0, stat: null }, "sentido_comun", "Contexto complementario")),
+  ];
+  const kinds = new Set(evidence.map((e) => e.kind));
+  const confidenceNote = "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.";
 
   return {
     claim_id: claim.id,
     final: {
-      ...final,
-      provisional: doubtful ? false : final.provisional,
+      label: joint.label,
+      provisional: doubtful ? false : joint.provisional,
+      agreement: doc.agreement,
+      confidence: joint.confidence,
+      confidence_note: sensitive ? `${confidenceNote} Tema sensible (${domain}): el resultado es siempre provisional y debe revisarlo una persona experta.` : confidenceNote,
       doubtful,
       doubtful_sources: doubtful ? doubtfulSources : [],
-      technical: TECHNICAL_NAME[final.label],
-      plain: PLAIN_TEXT[final.label],
-      agreement_text: AGREEMENT_TEXT[final.agreement],
+      technical: TECHNICAL_NAME[joint.label],
+      plain: joint.title,
+      agreement_text: joint.engines_text,
     },
     rules: { ...rules, policy_version: POLICY_VERSION },
     llm: { ...llm, model: deps.llm.name },
-    evidence: readings.map((r) => ({
-      ...r.evidence,
-      stance: r.stance,
-      quote: r.quote,
-      quote_valid: r.quote_valid,
-      same_claim: r.same_claim,
-      stat: r.stat,
-      reliability: assessSource(r.evidence),
-    })),
-    verifier_links: NON_FACTUAL_TYPES.has(claim.claim_type) ? [] : verifierSearchLinks(claim.normalized_claim),
+    evidence: evidenceViews,
+    verifier_links: nonFactual ? [] : verifierSearchLinks(claim.normalized_claim),
     limitations,
-    what_would_change: llm.what_would_change || defaultWhatWouldChange(final.label, coverage),
+    what_would_change: llm.what_would_change || defaultWhatWouldChange(joint.label, coverage),
     sensitive_domain: domain,
+    plausibility: m1.view,
+    engines: { common_sense: m1.view, documentary: { ...documentary, checks: [...m1Checks, ...checks] }, joint },
+    learn: nonFactual ? null : buildLearn(claim, m1.view, joint, kinds),
     versions: versions(deps),
   };
 }
