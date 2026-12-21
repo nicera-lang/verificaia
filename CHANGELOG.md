@@ -1,5 +1,18 @@
 # Cambios
 
+## 2.11.0 — 2026-12-21
+
+La herramienta pasa a llamarse **VER-ÍA** («Mira más allá del bulo»).
+
+### Cambiado
+- **Nuevo logotipo:** lupa cuyo borde superior es la escala de veredictos de la herramienta (Bulo/Falso, Engañoso, No verificado, Verdadero) y cuyo centro es un iris («ver» lo que hay detrás del bulo); mango en verde petróleo. Texto en Montserrat SemiBold convertido a contornos (licencia OFL). Versiones para fondo claro, fondo oscuro y alto contraste; favicon, iconos de app (incluido el adaptable de Android) e imagen para compartir enlaces.
+- **Nombre visible:** «VER-ÍA» en títulos, textos, pies, informes, manifiesto, tarjetas para redes y traducciones. El enlace del logotipo se anuncia como «Ver-ía, inicio» para que los lectores de pantalla no lo deletreen.
+- **Paleta de marca:** verde petróleo `#007565` (5,6:1 sobre blanco) como color principal y azul marino `#102640` en la tarjeta para redes y el color del navegador; en modo oscuro, verde claro `#5FD3BD`.
+- Identificador ante otros servicios: `VER-IA/2.11 (antes VerificaIA; …)`. Se siguen respetando las normas `robots.txt` escritas para el nombre anterior.
+
+### Sin cambios
+- La dirección web y las claves internas del navegador (historial, preferencias), para no perder los datos guardados.
+
 ## 2.10.0 — 2026-12-21
 
 Tercera fase del plan hacia la V3: interfaz más sencilla y modo aula.

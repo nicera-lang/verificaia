@@ -390,7 +390,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     const day = await dailyAllowed(env, ip, "ext", perIpLimit(env), Number(env.GLOBAL_DAILY_LIMIT ?? 0) || 0);
     if (!day.allowed) {
       return day.reason === "global"
-        ? problem(429, "global_quota_exceeded", "La herramienta ha llegado a su límite de análisis de hoy", cid, "VerificaIA es gratuita y tiene un número limitado de análisis al día para todo el mundo. Vuelve mañana.", undefined, { "retry-after": "3600" })
+        ? problem(429, "global_quota_exceeded", "La herramienta ha llegado a su límite de análisis de hoy", cid, "VER-ÍA es gratuita y tiene un número limitado de análisis al día para todo el mundo. Vuelve mañana.", undefined, { "retry-after": "3600" })
         : problem(429, "quota_exceeded", "Has alcanzado el límite diario de análisis", cid, "El servicio es gratuito y compartido. Vuelve mañana.", undefined, { "retry-after": "3600" });
     }
     const body = await readJson(request, cid);

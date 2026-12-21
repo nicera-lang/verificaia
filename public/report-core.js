@@ -252,7 +252,7 @@ const MARK = { ok: "✓", bad: "✗", warn: "!", neutral: "–" };
 export function reportBody(m) {
   const date = fmtDate(m.created_at);
   const h = [];
-  h.push(`<header class="report-head"><p class="report-kicker">Informe de verificación · VerificaIA</p>`);
+  h.push(`<header class="report-head"><p class="report-kicker">Informe de verificación · VER-ÍA</p>`);
   h.push(`<h1>Informe de verificación</h1>`);
   h.push(`<dl class="report-meta"><dt>Fecha del análisis</dt><dd>${esc(date)}</dd>`);
   h.push(`<dt>Contenido analizado</dt><dd>${esc(m.origin.kind)}${m.origin.title ? `: ${link(m.origin.url, m.origin.title)}` : ""}</dd>`);
@@ -369,7 +369,7 @@ export function reportBody(m) {
   }
   h.push(`<ul>`);
   for (const l of m.global_limitations) h.push(`<li>${esc(l)}</li>`);
-  h.push(`<li>VerificaIA es una ayuda automática, no un juez: combina un análisis de sentido común y una verificación documental, y puede equivocarse.</li>`);
+  h.push(`<li>VER-ÍA es una ayuda automática, no un juez: combina un análisis de sentido común y una verificación documental, y puede equivocarse.</li>`);
   h.push(`<li>Solo se consultan fuentes públicas (verificaciones publicadas, estadísticas oficiales y bases académicas); que no aparezca una fuente no significa que no exista.</li>`);
   h.push(`<li>La certeza es orientativa: aún no está calibrada con casos revisados por verificadores profesionales.</li></ul></section>`);
 
@@ -384,16 +384,16 @@ export function reportBody(m) {
 }
 
 const STANDALONE_CSS = `body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b1f24;max-width:52rem;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.8rem;margin:.2rem 0 1rem}h2{font-size:1.3rem;margin-top:2rem;border-bottom:2px solid #0f5f73;padding-bottom:.2rem}h3{font-size:1.15rem}h4{font-size:1rem;margin:1rem 0 .3rem}
-blockquote{margin:.5rem 0;padding:.4rem .8rem;border-left:4px solid #0f5f73;background:#f3f6f8}
-.report-kicker{color:#0f5f73;font-weight:600;margin:0}.report-meta{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem}.report-meta dt{font-weight:600}.report-meta dd{margin:0}
+h1{font-size:1.8rem;margin:.2rem 0 1rem}h2{font-size:1.3rem;margin-top:2rem;border-bottom:2px solid #007565;padding-bottom:.2rem}h3{font-size:1.15rem}h4{font-size:1rem;margin:1rem 0 .3rem}
+blockquote{margin:.5rem 0;padding:.4rem .8rem;border-left:4px solid #007565;background:#f3f6f8}
+.report-kicker{color:#007565;font-weight:600;margin:0}.report-meta{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem}.report-meta dt{font-weight:600}.report-meta dd{margin:0}
 .report-table{border-collapse:collapse;width:100%}.report-table th,.report-table td{border:1px solid #c9d1d9;padding:.4rem;text-align:left;vertical-align:top}.report-table caption{text-align:left;font-weight:600;margin-bottom:.3rem}
-.report-engine{border-left:4px solid #6b4fa3;padding:.2rem .8rem;margin:.6rem 0}.report-joint{border-left-color:#0f5f73;background:#eef6f8}.table-wrap{overflow-x:auto}
+.report-engine{border-left:4px solid #6b4fa3;padding:.2rem .8rem;margin:.6rem 0}.report-joint{border-left-color:#007565;background:#eef6f8}.table-wrap{overflow-x:auto}
 .report-claim{border:1px solid #c9d1d9;border-radius:8px;padding:.6rem 1rem;margin:1rem 0;break-inside:avoid-page}
 .tone-ok{color:#1a6b34}.tone-bad{color:#b42318}.tone-warn{color:#8a4b00}.tone-neutral{color:#3d4752}
 .report-note,.report-url{color:#4b5563;font-size:.9rem;word-break:break-all}a{color:#0b4f61}`;
 
 /** Documento HTML independiente para descargar (sin scripts). */
 export function reportDocument(m) {
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Informe de verificación · VerificaIA · ${esc(fmtDate(m.created_at))}</title><style>${STANDALONE_CSS}</style></head><body><main>${reportBody(m)}</main></body></html>`;
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Informe de verificación · VER-ÍA · ${esc(fmtDate(m.created_at))}</title><style>${STANDALONE_CSS}</style></head><body><main>${reportBody(m)}</main></body></html>`;
 }

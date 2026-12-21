@@ -1,4 +1,4 @@
-// VerificaIA – interfaz. Sin dependencias; todo el texto se inserta con textContent.
+// VER-ÍA – interfaz. Sin dependencias; todo el texto se inserta con textContent.
 import { encodeSummary, summarize } from "./share-codec.js";
 import { analyzeImageBytes } from "./image-forensics.js";
 const API = "/api/v1";
@@ -296,7 +296,7 @@ async function runAnalysis(evt) {
 }
 
 /* ---------- modo aula: Predice → Comprueba → Reflexiona ---------- */
-/** Opciones de voto: pocas y comprensibles; se comparan con el veredicto de VerificaIA. */
+/** Opciones de voto: pocas y comprensibles; se comparan con el veredicto de VER-ÍA. */
 const AULA_OPTIONS = [
   { id: "falso", label: "Es falso o un bulo", keys: ["bulo", "falso"] },
   { id: "matiz", label: "Es engañoso o solo en parte cierto", keys: ["enganoso", "parcialmente_cierto", "mayoritariamente_cierto"] },
@@ -349,7 +349,7 @@ function renderReflect(a) {
   box.replaceChildren(
     el("p", { class: "aula-step", text: "Paso 3 de 3 · Reflexiona" }),
     el("h2", { id: "h-aula-reflect", text: "¿Acertamos?" }),
-    el("p", {}, "VerificaIA concluye: ", el("strong", { text: v.word }), right ? ` (en la votación: «${right.label}»).` : "."),
+    el("p", {}, "VER-ÍA concluye: ", el("strong", { text: v.word }), right ? ` (en la votación: «${right.label}»).` : "."),
     total ? el("p", {}, `${hits} de ${total} ${total === 1 ? "voto coincide" : "votos coinciden"} con el resultado (${Math.round((100 * hits) / total)}\u00a0%).`) : el("p", { class: "hint", text: "No se registraron votos." }),
     total ? el("ul", { class: "aula-results" }, AULA_OPTIONS.map((o) => el("li", { class: o === right ? "aula-right" : "" }, `${o.label}: ${aula.votes[o.id] ?? 0}`, o === right ? el("strong", { text: " ← resultado" }) : null))) : null,
     v.basis?.url ? el("p", {}, "Fuente principal: ", extLink(v.basis.url, v.basis.text)) : el("p", { class: "hint", text: "No hay una fuente que lo resuelva por sí sola: revisad juntos las fuentes de cada afirmación." }),
@@ -362,7 +362,7 @@ function renderReflect(a) {
 
 function downloadAulaSummary(a, v, r1, r2) {
   const lines = [
-    "VerificaIA · Resumen de la sesión en el aula",
+    "VER-ÍA · Resumen de la sesión en el aula",
     `Fecha: ${new Date().toLocaleDateString("es-ES")}`,
     "",
     "Texto analizado:",
@@ -371,7 +371,7 @@ function downloadAulaSummary(a, v, r1, r2) {
     "Votación de la clase (paso 1, Predice):",
     ...AULA_OPTIONS.map((o) => `- ${o.label}: ${aula.votes[o.id] ?? 0}`),
     "",
-    `Resultado de VerificaIA (paso 2, Comprueba): ${v.word}`,
+    `Resultado de VER-ÍA (paso 2, Comprueba): ${v.word}`,
     v.basis?.url ? `Fuente principal: ${v.basis.text} — ${v.basis.url}` : "Sin una fuente que lo resuelva por sí sola.",
     ...a.assessments.filter((x) => x.final).map((x, i) => `Afirmación ${i + 1}: ${verdictOf(x.final).word}`),
     "",
@@ -379,7 +379,7 @@ function downloadAulaSummary(a, v, r1, r2) {
     `1. ¿Qué pista os hizo dudar (o confiar)? ${r1 || "(sin respuesta)"}`,
     `2. ¿Qué fuente consultaríais la próxima vez? ${r2 || "(sin respuesta)"}`,
     "",
-    "Herramienta: VerificaIA, de Nicolás Cendrero Ramos — https://verificaia.nicera.workers.dev",
+    "Herramienta: VER-ÍA, de Nicolás Cendrero Ramos — https://verificaia.nicera.workers.dev",
     "Es una ayuda, no un juez: revisad siempre las fuentes.",
   ];
   const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
@@ -620,7 +620,7 @@ const GUIDE = [
 function readingGuide() {
   return el("details", { class: "guide" },
     el("summary", { text: "Cómo leer este resultado" }),
-    el("p", { text: "Cada afirmación del texto recibe una de estas palabras. VerificaIA es una ayuda: revisa siempre las fuentes antes de compartir." }),
+    el("p", { text: "Cada afirmación del texto recibe una de estas palabras. VER-ÍA es una ayuda: revisa siempre las fuentes antes de compartir." }),
     el("ul", { class: "guide-list" }, GUIDE.map(([tone, word, txt]) =>
       el("li", {}, icon(TONE_ICON[tone]), el("strong", { class: `vs-${tone}`, text: `${word}: ` }), txt))),
     el("p", { class: "hint" }, "«Fuente dudosa»: la única fuente que se pronuncia no es fiable y no se ha usado como prueba. «Provisional»: tema sensible o pruebas incompletas; consúltalo con profesionales."));
@@ -911,7 +911,7 @@ function renderClaimLegacy(c, as, n, total) {
     el("p", { class: "meta" }, AGREEMENT_PLAIN[f.agreement] ?? f.agreement_text, " · ", CONFIDENCE_PLAIN[f.confidence] ?? f.confidence, " ",
       el("details", { class: "info-tip" },
         el("summary", {}, el("span", { "aria-hidden": "true", text: "ⓘ" }), el("span", { class: "visually-hidden", text: "¿Qué significa?" })),
-        el("p", { text: "VerificaIA hace dos comprobaciones por separado: unas reglas fijas y una IA. Solo da un resultado firme si coinciden y hay fuentes sólidas. La seguridad indica cuánto respaldo hay; todavía es orientativa." }))),
+        el("p", { text: "VER-ÍA hace dos comprobaciones por separado: unas reglas fijas y una IA. Solo da un resultado firme si coinciden y hay fuentes sólidas. La seguridad indica cuánto respaldo hay; todavía es orientativa." }))),
     as.sensitive_domain ? el("p", { class: "meta tone-warn", text: `Tema sensible (${as.sensitive_domain}): resultado provisional; consúltalo con profesionales.` }) : null,
     plausibilityBox(as.plausibility),
     main ? el("p", { class: "meta hint" }, "Fuente principal: ", main.source_name, main.data ? `, ${main.data.period}` : main.published_at ? `, ${formatDate(main.published_at)}` : "") : null,
@@ -1335,7 +1335,7 @@ async function runForensics(file) {
     const ela = r.format === "jpeg"
       ? el("details", { class: "more" },
           el("summary", { text: "Ver el análisis del nivel de error (ELA, experimental)" }),
-          el("p", { class: "hint", text: "Se vuelve a guardar la imagen y se resaltan las diferencias. Si una zona brilla mucho más que otras parecidas, pudo pegarse o retocarse. Pero los bordes, los textos y los detalles finos también brillan, y una imagen guardada muchas veces se ve uniforme: úsalo solo como pista, nunca como prueba. Es una función experimental: no interviene en el resultado de VerificaIA." }),
+          el("p", { class: "hint", text: "Se vuelve a guardar la imagen y se resaltan las diferencias. Si una zona brilla mucho más que otras parecidas, pudo pegarse o retocarse. Pero los bordes, los textos y los detalles finos también brillan, y una imagen guardada muchas veces se ve uniforme: úsalo solo como pista, nunca como prueba. Es una función experimental: no interviene en el resultado de VER-ÍA." }),
           el("div", { id: "ela-slot" }, el("p", { class: "hint", text: "Abre este apartado para calcularlo." })))
       : el("p", { class: "hint", text: "El análisis del nivel de error (ELA) solo es útil con fotos JPG." });
 
@@ -1508,7 +1508,7 @@ init();
 
 /* ---------- compartir el resultado (v2.7: WhatsApp, X, Telegram, Facebook, Instagram) ---------- */
 const AUTHOR = "Nicolás Cendrero Ramos";
-const BRAND_LINE = `VerificaIA · herramienta creada por ${AUTHOR}`;
+const BRAND_LINE = `VER-ÍA · herramienta creada por ${AUTHOR}`;
 let sharePrepared = null; // { id, url, text, summary }
 
 /** Prepara el enlace y el texto (sin red: todo va en el fragmento #d=…). */
@@ -1518,7 +1518,7 @@ async function prepareShare() {
   const summary = summarize(current);
   const code = await encodeSummary(summary);
   const url = `${location.origin}/resultado.html#d=${code}`;
-  const text = `${headlineFromSummary(summary)} Compruébalo con las fuentes en VerificaIA (de ${AUTHOR}):`;
+  const text = `${headlineFromSummary(summary)} Compruébalo con las fuentes en VER-ÍA (de ${AUTHOR}):`;
   sharePrepared = { id: current.id, url, text, summary };
   return sharePrepared;
 }
@@ -1549,7 +1549,7 @@ async function shareResult() {
     const card = await drawCard(p.summary, "landscape");
     const file = card ? new File([card], "verificaia-resultado.png", { type: "image/png" }) : null;
     if (navigator.share) {
-      const data = { title: "Resultado de VerificaIA", text: p.text, url: p.url };
+      const data = { title: "Resultado de VER-ÍA", text: p.text, url: p.url };
       if (file && navigator.canShare?.({ files: [file] })) data.files = [file];
       await navigator.share(data);
       status.textContent = "Compartido.";
@@ -1573,7 +1573,7 @@ async function shareInstagram() {
   const file = new File([card], "verificaia-instagram.png", { type: "image/png" });
   try {
     if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Resultado de VerificaIA", text: `${p.text} ${p.url}` });
+      await navigator.share({ files: [file], title: "Resultado de VER-ÍA", text: `${p.text} ${p.url}` });
       status.textContent = "Elige Instagram en el menú para publicarla en tu perfil o en una historia.";
       return;
     }
@@ -1611,12 +1611,22 @@ const wordOf = (c) => c.w ?? SUMMARY_FALLBACK_WORD[c.l] ?? "No verificado";
 function headlineFromSummary(s) {
   const words = s.c.map(wordOf);
   const uniq = [...new Set(words)];
-  if (s.c.length === 1) return `VerificaIA: «${words[0]}».`;
-  return `VerificaIA: ${uniq.map((w) => `${words.filter((x) => x === w).length} «${w}»`).join(", ")}.`;
+  if (s.c.length === 1) return `VER-ÍA: «${words[0]}».`;
+  return `VER-ÍA: ${uniq.map((w) => `${words.filter((x) => x === w).length} «${w}»`).join(", ")}.`;
 }
 
 /** Colores de la tarjeta por palabra del veredicto (contraste ≥ 4,5:1 con texto blanco). */
 const CARD_COLOR = { Bulo: "#b42318", Falso: "#b42318", Engañoso: "#8a5300", "Parcialmente cierto": "#8a5300", "Mayoritariamente cierto": "#8a5300", "En disputa": "#8a5300", Verdadero: "#1a7f37", "No verificado": "#4b5563", "No verificable": "#4b5563", Opinión: "#0f5f73", Predicción: "#0f5f73", Humor: "#0f5f73" };
+
+/** Carga una imagen del propio sitio (para dibujarla en la tarjeta); null si falla. */
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 /** Tarjeta-imagen: «landscape» 1200×630 (WhatsApp, X, Facebook) o «portrait» 1080×1350 (Instagram). */
 async function drawCard(s, format = "landscape") {
@@ -1627,15 +1637,14 @@ async function drawCard(s, format = "landscape") {
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext("2d");
     if (!g) return null;
-    g.fillStyle = "#0b4a5a"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#0f5f73"; g.fillRect(0, 0, W, portrait ? 190 : 130);
-    // Marca: lupa con marca de verificación.
-    const lx = M + 30, ly = portrait ? 95 : 65;
-    g.strokeStyle = "#ffffff"; g.lineWidth = 8; g.lineCap = "round";
-    g.beginPath(); g.arc(lx, ly, 26, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(lx + 19, ly + 19); g.lineTo(lx + 40, ly + 40); g.stroke();
-    g.beginPath(); g.moveTo(lx - 11, ly); g.lineTo(lx - 2, ly + 9); g.lineTo(lx + 13, ly - 9); g.stroke();
-    g.fillStyle = "#ffffff"; g.font = `800 ${portrait ? 60 : 48}px system-ui, sans-serif`; g.fillText("VerificaIA", M + 85, ly + 18);
+    g.fillStyle = "#102640"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0b1c30"; g.fillRect(0, 0, W, portrait ? 190 : 130);
+    // Marca: logotipo VER-ÍA (versión para fondo oscuro, con el texto en contornos).
+    const logo = await loadImage("/icons/veria-logo-oscuro.svg");
+    const lh = portrait ? 96 : 76;
+    if (logo) g.drawImage(logo, M, ((portrait ? 190 : 130) - lh) / 2, lh * (228 / 64), lh);
+    else { g.fillStyle = "#ffffff"; g.font = `700 ${portrait ? 60 : 48}px system-ui, sans-serif`; g.fillText("VER-ÍA", M, portrait ? 115 : 83); }
+    g.fillStyle = "#ffffff";
     let y = portrait ? 300 : 200;
     g.font = `700 ${portrait ? 46 : 36}px system-ui, sans-serif`;
     y = wrap(g, s.c.length === 1 ? "Resultado de la comprobación" : `Resultado: ${s.c.length} afirmaciones comprobadas`, M, y, W - 2 * M, 50, 1);
@@ -1648,16 +1657,16 @@ async function drawCard(s, format = "landscape") {
       g.fillStyle = CARD_COLOR[word] ?? "#4b5563";
       roundRect(g, M, y - ph + 14, pw, ph, 14); g.fill();
       g.fillStyle = "#ffffff"; g.fillText(word, M + 20, y);
-      g.font = `400 ${portrait ? 38 : 28}px system-ui, sans-serif`; g.fillStyle = "#eaf6f9";
+      g.font = `400 ${portrait ? 38 : 28}px system-ui, sans-serif`; g.fillStyle = "#e8eef5";
       y = wrap(g, `«${c.t}»`, M, y + (portrait ? 62 : 44), W - 2 * M, portrait ? 48 : 36, portrait ? 3 : 2);
     }
     if (s.c.length > max) { y += 40; g.font = "400 28px system-ui, sans-serif"; g.fillText(`y ${s.c.length - max} más en el enlace`, M, y); }
     // Pie con el nombre de la herramienta y del autor.
-    g.fillStyle = "#08343f"; g.fillRect(0, H - (portrait ? 170 : 110), W, portrait ? 170 : 110);
+    g.fillStyle = "#0b1c30"; g.fillRect(0, H - (portrait ? 170 : 110), W, portrait ? 170 : 110);
     g.fillStyle = "#ffffff";
     fitFont(g, BRAND_LINE, W - 2 * M, portrait ? 34 : 26, 700);
     g.fillText(BRAND_LINE, M, H - (portrait ? 105 : 64));
-    g.fillStyle = "#cde8ef"; g.font = `400 ${portrait ? 30 : 22}px system-ui, sans-serif`;
+    g.fillStyle = "#cfe9e3"; g.font = `400 ${portrait ? 30 : 22}px system-ui, sans-serif`;
     g.fillText(`Comprueba las fuentes en ${location.host}`, M, H - (portrait ? 55 : 28));
     return await new Promise((r) => canvas.toBlob(r, "image/png"));
   } catch {

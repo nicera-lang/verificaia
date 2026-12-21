@@ -1,7 +1,7 @@
 /**
  * Cobertura de prensa: GDELT DOC 2.0 API (gratuita, sin clave). Indexa noticias
  * de todo el mundo en más de 65 idiomas. Solo devuelve titular, dominio, fecha
- * de indexación, idioma y país: VerificaIA no descarga los artículos.
+ * de indexación, idioma y país: VER-ÍA no descarga los artículos.
  *
  * Sirve para saber si un hecho nuevo lo cuentan medios y cuántos de forma
  * independiente. Un titular nunca es una prueba directa: es evidencia

@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VerificaIA">
-  <rect width="64" height="64" rx="14" fill="#0f5f73"/>
-  <circle cx="28" cy="28" r="15" fill="none" stroke="#fff" stroke-width="5"/>
-  <path d="M39 39l11 11" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
-  <path d="M21 28.5l5 5 9-10" fill="none" stroke="#f2b134" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Ver-ía">
+  <title>VER-ÍA</title>
+  <rect width="64" height="64" rx="14" fill="#102640"/>
+  <g transform="translate(5 5) scale(.86)"><path d="M9.01 25.41A17 17 0 0 1 13.57 14.41" fill="none" stroke="#ff8a7a" stroke-width="6.5"/>
+  <path d="M14.41 13.57A17 17 0 0 1 25.41 9.01" fill="none" stroke="#ffc24d" stroke-width="6.5"/>
+  <path d="M26.59 9.01A17 17 0 0 1 37.59 13.57" fill="none" stroke="#c9d1d9" stroke-width="6.5"/>
+  <path d="M38.43 14.41A17 17 0 0 1 42.99 25.41" fill="none" stroke="#5fd68a" stroke-width="6.5"/>
+  <path d="M42.99 26.59A17 17 0 0 1 9.01 26.59" fill="none" stroke="#ffffff" stroke-width="6.5"/>
+  <path d="M40.28 40.28L56.5 56.5" stroke="#3cc4ab" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="26" cy="26" r="7.6" fill="#3cc4ab"/>
+  <circle cx="28.9" cy="23.1" r="2.3" fill="#102640"/></g>
 </svg>

@@ -1,14 +1,16 @@
-/* VerificaIA – estilos. Contrastes comprobados para WCAG 2.2 AA. */
+/* VER-ÍA (antes VerificaIA) – estilos. Contrastes comprobados para WCAG 2.2 AA. */
 :root {
   --bg: #ffffff;
   --surface: #f6f7f9;
   --text: #1b1f24;
   --muted: #4b5563;
   --border: #c9ced6;
-  --focus: #0f5f73;
-  --primary: #0f5f73;
-  --primary-hover: #0b4a5a;
-  --brand-soft: #e7f1f4;
+  /* Paleta VER-ÍA: verde petróleo #007565 (5,6:1 sobre blanco) y azul marino #102640. */
+  --focus: #007565;
+  --primary: #007565;
+  --primary-hover: #005a4e;
+  --brand-soft: #e6f2ef;
+  --brand-navy: #102640;
   --accent: #b86e00;
   --primary-text: #ffffff;
   --ok: #1a7f37;
@@ -28,10 +30,10 @@
     --text: #eef1f4;
     --muted: #b7bec8;
     --border: #3a434f;
-    --focus: #7cc4ea;
-    --primary: #7cc4ea;
-    --primary-hover: #a5d7f1;
-    --brand-soft: #16282f;
+    --focus: #5fd3bd;
+    --primary: #5fd3bd;
+    --primary-hover: #8fe3d3;
+    --brand-soft: #14292a;
     --accent: #f2b134;
     --primary-text: #0b1220;
     --ok: #6fdd8b;
@@ -361,8 +363,8 @@ table.series { width: auto; }
 .report-joint { border-left-color: var(--primary); background: var(--info-bg); }
 
 /* ---------- v2.5: veredicto en lenguaje claro ---------- */
-:root { --ok-bg: #e6f4ea; --info-text: #0f5f73; }
-@media (prefers-color-scheme: dark) { :root { --ok-bg: #15301e; --info-text: #7cc4ea; } }
+:root { --ok-bg: #e6f4ea; --info-text: #007565; }
+@media (prefers-color-scheme: dark) { :root { --ok-bg: #15301e; --info-text: #5fd3bd; } }
 .verdict-card { border: 2px solid var(--border); border-left-width: .5rem; border-radius: var(--radius); padding: .9rem 1rem; margin: 0 0 .75rem; background: var(--surface); color: var(--text); }
 .verdict-main { display: flex; gap: .8rem; align-items: flex-start; }
 .verdict-main > svg { flex: none; width: 2.6rem; height: 2.6rem; }
@@ -495,3 +497,12 @@ details.advanced[open] > summary { margin-bottom: .5rem; }
   .site-header { background: var(--bg); border-bottom: 1px solid var(--border); }
   .site-header .a11y-bar { flex-wrap: nowrap; }
 }
+
+/* ---------- v2.11: identidad VER-ÍA ---------- */
+.brand img { height: 40px; width: auto; }
+.brand .logo-on-dark { display: none; }
+@media (prefers-color-scheme: dark) { .brand .logo-on-light { display: none; } .brand .logo-on-dark { display: block; } }
+/* El alto contraste usa siempre fondo blanco: logotipo de fondo claro. */
+html.hc .brand .logo-on-light { display: block; }
+html.hc .brand .logo-on-dark { display: none; }
+@media (max-width: 420px) { .brand img { height: 34px; } }

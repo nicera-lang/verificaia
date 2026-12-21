@@ -1,6 +1,6 @@
 {
-  "name": "VerificaIA · Comprueba afirmaciones",
-  "short_name": "VerificaIA",
+  "name": "VER-ÍA · Mira más allá del bulo",
+  "short_name": "VER-ÍA",
   "description": "Herramienta gratuita y abierta de apoyo a la verificación de información.",
   "lang": "es",
   "dir": "ltr",
@@ -8,7 +8,7 @@
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#0f5f73",
+  "theme_color": "#102640",
   "icons": [
     {
       "src": "/icons/icon-192.png",

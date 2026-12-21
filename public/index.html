@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VerificaIA · Comprueba afirmaciones con fuentes oficiales</title>
+  <title>VER-ÍA · Comprueba afirmaciones con fuentes oficiales</title>
   <meta name="description" content="Herramienta gratuita y abierta que ayuda a comprobar afirmaciones con estadísticas oficiales y verificaciones publicadas. Sin cuenta; tu historial se queda en tu dispositivo.">
   <link rel="canonical" href="https://verificaia.nicera.workers.dev/">
-  <meta name="theme-color" content="#0f5f73" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#102640" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -14,28 +14,28 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
-  <meta property="og:site_name" content="VerificaIA">
-  <meta property="og:title" content="VerificaIA · Comprueba afirmaciones con fuentes oficiales">
-  <meta property="og:description" content="Pega un texto, un enlace, un PDF o una captura: VerificaIA busca si ya fue desmentido y lo compara con estadísticas oficiales. Gratuita y abierta.">
+  <meta property="og:site_name" content="VER-ÍA">
+  <meta property="og:title" content="VER-ÍA · Comprueba afirmaciones con fuentes oficiales">
+  <meta property="og:description" content="Pega un texto, un enlace, un PDF o una captura: VER-ÍA busca si ya fue desmentido y lo compara con estadísticas oficiales. Gratuita y abierta.">
   <meta property="og:url" content="https://verificaia.nicera.workers.dev/">
   <meta property="og:image" content="https://verificaia.nicera.workers.dev/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Logotipo de VerificaIA: una lupa con una marca de verificación.">
+  <meta property="og:image:alt" content="Logotipo de VER-ÍA: una lupa con una marca de verificación.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/styles.css?v=2.10.0">
-  <script type="module" src="/app.js?v=2.10.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=2.11.0">
+  <script type="module" src="/app.js?v=2.11.0"></script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaIA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+  {"@context":"https://schema.org","@type":"WebApplication","name":"VER-ÍA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
-  <script src="/a11y.js?v=2.10.0"></script>
-  <script src="/i18n.js?v=2.10.0"></script>
+  <script src="/a11y.js?v=2.11.0"></script>
+  <script src="/i18n.js?v=2.11.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header class="site-header">
     <div class="wrap header-row">
-      <a class="brand" href="/" aria-label="VerificaIA, inicio"><img src="/icons/logo.svg" alt="" width="32" height="32"><span>Verifica<span class="brand-accent">IA</span></span></a>
+      <a class="brand" href="/" aria-label="Ver-ía, inicio"><img class="logo-on-light" src="/icons/veria-logo.svg" alt="" width="143" height="40"><img class="logo-on-dark" src="/icons/veria-logo-oscuro.svg" alt="" width="143" height="40"></a>
       <nav aria-label="Principal">
         <ul class="nav">
           <li><a href="#analizar" data-i18n="nav.analyze">Analizar</a></li>
@@ -57,7 +57,7 @@
       <h1 id="h-analizar" data-i18n="h1">Comprueba una afirmación</h1>
       <p id="i18n-note" class="hint" hidden></p>
       <p class="lead" data-i18n="lead">
-        Pega un texto, un enlace, un PDF o una captura. VerificaIA separa las afirmaciones, busca si ya fueron desmentidas
+        Pega un texto, un enlace, un PDF o una captura. VER-ÍA separa las afirmaciones, busca si ya fueron desmentidas
         y las compara con estadísticas oficiales. <strong>Es una ayuda, no un juez:</strong> revisa siempre las fuentes.
       </p>
       <p class="hint">¿Quieres aprender a detectar bulos por tu cuenta o enseñarlo en clase? Visita <a href="/aprende.html">Aprende a verificar</a>.</p>
@@ -105,7 +105,7 @@
             <div id="forensics-body" aria-live="polite"></div>
           </section>
           <div class="reverse-search">
-            <p class="hint"><strong>¿De dónde viene la imagen? ¿Ya la han verificado?</strong> Búscala en estos servicios externos (tendrás que subirla allí; no son de VerificaIA):</p>
+            <p class="hint"><strong>¿De dónde viene la imagen? ¿Ya la han verificado?</strong> Búscala en estos servicios externos (tendrás que subirla allí; no son de VER-ÍA):</p>
             <ul class="inline-links">
               <li><a href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">Google Lens<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
               <li><a href="https://tineye.com/" target="_blank" rel="noopener noreferrer">TinEye<span class="visually-hidden"> (se abre en otra pestaña)</span></a></li>
@@ -199,7 +199,7 @@
       <div id="summary" class="summary"></div>
       <section id="share-box" class="share-box no-print" aria-labelledby="h-share">
         <h3 id="h-share" data-i18n="share">Compartir el resultado</h3>
-        <p class="hint">Se comparte un resumen (afirmaciones, resultado y fuentes), nunca el texto completo. La imagen y el enlace llevan el nombre de VerificaIA y de su autor. Al usar WhatsApp, X, Telegram, Facebook o Instagram, ese servicio recibe el resumen.</p>
+        <p class="hint">Se comparte un resumen (afirmaciones, resultado y fuentes), nunca el texto completo. La imagen y el enlace llevan el nombre de VER-ÍA y de su autor. Al usar WhatsApp, X, Telegram, Facebook o Instagram, ese servicio recibe el resumen.</p>
         <div class="share-buttons" role="group" aria-label="Compartir en">
           <button id="btn-share" class="btn btn-primary" type="button">Compartir…</button>
           <a id="share-whatsapp" class="btn btn-social social-whatsapp" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">WhatsApp<span class="visually-hidden"> (se abre en otra pestaña)</span></a>
@@ -223,7 +223,7 @@
         <button id="btn-report" class="btn" type="button">Reportar un error</button>
         <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
       </div>
-      <p class="hint no-print">El «informe de verificación» reúne resultados, nivel de certeza justificado, evidencias con enlaces, contradicciones y limitaciones; se crea en tu navegador y puedes imprimirlo o descargarlo. «Compartir» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
+      <p class="hint no-print">El «informe de verificación» reúne resultados, nivel de certeza justificado, evidencias con enlaces, contradicciones y limitaciones; se crea en tu navegador y puedes imprimirlo o descargarlo. «Compartir» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VER-ÍA: lo verá quien lo reciba.</p>
       <p class="hint">Versiones: <span id="versions"></span></p>
     </section>
 
@@ -246,7 +246,7 @@
         <h2 id="h-report">Reportar un error</h2>
         <label for="report-text">¿Qué está mal y qué fuente lo demuestra?</label>
         <textarea id="report-text" rows="6"></textarea>
-        <p class="hint">Se copiará un aviso sin tus datos para que lo envíes al equipo de VerificaIA.</p>
+        <p class="hint">Se copiará un aviso sin tus datos para que lo envíes al equipo de VER-ÍA.</p>
         <p id="report-link" class="hint" hidden></p>
         <p id="report-status" class="hint" role="status" aria-live="polite"></p>
         <div class="actions">
@@ -259,8 +259,8 @@
 
   <footer class="site-footer no-print">
     <div class="wrap">
-    <p class="author-line">VerificaIA es un proyecto personal e independiente de <strong>Nicolás Cendrero Ramos</strong>, sin financiación ni respaldo institucional.</p>
-      <p>VerificaIA es software libre (AGPL-3.0). No es un sistema de decisión: ayuda a personas a verificar.</p>
+    <p class="author-line">VER-ÍA es un proyecto personal e independiente de <strong>Nicolás Cendrero Ramos</strong>, sin financiación ni respaldo institucional.</p>
+      <p>VER-ÍA es software libre (AGPL-3.0). No es un sistema de decisión: ayuda a personas a verificar.</p>
       <ul class="footer-links">
         <li><a href="/metodo.html">Método, fuentes y límites</a></li>
         <li><a href="/aprende.html">Aprende a verificar</a></li>

@@ -115,7 +115,7 @@ export function assessSource(e: Evidence): Reliability {
 
   // Verificaciones previas (ClaimReview): cualquier web puede publicarlas.
   if (!KNOWN_FACTCHECKERS.some((d) => hostMatches(host, d))) {
-    reasons.push(`«${e.source_name}» no está entre los verificadores profesionales que reconoce VerificaIA: comprueba quién lo publica.`);
+    reasons.push(`«${e.source_name}» no está entre los verificadores profesionales que reconoce VER-ÍA: comprueba quién lo publica.`);
   }
   if (!e.published_at) reasons.push("La verificación no indica fecha de publicación.");
   if (!e.rating) reasons.push("La verificación no indica una conclusión clara.");

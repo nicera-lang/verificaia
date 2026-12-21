@@ -45,7 +45,8 @@ export function validatePublicUrl(raw: string): UrlCheck {
 }
 
 /** Lee robots.txt y decide si una ruta está permitida para nuestro agente o para "*". */
-export function robotsAllows(robotsTxt: string, path: string, agent = "verificaia"): boolean {
+export function robotsAllows(robotsTxt: string, path: string, agent = "ver-ia verificaia"): boolean {
+  // Se respetan las normas escritas para el nombre actual (VER-IA) y para el anterior (VerificaIA).
   const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];
   let current: (typeof groups)[number] | null = null;
   let lastWasAgent = false;

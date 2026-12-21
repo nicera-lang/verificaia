@@ -292,7 +292,7 @@ export async function analyzeImageBytes(u8) {
   }
 
   // 2. Credenciales de contenido sin declaración de IA
-  if (r.c2pa && !r.c2pa.aiDeclared.length) findings.push({ level: "info", title: "Tiene credenciales de contenido (C2PA)", detail: "La imagen incluye un registro de procedencia firmado. VerificaIA no comprueba la firma: ábrela en el verificador oficial de Content Credentials para ver quién la creó y qué cambios tuvo." });
+  if (r.c2pa && !r.c2pa.aiDeclared.length) findings.push({ level: "info", title: "Tiene credenciales de contenido (C2PA)", detail: "La imagen incluye un registro de procedencia firmado. VER-ÍA no comprueba la firma: ábrela en el verificador oficial de Content Credentials para ver quién la creó y qué cambios tuvo." });
 
   // 3. Edición
   const editors = [...new Set(matchAll([r.exif?.software, xmp?.creatorTool, ...(xmp?.historyAgents ?? [])].join(" "), EDITORS))];
@@ -303,7 +303,7 @@ export async function analyzeImageBytes(u8) {
 
   // 4. Cámara y origen
   if (r.exif?.make || r.exif?.model) findings.push({ level: "info", title: "Datos de la cámara o el móvil", detail: `${[r.exif.make, r.exif.model].filter(Boolean).join(" ")}${r.exif.datetimeOriginal ? `, foto tomada el ${r.exif.datetimeOriginal}` : ""}. Estos datos se pueden falsificar, pero son coherentes con una foto real.` });
-  if (r.exif?.hasGps) findings.push({ level: "privacy", title: "Contiene ubicación GPS", detail: "La imagen guarda dónde se tomó. VerificaIA no la muestra. Si es tuya, bórrala antes de compartir la foto para proteger tu privacidad." });
+  if (r.exif?.hasGps) findings.push({ level: "privacy", title: "Contiene ubicación GPS", detail: "La imagen guarda dónde se tomó. VER-ÍA no la muestra. Si es tuya, bórrala antes de compartir la foto para proteger tu privacidad." });
 
   // 5. Sin metadatos
   const hasAny = !!(r.exif && (r.exif.make || r.exif.model || r.exif.software || r.exif.datetimeOriginal)) || !!xmp || !!r.c2pa || r.pngText.length > 0;

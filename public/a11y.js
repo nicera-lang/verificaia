@@ -1,4 +1,4 @@
-// VerificaIA – barra de accesibilidad: tamaño de letra y alto contraste.
+// VER-ÍA – barra de accesibilidad: tamaño de letra y alto contraste.
 // Las preferencias se guardan solo en este navegador (si el almacenamiento está disponible).
 (function () {
   const root = document.documentElement;

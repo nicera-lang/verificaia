@@ -29,7 +29,7 @@ async function main() {
   }
   const model = buildReportModel(a);
   box.innerHTML = reportBody(model); // todo el texto está escapado en report-core.js
-  document.title = `Informe de verificación · ${new Date(a.created_at).toLocaleDateString("es-ES")} · VerificaIA`;
+  document.title = `Informe de verificación · ${new Date(a.created_at).toLocaleDateString("es-ES")} · VER-ÍA`;
   $("btn-print").disabled = false;
   $("btn-download").disabled = false;
   $("btn-print").addEventListener("click", () => window.print());

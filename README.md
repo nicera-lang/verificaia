@@ -1,4 +1,6 @@
-# VerificaIA
+# VER-ÍA (antes VerificaIA)
+
+> Mira más allá del bulo.
 
 Herramienta **gratuita, sin registro y de código abierto** que ayuda a comprobar afirmaciones:
 separa un texto en afirmaciones, busca si ya fueron desmentidas por verificadores, compara las

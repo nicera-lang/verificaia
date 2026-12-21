@@ -97,7 +97,7 @@ export const VERIFIER_SITES = [
 
 /**
  * Google Fact Check Explorer: buscador público de verificaciones de todo el
- * mundo. VerificaIA ya consulta sus mismos datos mediante la API Claim Search;
+ * mundo. VER-ÍA ya consulta sus mismos datos mediante la API Claim Search;
  * el enlace permite a la persona ver la búsqueda completa y probar otras palabras.
  */
 export const FACTCHECK_EXPLORER = "https://toolbox.google.com/factcheck/explorer";

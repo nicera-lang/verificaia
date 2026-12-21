@@ -51,7 +51,7 @@ import { searchWikipedia } from "../connectors/wikipedia";
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations, type Observation } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "2.10.0";
+export const PIPELINE_VERSION = "2.11.0";
 
 export interface Deps {
   llm: Llm;
@@ -718,7 +718,7 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
     joint.provisional = true;
     limitations.push(
       domain === "salud"
-        ? "Tema de salud: VerificaIA no da consejo médico. Consulta a profesionales sanitarios y fuentes oficiales (Ministerio de Sanidad, OMS)."
+        ? "Tema de salud: VER-ÍA no da consejo médico. Consulta a profesionales sanitarios y fuentes oficiales (Ministerio de Sanidad, OMS)."
         : domain === "elecciones"
           ? "Tema electoral: consulta la información oficial de la Junta Electoral Central y del Ministerio del Interior."
           : "Tema jurídico: consulta el texto oficial de la norma (BOE) o a un profesional del derecho.",
