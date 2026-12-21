@@ -281,32 +281,83 @@ export function workersAiRest(accountId: string, token: string, fetchImpl: typeo
  * con una cuota diaria gratuita. Cloudflare declara que no entrena modelos con
  * el contenido procesado. Si se agota la cuota, falla con tipo "quota".
  */
+/** Consumo de tokens acumulado (para la evaluación de modelos; no contiene textos). */
+export interface UsageStats {
+  calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  /** Respuestas cortadas por longitud. */
+  truncated: number;
+}
+
+/** Familias de modelos que razonan antes de responder: necesitan más margen de salida. */
+const REASONING_MODELS = /glm-4\.7|gemma-4|gpt-oss|qwen3|qwq|deepseek-r1|kimi|nemotron/i;
+
+/**
+ * Lee la salida de Workers AI en sus dos formatos: el clásico ({ response })
+ * y el compatible con OpenAI ({ choices: [{ message: { content } }] }) de los
+ * modelos nuevos. Quita el razonamiento interno (<think>…</think>) si aparece.
+ */
+export function readWorkersAiOutput(out: unknown): { content: unknown; finish?: string; usage?: { prompt_tokens?: number; completion_tokens?: number } } {
+  const o = (out ?? {}) as {
+    response?: unknown;
+    choices?: { message?: { content?: unknown }; text?: unknown; finish_reason?: string }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  };
+  let content: unknown;
+  let finish: string | undefined;
+  if (o.response !== undefined && o.response !== null) content = o.response;
+  else if (Array.isArray(o.choices) && o.choices.length) {
+    const c = o.choices[0];
+    content = c?.message?.content ?? c?.text ?? "";
+    finish = c?.finish_reason;
+  } else content = out;
+  if (typeof content === "string") content = content.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*?<\/think>/i, "").trim();
+  return { content, finish, usage: o.usage };
+}
+
 export class WorkersAiLlm extends JsonChatLlm {
   readonly name = "workers-ai";
-  constructor(private readonly ai: WorkersAiBinding, protected readonly readerModel: string, protected readonly judgeModel: string) {
+  readonly usage: UsageStats = { calls: 0, prompt_tokens: 0, completion_tokens: 0, truncated: 0 };
+  /** Pedir al modelo que no muestre su razonamiento (si el modelo lo admite). */
+  private thinkingOff: boolean;
+  constructor(private readonly ai: WorkersAiBinding, protected readonly readerModel: string, protected readonly judgeModel: string, opts: { thinkingOff?: boolean } = {}) {
     super();
+    this.thinkingOff = opts.thinkingOff ?? true;
   }
 
   protected async chat(model: string, system: string, user: string): Promise<RawChat> {
+    const reasoning = REASONING_MODELS.test(model);
+    const inputs: Record<string, unknown> = {
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      max_tokens: reasoning ? 4_096 : 2_048,
+      temperature: 0,
+    };
+    if (reasoning && this.thinkingOff) inputs.chat_template_kwargs = { enable_thinking: false };
     let out: unknown;
     try {
-      out = await this.ai.run(model, {
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        max_tokens: 2_048,
-        temperature: 0,
-      });
+      out = await this.ai.run(model, inputs);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      // Si el modelo no admite la opción de razonamiento, se repite sin ella (una vez).
+      if (inputs.chat_template_kwargs && /chat_template|enable_thinking|additional ?propert|unknown|invalid input/i.test(msg)) {
+        this.thinkingOff = false;
+        return this.chat(model, system, user);
+      }
       if (/allocation|neuron|limit|quota|exceeded|capacity|429/i.test(msg)) throw new LlmError("Cuota diaria de IA agotada", true, "quota");
       const err = new LlmError("Error de Workers AI", true, "upstream");
       err.detail = msg.replace(/[^\w\s:.-]/g, "").slice(0, 120);
       throw err;
     }
-    const o = (out ?? {}) as { response?: unknown };
-    return { content: o.response ?? out };
+    const r = readWorkersAiOutput(out);
+    this.usage.calls++;
+    this.usage.prompt_tokens += r.usage?.prompt_tokens ?? 0;
+    this.usage.completion_tokens += r.usage?.completion_tokens ?? 0;
+    if (r.finish === "length") this.usage.truncated++;
+    return { content: r.content, finish: r.finish };
   }
 }
 

@@ -1,5 +1,17 @@
 # Cambios
 
+## 2.8.1 — 2026-12-21
+
+Segunda fase del plan hacia la V3: preparar el cambio a un modelo de IA vigente.
+
+### Añadido
+- **Compatibilidad con los modelos nuevos de Workers AI** (`glm-4.7-flash`, `gemma-4-26b-a4b-it` y otros): leen la respuesta en formato compatible con OpenAI (`choices[0].message.content`); antes solo se leía `response`, y con estos modelos la herramienta habría fallado. Se quita el razonamiento interno (`<think>`) si aparece, se da más margen de salida a los modelos que razonan y se pide que no muestren el razonamiento (si el modelo no lo admite, se repite sin esa opción).
+- **Comparación de modelos** (`tests/eval-modelos.test.ts` y la acción de GitHub «Comparar modelos de IA»): ejecuta una muestra del banco de pruebas, un caso por categoría, con varios modelos y escribe `eval/informe-modelos.md` con acierto, errores graves, respuestas no válidas, tiempo y coste estimado en neuronas por caso.
+
+### Comprobado
+- La web no envía `X-Robots-Tag` (comprobado por el autor): el aviso de `noindex` de la auditoría venía de la herramienta de lectura, no de la web.
+- Modelo actual: Cloudflare mantiene activas las variantes «-fast» y recomienda `glm-4.7-flash` como sustituto moderno (aviso del 08/05/2026). El modelo actual no cambia en esta versión.
+
 ## 2.8.0 — 2026-12-21
 
 Primera fase del plan hacia la V3 («Base sólida»), según la auditoría integral del 21/12/2026.
