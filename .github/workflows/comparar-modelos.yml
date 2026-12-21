@@ -1,0 +1,44 @@
+name: Comparar modelos de IA
+
+on:
+  workflow_dispatch:
+    inputs:
+      modelos:
+        description: "Modelos separados por comas (vacío = actual, glm-4.7-flash y gemma-4)"
+        required: false
+        default: ""
+      casos:
+        description: "Número de casos de la muestra (máximo 40)"
+        required: false
+        default: "12"
+
+permissions:
+  contents: read
+
+jobs:
+  comparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Comparar
+        env:
+          EVAL_MODELOS: "1"
+          MODELOS: ${{ inputs.modelos }}
+          CASOS: ${{ inputs.casos }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          FACTCHECK_API_KEY: ${{ secrets.FACTCHECK_API_KEY }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: npx vitest run tests/eval-modelos.test.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-modelos
+          path: eval/informe-modelos.md
+          if-no-files-found: ignore
