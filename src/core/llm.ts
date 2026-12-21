@@ -368,7 +368,8 @@ export class WorkersAiLlm extends JsonChatLlm {
 export class FallbackLlm implements Llm {
   readonly name: string;
   constructor(private readonly primary: Llm, private readonly backup: Llm) {
-    this.name = `${primary.name}+${backup.name}`;
+    // Sin repeticiones: dos modelos de Workers AI siguen siendo «workers-ai».
+    this.name = [...new Set(`${primary.name}+${backup.name}`.split("+"))].join("+");
   }
   private async run<T>(fn: (l: Llm) => Promise<T>): Promise<T> {
     try {

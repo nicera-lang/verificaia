@@ -1,5 +1,25 @@
 # Cambios
 
+## 2.9.0 — 2026-12-21
+
+Decisión de modelo con datos: comparación de 3 modelos en 12 casos del banco (`eval/informe-modelos-2026-12-21.md`).
+
+| Modelo | Admisibles | Graves | Tiempo medio | Neuronas por caso |
+| --- | --- | --- | --- | --- |
+| llama-3.1-8b-instruct-fp8-fast (actual) | 12/12 | 0 | 8 s | 31 |
+| glm-4.7-flash | 11/12 | 0 | 15 s | 39 |
+| gemma-4-26b-a4b-it | 12/12 | 0 | 24 s | 50 |
+
+### Decisión
+- **Se mantiene el modelo actual como principal:** igual acierto, el más rápido y el más barato. Cambiarlo ahora no mejoraría la calidad medida.
+- **Se añade `gemma-4-26b-a4b-it` como reserva en Workers AI** (`AI_MODEL_FALLBACK`): si el modelo principal falla o Cloudflare lo retira, responde la reserva sin intervención; Mistral queda en tercer lugar si está configurado. `AI_MODEL_FALLBACK = "none"` la desactiva.
+
+### Corregido
+- **Estimación de coste:** lo medido (31–50 neuronas por caso) es entre 4 y 6 veces menos de lo supuesto en la auditoría (~190). La cuota gratuita da para unas 160–320 verificaciones al día, no 50. Actualizado el apartado J de la auditoría.
+
+### Limitaciones
+- 12 casos preparados por el equipo no bastan para distinguir modelos con el mismo acierto: la comparación definitiva saldrá del corpus de 300 casos.
+
 ## 2.8.1 — 2026-12-21
 
 Segunda fase del plan hacia la V3: preparar el cambio a un modelo de IA vigente.

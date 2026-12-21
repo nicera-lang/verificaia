@@ -47,6 +47,8 @@ export interface Env {
   AI?: WorkersAiBinding;
   AI_MODEL_READER?: string;
   AI_MODEL_JUDGE?: string;
+  /** Modelo de reserva de Workers AI si el principal falla o se retira. "none" lo desactiva. */
+  AI_MODEL_FALLBACK?: string;
   /** Token para el diagnóstico de servicios (?check=…). Sin él, el diagnóstico está desactivado. */
   DIAG_TOKEN?: string;
   /** Contador diario común a todas las instancias (Durable Object; opcional). */
@@ -125,6 +127,12 @@ export async function dailyAllowed(env: Env, ip: string, scope: "ext" | "art", p
 }
 
 const DEFAULT_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+/**
+ * Reserva elegida con la comparación del 21/12/2026: 12/12 casos admisibles y
+ * ningún error grave, igual que el principal, aunque más lento (24 s frente a
+ * 8 s por caso) y algo más caro (50 frente a 31 neuronas por caso).
+ */
+const DEFAULT_AI_FALLBACK = "@cf/google/gemma-4-26b-a4b-it";
 
 const mistralFor = (env: Env, apiKey: string) =>
   new MistralLlm({ apiKey, readerModel: env.LLM_MODEL_READER ?? "mistral-small-latest", judgeModel: env.LLM_MODEL_JUDGE ?? "mistral-large-latest", fetchImpl: fetchImplFor(env) });
@@ -132,10 +140,14 @@ const mistralFor = (env: Env, apiKey: string) =>
 /** IA del servidor: Workers AI (gratis, cuota diaria) y, si hay clave, Mistral como respaldo. */
 function serverLlm(env: Env): Llm | null {
   if (env.MODE !== "live") return null;
-  const workers = env.AI ? new WorkersAiLlm(env.AI, env.AI_MODEL_READER || DEFAULT_AI_MODEL, env.AI_MODEL_JUDGE || DEFAULT_AI_MODEL) : null;
+  const primary = env.AI ? new WorkersAiLlm(env.AI, env.AI_MODEL_READER || DEFAULT_AI_MODEL, env.AI_MODEL_JUDGE || DEFAULT_AI_MODEL) : null;
+  const fbModel = env.AI_MODEL_FALLBACK === "none" ? "" : env.AI_MODEL_FALLBACK || DEFAULT_AI_FALLBACK;
+  const reserve = env.AI && fbModel && fbModel !== (env.AI_MODEL_READER || DEFAULT_AI_MODEL) ? new WorkersAiLlm(env.AI, fbModel, fbModel) : null;
   const mistral = env.MISTRAL_API_KEY ? mistralFor(env, env.MISTRAL_API_KEY) : null;
-  if (workers && mistral) return new FallbackLlm(workers, mistral);
-  return workers ?? mistral;
+  // Orden: modelo principal → modelo de reserva de Workers AI → Mistral (si está configurado).
+  const chain: Llm[] = [primary, reserve, mistral].filter((l): l is WorkersAiLlm | MistralLlm => l !== null);
+  if (!chain.length) return null;
+  return chain.reduceRight<Llm | null>((backup, current) => (backup ? new FallbackLlm(current, backup) : current), null);
 }
 
 function buildDeps(env: Env): Deps {

@@ -51,7 +51,7 @@ import { searchWikipedia } from "../connectors/wikipedia";
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations, type Observation } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "2.8.1";
+export const PIPELINE_VERSION = "2.9.0";
 
 export interface Deps {
   llm: Llm;

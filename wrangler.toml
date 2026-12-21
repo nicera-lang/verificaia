@@ -22,6 +22,9 @@ LLM_MODEL_JUDGE = "mistral-large-latest"
 # @cf/meta/llama-3.3-70b-instruct-fp8-fast es mejor pero gasta unas 5 veces más.
 AI_MODEL_READER = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 AI_MODEL_JUDGE = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+# Reserva si el modelo principal falla o Cloudflare lo retira (comparación del
+# 21/12/2026: mismo acierto, más lento). "none" la desactiva.
+AI_MODEL_FALLBACK = "@cf/google/gemma-4-26b-a4b-it"
 MAX_CLAIMS = "8"
 # Análisis al día por persona (IP). Se sube a 60 mientras se hace la evaluación
 # por lotes de 50 casos; después puede volver a 30.
