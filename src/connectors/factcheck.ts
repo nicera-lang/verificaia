@@ -28,12 +28,12 @@ export async function searchFactChecks(
   query: string,
   apiKey: string,
   fetchImpl: FetchLike = fetch,
-  languageCode = "es",
+  languageCode: string | null = "es",
   max = 5,
 ): Promise<Evidence[]> {
   const url = new URL(ENDPOINT);
   url.searchParams.set("query", query.slice(0, 300));
-  url.searchParams.set("languageCode", languageCode);
+  if (languageCode) url.searchParams.set("languageCode", languageCode);
   url.searchParams.set("pageSize", String(max));
   url.searchParams.set("key", apiKey);
   const res = await fetchWithTimeout(fetchImpl, url.toString(), 8_000);

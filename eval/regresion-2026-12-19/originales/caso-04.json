@@ -1,0 +1,348 @@
+{
+  "id": "74147f08-7b06-4bfe-b3e2-f087a80ea990",
+  "created_at": "2026-12-19T16:38:31.212Z",
+  "input": {
+    "text": "Un rayo puede caer varias veces en el mismo lugar.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Un rayo puede caer varias veces en el mismo lugar.",
+        "normalized_claim": "Un rayo puede caer varias veces en el mismo lugar.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "ES",
+        "checkworthy": 0.8,
+        "span": [
+          0,
+          50
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "insufficient",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "media",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "Información insuficiente",
+        "plain": "Compatible con lo que se sabe, pero sin confirmar",
+        "agreement_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "Un rayo es un fenómeno natural que puede ocurrir en cualquier lugar y en cualquier momento, por lo que no hay restricciones geográficas o temporales que impidan que un rayo caiga varias veces en el mismo lugar.",
+        "cited_evidence_ids": [],
+        "confidence": 0.9,
+        "what_would_change": "Un estudio que muestre que los rayos nunca caen en el mismo lugar.",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "wiki_662582",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Tormenta_el%C3%A9ctrica",
+          "title": "Tormenta eléctrica",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:38:32.501Z",
+          "fragment": "Una tormenta eléctrica es un fenómeno meteorológico caracterizado por la presencia de rayos y sus efectos sonoros en la atmósfera terrestre denominados truenos. El tipo de nubes meteorológicas que caracterizan a las tormentas eléctricas son las denominadas cumulonimbos (son las nubes grises y muy oscuras que vemos cuando se acerca una tormenta o lluvia, las cumulonimbus son nubes de gran desarrollo vertical, el cual obedece a la rapidez del ascenso producido por el movimiento de convección). Las tormentas eléctricas por lo general están acompañadas por vientos fuertes, lluvia copiosa y a veces nieve, granizo, o sin ninguna precipitación. Aquellas que producen granizo son denominadas granizadas. \nLas tormentas eléctricas fuertes o severas pueden rotar, en lo que se denomina superceldas. Mientras que la mayoría de las tormentas eléctricas se desplazan con la velocidad de desplazamiento promedio del viento en la capa de la tropósfera que ocupan cortes de viento verticales pueden causar una desviación en su curso de desplazamiento en dirección perpendicular a la dirección de corte del viento.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Una tormenta eléctrica es un fenómeno meteorológico caracterizado por la presencia de rayos y sus efectos sonoros en la atmósfera terrestre denominados truenos.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_9924",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Tormenta",
+          "title": "Tormenta",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:38:32.501Z",
+          "fragment": "Una tormenta o tempestad es un fenómeno meteorológico asociado al desarrollo vertical de nubosidad acompañado de descargas eléctricas o rayos y, habitualmente, precipitación y rachas de viento intensas en superficie. Las descargas eléctricas pueden ser nube-nube, nube-tierra y nube-ionosfera. \nAunque científicamente se define como tormenta a aquella nube capaz de producir un trueno o rayo audible, también se denominan tormentas en general a los fenómenos atmosféricos violentos que, en la superficie de la tierra están asociados a lluvia, hielo, granizo, electricidad, nieve o vientos fuertes, que pueden transportar partículas en suspensión como la tormenta de arena o incluso pequeños objetos o seres vivos.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Una tormenta o tempestad es un fenómeno meteorológico asociado al desarrollo vertical de nubosidad acompañado de descargas eléctricas o rayos y, habitualmente, precipitación y rachas de viento intensas en superficie.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Un%20rayo%20puede%20caer%20varias%20veces%20en%20el%20mismo%20lugar.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Un%20rayo%20puede%20caer%20varias%20veces%20en%20el%20mismo%20lugar."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Un%20rayo%20puede%20caer%20varias%20veces%20en%20el%20mismo%20lugar."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Un%20rayo%20puede%20caer%20varias%20veces%20en%20el%20mismo%20lugar."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo saber la frecuencia o la intensidad de los rayos en un lugar específico sin más información."
+      ],
+      "what_would_change": "Un estudio que muestre que los rayos nunca caen en el mismo lugar.",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "compatible",
+        "title": "Compatible con el conocimiento establecido",
+        "explanation": "Los rayos son descargas eléctricas que se producen en la atmósfera durante tormentas eléctricas. Pueden caer en cualquier lugar, incluyendo el mismo lugar varias veces, siempre y cuando esté dentro del área de influencia de la tormenta eléctrica.",
+        "principle": "Leyes del movimiento y gravedad.",
+        "domains": [
+          "fisica"
+        ],
+        "contradictions": [],
+        "exceptions": [],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo saber la frecuencia o la intensidad de los rayos en un lugar específico sin más información."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.9,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Tormenta eléctrica",
+            "url": "https://es.wikipedia.org/wiki/Tormenta_el%C3%A9ctrica",
+            "quote": "Una tormenta eléctrica es un fenómeno meteorológico caracterizado por la presencia de rayos y sus efectos sonoros en la atmósfera terrestre denominados truenos."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Tormenta",
+            "url": "https://es.wikipedia.org/wiki/Tormenta",
+            "quote": "Una tormenta o tempestad es un fenómeno meteorológico asociado al desarrollo vertical de nubosidad acompañado de descargas eléctricas o rayos y, habitualmente, precipitación y rachas de viento intensas en superficie."
+          }
+        ],
+        "databases": [],
+        "searched": false,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "compatible",
+          "title": "Compatible con el conocimiento establecido",
+          "explanation": "Los rayos son descargas eléctricas que se producen en la atmósfera durante tormentas eléctricas. Pueden caer en cualquier lugar, incluyendo el mismo lugar varias veces, siempre y cuando esté dentro del área de influencia de la tormenta eléctrica.",
+          "principle": "Leyes del movimiento y gravedad.",
+          "domains": [
+            "fisica"
+          ],
+          "contradictions": [],
+          "exceptions": [],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo saber la frecuencia o la intensidad de los rayos en un lugar específico sin más información."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.9,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Tormenta eléctrica",
+              "url": "https://es.wikipedia.org/wiki/Tormenta_el%C3%A9ctrica",
+              "quote": "Una tormenta eléctrica es un fenómeno meteorológico caracterizado por la presencia de rayos y sus efectos sonoros en la atmósfera terrestre denominados truenos."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Tormenta",
+              "url": "https://es.wikipedia.org/wiki/Tormenta",
+              "quote": "Una tormenta o tempestad es un fenómeno meteorológico asociado al desarrollo vertical de nubosidad acompañado de descargas eléctricas o rayos y, habitualmente, precipitación y rachas de viento intensas en superficie."
+            }
+          ],
+          "databases": [],
+          "searched": false,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "media",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "insufficient",
+          "title": "Compatible con lo que se sabe, pero sin confirmar",
+          "case": 4,
+          "case_text": "Posible, pero no documentada",
+          "engines": "se_complementan",
+          "engines_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse.",
+          "argument": [
+            "Que algo sea posible no significa que haya ocurrido: no se han encontrado pruebas documentales."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo saber la frecuencia o la intensidad de los rayos en un lugar específico sin más información."
+          ],
+          "recommendations": [
+            "Busca la fuente original y si la publican medios o instituciones independientes."
+          ],
+          "alternatives": [],
+          "extraordinary": false,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "media"
+        }
+      },
+      "learn": {
+        "elements": [
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "Los rayos son descargas eléctricas que se producen en la atmósfera durante tormentas eléctricas. Pueden caer en cualquier lugar, incluyendo el mismo lugar varias veces, siempre y cuando esté dentro del área de influencia de la tormenta eléctrica.",
+          "Leyes del movimiento y gravedad."
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

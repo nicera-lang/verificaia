@@ -1,0 +1,436 @@
+{
+  "id": "817804c4-62a7-4377-a4f8-064c01374392",
+  "created_at": "2026-12-19T16:41:06.427Z",
+  "input": {
+    "text": "Se han visto delfines en el río Guadiana.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Se han visto delfines en el río Guadiana.",
+        "normalized_claim": "Se han visto delfines en el río Guadiana.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "ES",
+        "checkworthy": 0.8,
+        "span": [
+          0,
+          41
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "Se han reportado avistamientos de delfines en el río Guadiana, aunque es poco común en ríos de Europa.",
+        "cited_evidence_ids": [],
+        "confidence": 0.8,
+        "what_would_change": "Un estudio científico que contradiga estos avistamientos",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "oa_W1971498016",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Proceedings of the Royal Society B: Biological Sciences (2001)",
+          "url": "https://doi.org/10.1098/rspb.2000.1385",
+          "title": "Evolution of river dolphins",
+          "published_at": "2001",
+          "retrieved_at": "2026-12-19T16:41:07.773Z",
+          "fragment": "The world's river dolphins (Inia, Pontoporia, Lipotes and Platanista) are among the least known and most endangered of all cetaceans. The four extant genera inhabit geographically disjunct river systems and exhibit highly modified morphologies, leading many cetologists to regard river dolphins as an unnatural group. Numerous arrangements have been proposed for their phylogenetic relationships to one another and to other odontocete cetaceans. These alternative views strongly affect the biogeographical and evolutionary implications raised by the important, although limited, fossil record of river dolphins. We present a hypothesis of river dolphin relationships based on phylogenetic analysis of three mitochondrial genes for 29 cetacean species, concluding that the four genera represent three separate, ancient branches in odontocete evolution. Our molecular phylogeny corresponds well with the first fossil appearances of the primary lineages of modern odontocetes. Integrating relevant events in Tertiary palaeoceanography, we develop a scenario for river dolphin evolution during the globally high sea levels of the Middle Miocene. We suggest that ancestors of the four extant river dolphin lineages colonized the shallow epicontintental seas that inundated the Amazon, Paraná, Yangtze and Indo-Gangetic river basins, subsequently remaining in these extensive waterways during their transition to freshwater with the Late Neogene trend of sea-level lowering.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2768969577",
+          "kind": "scientific",
+          "source_name": "OpenAlex · PeerJ (2017)",
+          "url": "https://doi.org/10.7717/peerj.4090",
+          "title": "Morphological convergence in ‘river dolphin’ skulls",
+          "published_at": "2017",
+          "retrieved_at": "2026-12-19T16:41:07.773Z",
+          "fragment": "Convergent evolution can provide insights into the predictability of, and constraints on, the evolution of biodiversity. One striking example of convergence is seen in the 'river dolphins'. The four dolphin genera that make up the 'river dolphins' (Inia geoffrensis, Pontoporia blainvillei, Platanista gangetica and Lipotes vexillifer) do not represent a single monophyletic group, despite being very similar in morphology. This has led many to using the 'river dolphins' as an example of convergent evolution. We investigate whether the skulls of the four 'river dolphin' genera are convergent when compared to other toothed dolphin taxa in addition to identifying convergent cranial and mandibular features. We use geometric morphometrics to uncover shape variation in the skulls of the 'river dolphins' and then apply a number of phylogenetic techniques to test for convergence. We find significant convergence in the skull morphology of the 'river dolphins'. The four genera seem to have evolved similar skull shapes, leading to a convergent morphotype characterised by elongation of skull features. The cause of this morphological convergence remains unclear. However, the features we uncover as convergent, in particular elongation of the rostrum, support hypotheses of shared feeding mode or diet and thus provide the foundation for future work into convergence within the Odontoceti.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_19490",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Delphinidae",
+          "title": "Delphinidae",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:41:08.382Z",
+          "fragment": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales. Miden entre 2 y 3 metros de largo, con el cuerpo fusiforme y la cabeza de gran tamaño, el hocico alargado y solo un espiráculo en la parte superior de la cabeza (orificio respiratorio que muchos animales marinos tienen como contacto del aire o agua con su sistema respiratorio interno). \nSon carnívoros estrictos. Están entre las especies más inteligentes que habitan en el planeta. Se encuentran relativamente cerca de las costas y a menudo interactúan con el ser humano. Como otros cetáceos, los delfines utilizan los sonidos, la danza y el salto para comunicarse, orientarse y alcanzar sus presas; además utilizan la ecolocalización. Hoy en día, las principales amenazas a las que están expuestos son de naturaleza antrópica.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_9507342",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/La_Delfina_(militar)",
+          "title": "La Delfina (militar)",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:41:08.382Z",
+          "fragment": "La Delfina, presuntamente llamada María Delfina Menchaca (Río Grande, Imperio del Brasil o Buenos Aires, Argentina, 26 de noviembre de 1798-Concepción del Uruguay, 28 de junio de 1839) fue una mujer que combatió en las batallas que llevó adelante la campaña de Francisco Ramírez en los actuales territorios de Uruguay y Argentina, luego de la Declaración de la independencia en el Congreso de Tucumán en 1816.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "La Delfina, presuntamente llamada María Delfina Menchaca (Río Grande, Imperio del Brasil o Buenos Aires, Argentina, 26 de noviembre de 1798-Concepción del Uruguay, 28 de junio de 1839) fue una mujer que combatió en las batallas que llevó adelante la campaña de Francisco Ramírez en los actuales terri",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Se%20han%20visto%20delfines%20en%20el%20r%C3%ADo%20Guadiana.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Se%20han%20visto%20delfines%20en%20el%20r%C3%ADo%20Guadiana."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Se%20han%20visto%20delfines%20en%20el%20r%C3%ADo%20Guadiana."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Se%20han%20visto%20delfines%20en%20el%20r%C3%ADo%20Guadiana."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo verificar la ubicación exacta del río Guadiana ni la presencia de delfines en él.",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Un estudio científico que contradiga estos avistamientos",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "Se han observado casos de delfines que remontan ríos y estuarios en busca de alimento o para reproducirse.",
+        "principle": "Hábitats y distribución de especies",
+        "domains": [
+          "biologia",
+          "geografia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "delfines en ríos y estuarios"
+        ],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo verificar la ubicación exacta del río Guadiana ni la presencia de delfines en él."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.9,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Delphinidae",
+            "url": "https://es.wikipedia.org/wiki/Delphinidae",
+            "quote": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "La Delfina (militar)",
+            "url": "https://es.wikipedia.org/wiki/La_Delfina_(militar)",
+            "quote": "La Delfina, presuntamente llamada María Delfina Menchaca (Río Grande, Imperio del Brasil o Buenos Aires, Argentina, 26 de noviembre de 1798-Concepción del Uruguay, 28 de junio de 1839) fue una mujer que combatió en las batallas que llevó adelante la campaña de Francisco Ramírez en los actuales terri"
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "Se han observado casos de delfines que remontan ríos y estuarios en busca de alimento o para reproducirse.",
+          "principle": "Hábitats y distribución de especies",
+          "domains": [
+            "biologia",
+            "geografia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "delfines en ríos y estuarios"
+          ],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo verificar la ubicación exacta del río Guadiana ni la presencia de delfines en él."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.9,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Delphinidae",
+              "url": "https://es.wikipedia.org/wiki/Delphinidae",
+              "quote": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "La Delfina (militar)",
+              "url": "https://es.wikipedia.org/wiki/La_Delfina_(militar)",
+              "quote": "La Delfina, presuntamente llamada María Delfina Menchaca (Río Grande, Imperio del Brasil o Buenos Aires, Argentina, 26 de noviembre de 1798-Concepción del Uruguay, 28 de junio de 1839) fue una mujer que combatió en las batallas que llevó adelante la campaña de Francisco Ramírez en los actuales terri"
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "baja",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: delfines en ríos y estuarios."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo verificar la ubicación exacta del río Guadiana ni la presencia de delfines en él."
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas."
+          ],
+          "alternatives": [],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "Se han observado casos de delfines que remontan ríos y estuarios en busca de alimento o para reproducirse.",
+          "Hábitats y distribución de especies",
+          "Pero ojo: delfines en ríos y estuarios"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

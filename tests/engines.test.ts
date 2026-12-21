@@ -221,3 +221,42 @@ describe("Técnicas con acentos y mayúsculas", () => {
     expect(detectTechniques("Un texto normal y tranquilo sobre el tiempo de mañana.")).toEqual([]);
   });
 });
+
+describe("Correcciones tras la evaluación real (19/12/2026)", () => {
+  it("B17 · «superó el 50 %» es un umbral, no una cifra exacta", async () => {
+    const { interpretClaim, evaluateStatClaim } = await import("../src/core/statistics");
+    const m = interpretClaim("En 2013 la tasa de paro juvenil en España superó el 50 %.");
+    expect(m.kind).toBe("threshold");
+    const series = { unit: "percent", measure: "rate" } as Parameters<typeof evaluateStatClaim>[1];
+    expect(evaluateStatClaim(m, series, { value: 55.5, label: "2013" }, null).verdict).toBe("matches");
+    expect(evaluateStatClaim(m, series, { value: 45, label: "2013" }, null).verdict).toBe("does_not_match");
+    const lt = interpretClaim("El paro juvenil fue de menos del 20 % en 2024.");
+    expect(lt).toMatchObject({ kind: "threshold", op: "lt" });
+    expect(interpretClaim("La tasa de paro fue del 12 % en 2024.").kind).toBe("level");
+  });
+
+  it("B05/B07/B18 · un hecho extraordinario clasificado como «no comprobable» se investiga igualmente", async () => {
+    const text = "Ha llovido pescado en una localidad.";
+    const r = await assess({ claim: claim(text, { claim_type: "unverifiable", checkworthy: 0.2 }), country: "ES" },
+      live(fakeLlm({ category: "extraordinary", context_topic_es: "lluvia de animales" }), fetchOf(gdelt([]), wiki("Lluvia de animales", "La lluvia de animales es un fenómeno meteorológico poco frecuente en el que caen animales del cielo."))));
+    expect(r.engines.common_sense.category).toBe("extraordinary");
+    expect(r.engines.joint).toMatchObject({ case: 2, label: "unproven" });
+    expect(r.limitations.join(" ")).toContain("se ha investigado como tal");
+  });
+
+  it("una afirmación de verdad vaga sigue sin evaluarse", async () => {
+    const r = await assess({ claim: claim("Las cosas están cambiando mucho.", { claim_type: "unverifiable" }), country: "ES" }, live(fakeLlm({ category: "not_evaluable" }), fetchOf(gdelt([]))));
+    expect(r.final.label).toBe("unverifiable");
+  });
+
+  it("B22 · el sentido común no juzga cifras concretas (eso es del motor documental)", async () => {
+    const r = await assess({ claim: claim("El precio de la vivienda subió un 12,7 % en España en 2025.", { claim_type: "statistical" }), country: "ES" },
+      live(fakeLlm({ category: "logically_impossible", contradictions: [] }), fetchOf(gdelt([]))));
+    expect(r.engines.common_sense.category).toBe("not_evaluable");
+  });
+
+  it("«lógicamente imposible» sin contradicción concreta se rebaja a «extraordinaria»", async () => {
+    const r = await assess({ claim: claim("Un vecino vio un ovni sobre Mérida.") , country: "ES" }, live(fakeLlm({ category: "logically_impossible", contradictions: [] }), fetchOf(gdelt([]))));
+    expect(r.engines.common_sense.category).toBe("extraordinary");
+  });
+});

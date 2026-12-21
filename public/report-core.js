@@ -74,15 +74,17 @@ export function certaintyFor(c, as) {
   const reasons = [];
   const ev = as.evidence ?? [];
   const reliable = ev.filter((e) => e.reliability?.level !== "dudosa");
-  const sup = reliable.filter((e) => e.stance === "supports");
-  const con = reliable.filter((e) => e.stance === "contradicts");
+  const sup = reliable.filter((e) => (e.pertinence ? e.pertinence === "demuestra" : e.stance === "supports"));
+  const con = reliable.filter((e) => (e.pertinence ? e.pertinence === "contradice" : e.stance === "contradicts"));
   const quoted = reliable.filter((e) => (e.stance === "supports" || e.stance === "contradicts") && e.quote_valid && e.kind !== "statistic");
   const stats = ev.filter((e) => e.kind === "statistic" && e.stat && e.stat.verdict !== "not_comparable");
   const prior = ev.filter((e) => e.kind === "factcheck" && (e.same_claim === "same" || e.same_claim === "variant"));
   const doubtful = ev.filter((e) => e.reliability?.level === "dudosa" && (e.stance === "supports" || e.stance === "contradicts"));
   const backing = as.plausibility?.backing ?? [];
 
-  reasons.push(AGREEMENT[f.agreement] ?? f.agreement_text ?? "");
+  reasons.push(AGREEMENT[f.judges_agreement ?? f.agreement] ?? f.agreement_text ?? "");
+  if (as.engines?.joint?.relation?.text) reasons.push(as.engines.joint.relation.text);
+  for (const b of as.engines?.joint?.confidence_basis ?? []) reasons.push(b);
   if (sup.length || con.length) {
     reasons.push(`Fuentes fiables que se pronuncian: ${plural(sup.length, "la apoya", "la apoyan")} y ${plural(con.length, "la contradice", "la contradicen")}.`);
   } else {
@@ -105,8 +107,8 @@ export function contradictionsFor(as) {
   const out = [];
   const ev = as.evidence ?? [];
   const reliable = ev.filter((e) => e.reliability?.level !== "dudosa");
-  const sup = reliable.filter((e) => e.stance === "supports");
-  const con = reliable.filter((e) => e.stance === "contradicts");
+  const sup = reliable.filter((e) => (e.pertinence ? e.pertinence === "demuestra" : e.stance === "supports"));
+  const con = reliable.filter((e) => (e.pertinence ? e.pertinence === "contradice" : e.stance === "contradicts"));
   if (sup.length && con.length) {
     out.push(`Las fuentes fiables no coinciden: ${sup.map((e) => e.source_name).join(", ")} la ${sup.length === 1 ? "apoya" : "apoyan"}; ${con.map((e) => e.source_name).join(", ")} la ${con.length === 1 ? "contradice" : "contradicen"}.`);
   }
@@ -159,7 +161,8 @@ export function buildReportModel(a) {
       text: c.claim_text,
       label: as.final.label,
       tone: TONE[as.final.label] ?? "neutral",
-      result: PLAIN[as.final.label] ?? as.final.plain,
+      result: as.final.verdict?.word ?? PLAIN[as.final.label] ?? as.final.plain,
+      verdict: as.final.verdict ?? null,
       doubtful: !!as.final.doubtful,
       certainty,
       explanation: as.llm && !as.llm.abstained && as.llm.rationale ? as.llm.rationale : null,
@@ -171,7 +174,7 @@ export function buildReportModel(a) {
       contradictions: contradictionsFor(as),
       limitations: [...(as.limitations ?? [])],
       what_would_change: as.what_would_change ?? "",
-      advice: ADVICE[as.final.label] ?? "",
+      advice: as.final.verdict?.advice ?? ADVICE[as.final.label] ?? "",
       links: (as.verifier_links ?? []).map((l) => ({ name: l.name, url: safeUrl(l.url) })).filter((l) => l.url),
       engines: as.engines ?? null,
       learn: as.learn ?? null,
@@ -275,6 +278,7 @@ export function reportBody(m) {
     h.push(`<article class="report-claim"><h3>Afirmación ${it.n}</h3><blockquote>${esc(it.text)}</blockquote>`);
     if (it.error) { h.push(`<p>No se pudo comprobar: ${esc(it.error)}</p></article>`); continue; }
     h.push(`<p class="report-result tone-${it.tone}"><strong><span aria-hidden="true">${MARK[it.tone]}</span> Resultado: ${esc(it.result)}</strong></p>`);
+    if (it.verdict?.sentence) h.push(`<p class="report-verdict">${esc(it.verdict.sentence).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>`);
     if (it.advice) h.push(`<p><strong>Qué hacer:</strong> ${esc(it.advice)}</p>`);
     if (it.explanation) h.push(`<p><strong>Explicación:</strong> ${esc(it.explanation)}</p>`);
 

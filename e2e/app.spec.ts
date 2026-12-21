@@ -40,7 +40,7 @@ test("ejemplo → análisis → resultado arriba → nuevo análisis", async ({ 
   // El formulario se pliega y el resumen muestra contadores.
   await expect(page.locator("#form")).toBeHidden();
   await expect(page.locator(".summary-title")).toContainText(/afirmaci(ón|ones) analizada/);
-  await expect(page.locator(".tally-item").first()).toBeVisible();
+  await expect(page.locator(".verdict-summary .headline")).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   await page.getByRole("button", { name: "Analizar otro texto" }).click();
   await expect(page.locator("#form")).toBeVisible();
@@ -96,7 +96,7 @@ test("v2: titular claro, lectura fácil y resultados por partes", async ({ page 
   await page.getByLabel("Lectura fácil").check();
   await expect(page.locator(".easy-read").first()).toBeVisible();
   await page.getByText("Cómo leer este resultado").click();
-  await expect(page.locator(".guide-list li")).toHaveCount(11);
+  await expect(page.locator(".guide-list li")).toHaveCount(7);
   await expect(page.getByText(/generado automáticamente con inteligencia artificial/)).toBeVisible();
 });
 
@@ -143,10 +143,15 @@ test("v2.4: tres paneles visibles (sentido común, verificación, conclusión) c
   await page.getByRole("button", { name: "Analizar", exact: true }).click();
   await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   const claim = page.locator("#claims .claim").first();
+  await expect(claim.locator(".verdict-word")).toBeVisible();
+  await claim.getByText("Ver el análisis completo").click();
   await expect(claim.getByRole("heading", { level: 4, name: /1 · Sentido común/ })).toBeVisible();
   await expect(claim.getByRole("heading", { level: 4, name: /2 · Verificación documental/ })).toBeVisible();
   await expect(claim.getByRole("heading", { level: 4, name: /3 · Conclusión conjunta/ })).toBeVisible();
   await expect(claim.locator(".panel-m1 .panel-result")).toContainText("Contradice conocimientos consolidados");
+  await expect(claim.locator(".panel-m3 .indicators")).toContainText("Relación entre motores");
+  await expect(claim.locator(".panel-m3 .indicators")).toContainText("Grado de confianza");
+  await expect(claim.locator(".panel-m3 .indicators")).not.toContainText("%");
   // Sin respaldo académico consultable (sin red en las pruebas), no se declara falsa.
   await expect(claim.locator(".panel-m3 .panel-result")).toContainText(/Extraordinaria|Contradice/);
   await claim.locator(".panel-m1 summary").click();
@@ -164,8 +169,10 @@ test("v2.4: delfines en el Guadiana no se descartan por parecer raros; titular s
   await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await expect(page.locator(".headline-check")).toContainText("Titular");
   const dolphins = page.locator("#claims .claim", { hasText: "delfines en el río Guadiana" }).first();
+  await expect(dolphins.locator(".verdict-word")).toContainText("No verificado");
+  await expect(dolphins.locator(".verdict-word")).not.toContainText("Bulo");
+  await dolphins.getByText("Ver el análisis completo").click();
   await expect(dolphins.locator(".panel-m1 .panel-result")).toContainText("Extraordinaria");
-  await expect(dolphins.locator(".claim-head")).not.toContainText("contradicen");
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -220,8 +227,7 @@ test("v2.3: enlace a Google Fact Check Explorer en cada afirmación", async ({ p
   await page.getByLabel(/Entiendo que el texto se enviará/).check();
   await page.getByRole("button", { name: "Analizar", exact: true }).click();
   await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-  await page.locator(".panel-m2 summary").first().click();
-  await expect(page.getByRole("link", { name: /Buscar en Google Fact Check Explorer/ }).first()).toHaveAttribute("href", /^https:\/\/toolbox\.google\.com\/factcheck\/explorer\/search\/.+;hl=es$/);
+  await expect(page.locator(".why-box").getByRole("link", { name: /Buscar en Google Fact Check Explorer/ }).first()).toHaveAttribute("href", /^https:\/\/toolbox\.google\.com\/factcheck\/explorer\/search\/.+;hl=es$/);
 });
 
 test("v2.3: sección Aprende accesible y actividad interactiva", async ({ page }) => {
@@ -245,4 +251,39 @@ test("v2.3: sección Aprende accesible y actividad interactiva", async ({ page }
   await page.locator("#pause-check input").first().check();
   await expect(page.locator(".pause-result")).toContainText("1 de 6");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.5: veredicto con palabra clara, escala visual y aviso de «No verificado»", async ({ page }) => {
+  await page.getByRole("button", { name: "Un bulo de salud" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const card = page.locator(".verdict-card").first();
+  await expect(card.locator(".verdict-word")).toHaveText(/Bulo|Falso|Engañoso|No verificado|Verdadero/);
+  await expect(card.locator(".verdict-sentence strong")).toHaveCount(1);
+  await expect(page.locator(".verdict-summary .headline")).toContainText("Resultado:");
+  await expect(card.locator(".verdict-scale [aria-current='true']")).toHaveCount(1);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.5: barra de accesibilidad (tamaño de letra y alto contraste) que se recuerda", async ({ page }) => {
+  const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const before = await size();
+  await page.getByRole("button", { name: /A\+/ }).click();
+  expect(await size()).toBeGreaterThan(before);
+  await page.getByRole("button", { name: /Contraste/ }).click();
+  await expect(page.locator("html")).toHaveClass(/hc/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/hc/);
+  expect(await size()).toBeGreaterThan(before);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.5: un texto en inglés se analiza y se avisa de la traducción", async ({ page }) => {
+  await page.getByLabel("Texto a analizar").fill("Two sharks were filmed swimming in the streets of Kingston during Hurricane Melissa. The video was shared by thousands of people on social media.");
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await expect(page.locator("#summary")).toContainText("está en inglés");
+  await expect(page.locator("#claims blockquote[lang='en']").first()).toBeVisible();
 });

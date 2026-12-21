@@ -1,5 +1,55 @@
 # Cambios
 
+## 2.6.0 — 2026-12-19
+
+Auditoría correctiva a partir de los 15 resultados de la batería del 19/12/2026 (copiados sin modificar en `eval/regresion-2026-12-19/originales`).
+
+### Causas encontradas y corregidas
+- **Abstención excesiva (regla 12):** el Motor 2 solo tenía verificaciones previas para hechos generales; si GDELT fallaba, todo caía en «información insuficiente». Ahora el Motor 2 consulta también obras de referencia (Wikipedia) y literatura científica general (OpenAlex → Europe PMC) y la regla 12 solo se aplica cuando las fuentes adecuadas no pudieron consultarse.
+- **Regla 15 nueva (`rules-2026.12-v5`):** un dato general establecido puede confirmarse o desmentirse, de forma provisional, si una obra de referencia o un artículo lo recoge expresamente con cita literal. No aplica a sucesos con fecha ni a temas sensibles. El respaldo que en 2.5 hacía el Motor 1 pasa al Motor 2: el sentido común orienta, no demuestra.
+- **Contenido parecido (Jamaica):** en 2.4.0 la regla 10 se apoyaba en la verificación de OTRO vídeo (tiburones en una piscina). Una verificación solo es prueba directa si trata la misma afirmación (`same` o coincidencia determinista); las parecidas se muestran como contexto.
+- **Incoherencia «coinciden» / «discrepan»:** `final.agreement` mezclaba el acuerdo interno de los jueces del Motor 2 con la relación entre motores. Ahora `final.agreement` es la relación entre motores (coincidencia, coincidencia parcial, desacuerdo, no evaluable) y su texto se genera de ese estado; el acuerdo de los jueces está en `final.judges_agreement`.
+- **Validación de coherencia** (`src/core/consistency.ts`): ningún resultado «verdadero» o «falso» sin pruebas; si ocurre, se corrige al estado más prudente y se avisa.
+- **Pertinencia y correspondencia** de cada evidencia (respalda, contradice, contexto, relacionada pero insuficiente, irrelevante; misma afirmación, afirmación parecida, contenido relacionado) y parte concreta de la afirmación a la que se refiere (`read-v4`).
+- **Confianza cualitativa** con justificación (`confidence_basis`); el JSON exportado avisa de que los valores numéricos internos no son probabilidades.
+- **Clasificación:** `extract-v4` reserva «no verificable» para afirmaciones a las que faltan datos esenciales; afirmaciones concretas como «las vacunas contienen microchips» son hechos investigables. `plaus-v4`: existencia de un fenómeno ≠ caso concreto; solo alternativas realistas.
+- **Veredictos:** se añaden «No verificable», «Parcialmente cierto» y «Mayoritariamente cierto» (solo cuando un verificador publica ese matiz) y «Falso» por obras de referencia.
+- **Salud:** la regla de promesas absolutas ya no depende de que el tema se haya detectado como sanitario.
+
+### Pruebas
+- `tests/regresion-bateria.test.ts`: reproduce sin red la lógica determinista sobre los 15 JSON (informe en `eval/regresion-2026-12-19/informe-regresion.md`).
+- `eval/banco-pruebas.csv`: casos B23–B38 de la batería (incluido el caso 14, nuevo y sin resultado) para ejecutarlos con la IA real.
+
+## 2.5.0 — 2026-12-19
+
+Mejoras pedidas tras la batería de 16 pruebas del 19/12/2026 (informe en Claude Docs).
+
+### Añadido
+- **Veredicto en lenguaje claro** (`src/core/verdict.ts`): cada afirmación muestra una palabra en negrita (**Bulo**, **Falso**, **Engañoso**, **No verificado**, **Verdadero**, **En disputa**, **Opinión**, **Predicción**, **Humor**), una frase, un consejo y una escala visual. «No verificado» nunca se presenta como falso ni como desinformación.
+- **Resumen** con las palabras del veredicto («Resultado: 1 Bulo · 1 No verificado») y aviso por voz al terminar.
+- **Textos en otros idiomas** (`extract-v3`, `src/core/language.ts`): cita literal en su idioma y traducción al español.
+- **Accesibilidad**: barra en todas las páginas para aumentar la letra y activar alto contraste (se recuerda en el navegador); el análisis detallado se pliega bajo «Ver el análisis completo» y lo esencial («¿Por qué?», fuentes clave, «Compruébalo tú») queda a la vista.
+- **Conocimiento establecido** (caso 8 de la síntesis): un dato compatible que una obra de referencia recoge con cita literal se marca «Verdadero» provisional.
+
+### Corregido (batería del 19/12)
+- **Jamaica (caso 8):** se usa la conclusión publicada del verificador cuando trata de la misma afirmación (`src/core/factcheck-match.ts`), aunque la IA no copie una cita válida; prevalece sobre el segundo juez.
+- **Búsqueda de verificaciones** con la frase, sus palabras clave en cualquier idioma y, si no hay nada, en inglés (casos 5, 6, 7 y 10).
+- **Promesas absolutas de salud** («elimina el riesgo de cáncer») ya no pasan por «compatible» (caso 16).
+- **Motor 1** (`plaus-v3`): delfines de río (especies) son compatibles; mitos conocidos (Gran Muralla, rayos); cuasisatélites frente a segunda Luna.
+- **Relevancia:** se descartan artículos académicos y entradas de Wikipedia que no tratan del mismo asunto.
+- **«Discrepan»** solo se usa con desacuerdo real; sin pruebas documentales se indica «sin pruebas documentales para comparar».
+- **GDELT:** tiempo de espera de 15 s y motivo técnico del fallo visible en el análisis, para diagnosticar el error del 100 % de los casos.
+
+## 2.4.1 — 2026-12-19
+
+Correcciones tras la primera evaluación con la IA real (`eval/informe-banco.md`: 15/20 admisibles, 1 error grave).
+
+### Corregido
+- **Error grave B17:** «superó el 50 %» se comparaba como cifra exacta y se daba por falso. Ahora «superó», «más de», «por encima de», «menos de», «no llegó a»… se tratan como umbrales.
+- **B05, B07, B18:** la extracción clasificaba hechos extraordinarios (alas, lluvia de peces, movimiento perpetuo) como «no comprobables» y no se analizaban. Ahora el Motor 1 los revisa y, si describen un hecho, se investigan como tal; además, el prompt de extracción (`extract-v2`) lo indica expresamente.
+- **B13:** el prompt de extracción indica que las afirmaciones sobre efectos en la salud o la naturaleza no son opiniones.
+- **B22:** el Motor 1 ya no juzga cifras estadísticas concretas (las decide la verificación documental) y «lógicamente imposible» exige una contradicción concreta.
+
 ## 2.4.0 — 2026-12-19
 
 ### Añadido

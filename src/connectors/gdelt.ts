@@ -85,7 +85,7 @@ export async function searchNews(keywords: string[], fetchImpl: FetchLike, o: { 
   if (keywords.length < 2) return [];
   const query = keywords.map((k) => (/\s/.test(k) ? `"${k}"` : k)).join(" ");
   const p = new URLSearchParams({ query, mode: "artlist", format: "json", maxrecords: "25", sort: "hybridrel", timespan: o.timespan ?? "12m" });
-  const res = await fetchWithTimeout(fetchImpl, `${BASE}?${p.toString()}`, 8_000);
+  const res = await fetchWithTimeout(fetchImpl, `${BASE}?${p.toString()}`, 15_000);
   if (!res.ok) throw new ConnectorError("gdelt", `HTTP ${res.status}`);
   const text = await res.text();
   // Cuando limita las peticiones, GDELT responde con un texto, no con JSON.

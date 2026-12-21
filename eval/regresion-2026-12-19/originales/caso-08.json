@@ -1,0 +1,563 @@
+{
+  "id": "547ff03a-76db-41a0-a46a-400a1eac81bf",
+  "created_at": "2026-12-19T16:39:40.706Z",
+  "input": {
+    "text": "Un vídeo muestra tiburones nadando por las calles de Jamaica durante el huracán Melissa.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Un vídeo muestra tiburones nadando por las calles de Jamaica durante el huracán Melissa.",
+        "normalized_claim": "Hay un vídeo que muestra tiburones nadando por las calles de Jamaica durante el huracán Melissa.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "JM",
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          88
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "discrepan_grado",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "refuted",
+        "rule": 10,
+        "reasons": [
+          "Newtral: «Tiburones aparecen en la piscina de un resort en Jamaica durante el paso del huracán Melissa.»."
+        ],
+        "abstention_reason": null,
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "Según dos fuentes de verificación publicada, no hay evidencia de que tiburones hayan nadado por las calles de Jamaica durante el huracán Melissa.",
+        "cited_evidence_ids": [
+          "fc_bfc8876a76a0",
+          "fc_e76d5fd7c546"
+        ],
+        "confidence": 1,
+        "what_would_change": "Nuevas evidencias que confirmen o contradigan la afirmación",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "fc_bfc8876a76a0",
+          "kind": "factcheck",
+          "source_name": "Maldita.es",
+          "url": "https://maldita.es/buloteca/claim/dos-tiburones-nadan-en-las-calles-de-jamaica-durante-el-huracan-melissa",
+          "title": "FALSO: «Dos tiburones nadan en las calles de Jamaica durante el ...",
+          "published_at": "2025-10-29T11:50:10Z",
+          "retrieved_at": "2026-12-19T16:39:41.313Z",
+          "fragment": "Afirmación revisada: \"Dos tiburones nadan en las calles de Jamaica durante el huracán Melissa\". Conclusión: Falso.",
+          "rating": "Falso",
+          "data": null,
+          "evidence_type": "no_comprobada",
+          "quality": "media",
+          "quality_reasons": [
+            "Conclusión explícita del verificador: «Falso».",
+            "No hay cita literal comprobada."
+          ],
+          "specialization": "Organización de verificación",
+          "stance": "contradicts",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "same",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Verificador profesional reconocido."
+            ]
+          },
+          "engine": "documental",
+          "role": "Contradice la afirmación"
+        },
+        {
+          "id": "fc_e76d5fd7c546",
+          "kind": "factcheck",
+          "source_name": "Newtral",
+          "url": "https://www.newtral.es/bulo-tiburones-piscina-jamaica/20251029/",
+          "title": "El vídeo de tiburones en una piscina de Jamaica es IA",
+          "published_at": "2025-10-29T00:00:00Z",
+          "retrieved_at": "2026-12-19T16:39:41.313Z",
+          "fragment": "Afirmación revisada: \"Tiburones aparecen en la piscina de un resort en Jamaica durante el paso del huracán Melissa.\". Conclusión: Falso.",
+          "rating": "Falso",
+          "data": null,
+          "evidence_type": "indirecta",
+          "quality": "alta",
+          "quality_reasons": [
+            "Conclusión explícita del verificador: «Falso».",
+            "La cita se ha comprobado literalmente en la fuente."
+          ],
+          "specialization": "Organización de verificación",
+          "stance": "contradicts",
+          "quote": "Tiburones aparecen en la piscina de un resort en Jamaica durante el paso del huracán Melissa.",
+          "quote_valid": true,
+          "same_claim": "variant",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Verificador profesional reconocido."
+            ]
+          },
+          "engine": "documental",
+          "role": "Contradice la afirmación"
+        },
+        {
+          "id": "oa_W4409356329",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Kuxulkab (2024)",
+          "url": "https://doi.org/10.19136/kuxulkab.a30n68.6388",
+          "title": "LOS MANGLARES COMO HOLOBIONTES Y OTRAS HISTORIAS DEL MAR",
+          "published_at": "2024",
+          "retrieved_at": "2026-12-19T16:39:42.663Z",
+          "fragment": "Mangroves are complex and very important ecosystems as they offer coastal protection, carbon sequestration and provide habitat for sharks, rays, crustaceans, fish and others, which is why they may represent true holobionts, entities formed by plants, animals and an interdependent microbial community that has co-evolved for millions of years. Microbes play crucial roles such as nitrogen fixation and nutrient solubilization for both plants and the entire ecosystem. Understanding mangroves as holobionts is essential to appreciate their complexity and make informed decisions about their conservation; this holistic perspective can be applied to other ecosystems promoting more effective environmental management and a better understanding of life.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W1591920549",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Estudios de historia de España (2008)",
+          "url": "https://erevistas.uca.edu.ar/index.php/EHE/article/view/98",
+          "title": "La descripción del Nuevo Mundo en la primera mitad del siglo XVI: Pedro Mártir de Anglería y Gonzalo Fernández de Oviedo",
+          "published_at": "2008",
+          "retrieved_at": "2026-12-19T16:39:42.663Z",
+          "fragment": "Geographical and ethnological descriptions of the Indies in Spanish authors of the 16th century. Analysis of the writings of Pedro Mártir de Anglería and Gonzalo Fernandez de Oviedo on the following aspects: idea of a New World, critique and rejection to the ancient ideas (mirabilia, monsters), description of plants and animals, employment of the notions of “golden age” and “natural kindness” to the native societies, comparative analysis and valuation of the native cultures in relation to the European.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2125974578",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Repositorio Abierto (Universidad Internacional de Andalucía) (1929)",
+          "url": "https://hdl.handle.net/10334/175",
+          "title": "En busca del Gran Kan (Cristóbal Colón) : novela",
+          "published_at": "1929",
+          "retrieved_at": "2026-12-19T16:39:42.663Z",
+          "fragment": "Novela histórica sobre el Descubrimiento y sobre la figura de Cristóbal Colón. Novela histórica sobre el Descubrimiento y sobre la figura de Cristóbal Colón.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Book"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_6458266",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Marineros_de_Puerto_Plata",
+          "title": "Marineros de Puerto Plata",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:39:43.483Z",
+          "fragment": "Los Marineros de Puerto Plata es un equipo profesional de baloncesto de la República Dominicana con sede en Puerto Plata. Compiten en la Liga Nacional de Baloncesto, y juegan sus partidos como local en el Polideportivo Fabio González.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Los Marineros de Puerto Plata es un equipo profesional de baloncesto de la República Dominicana con sede en Puerto Plata.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_1577461",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Temporada_de_huracanes_del_Atl%C3%A1ntico_de_2008",
+          "title": "Temporada de huracanes del Atlántico de 2008",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:39:43.483Z",
+          "fragment": "La temporada de huracanes del Atlántico de 2008 fue la más destructiva desde 2005, causando más de mil víctimas mortales y casi $50 billones de dólares en daños. La temporada se clasificó como la tercera más costosa de la historia en ese momento, pero desde entonces ha caído al décimo lugar. Fue una temporada por encima del promedio, con dieciséis tormentas tropicales, ocho de las cuales se convirtieron en huracanes y cinco que a su vez se convirtieron en huracanes mayores. Comenzó oficialmente el 1 de junio y terminó el 30 de noviembre de 2008. Estas fechas delimitan convencionalmente el período de cada año en el que se forman la mayoría de los ciclones tropicales en la cuenca del Atlántico. Sin embargo, la formación de la tormenta tropical Arthur hizo que la temporada comenzara un día antes. Fue el único año registrado en el que hubo un huracán importante en todos los meses desde julio hasta noviembre en el Atlántico Norte. Bertha se convirtió en el ciclón tropical de julio de mayor duración registrado en la cuenca, el primero de varios sistemas de larga duración durante 2008.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "La temporada de huracanes del Atlántico de 2008 fue la más destructiva desde 2005, causando más de mil víctimas mortales y casi $50 billones de dólares en daños.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Hay%20un%20v%C3%ADdeo%20que%20muestra%20tiburones%20nadando%20por%20las%20calles%20de%20Jamaica%20durante%20el%20hurac%C3%A1n%20Melissa.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Hay%20un%20v%C3%ADdeo%20que%20muestra%20tiburones%20nadando%20por%20las%20calles%20de%20Jamaica%20durante%20el%20hurac%C3%A1n%20Melissa."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Hay%20un%20v%C3%ADdeo%20que%20muestra%20tiburones%20nadando%20por%20las%20calles%20de%20Jamaica%20durante%20el%20hurac%C3%A1n%20Melissa."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Hay%20un%20v%C3%ADdeo%20que%20muestra%20tiburones%20nadando%20por%20las%20calles%20de%20Jamaica%20durante%20el%20hurac%C3%A1n%20Melissa."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo verificar la autenticidad del vídeo o la fecha en que se filmó.",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Nuevas evidencias que confirmen o contradigan la afirmación",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "El huracán Melissa podría haber causado un aumento en el nivel del mar, permitiendo a los tiburones nadar por las calles de Jamaica. Sin embargo, es poco probable que los tiburones puedan nadar tan lejos de su hábitat natural y que las calles estén inundadas lo suficiente como para permitir su movimiento.",
+        "principle": "El comportamiento de los tiburones en respuesta a cambios en el nivel del mar y su capacidad para nadar en entornos terrestres.",
+        "domains": [
+          "biologia",
+          "geografia",
+          "climatologia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "Huracanes que causan inundaciones en áreas costeras, permitiendo a los tiburones nadar en tierra firme."
+        ],
+        "alternative_explanations": [
+          "El vídeo podría ser una falsificación, un montaje o una sátira.",
+          "El vídeo podría mostrar a tiburones en un estuario o un río, donde es más común encontrarlos en tierra firme."
+        ],
+        "limitations": [
+          "No puedo verificar la autenticidad del vídeo o la fecha en que se filmó."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.7,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Marineros de Puerto Plata",
+            "url": "https://es.wikipedia.org/wiki/Marineros_de_Puerto_Plata",
+            "quote": "Los Marineros de Puerto Plata es un equipo profesional de baloncesto de la República Dominicana con sede en Puerto Plata."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Temporada de huracanes del Atlántico de 2008",
+            "url": "https://es.wikipedia.org/wiki/Temporada_de_huracanes_del_Atl%C3%A1ntico_de_2008",
+            "quote": "La temporada de huracanes del Atlántico de 2008 fue la más destructiva desde 2005, causando más de mil víctimas mortales y casi $50 billones de dólares en daños."
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "El huracán Melissa podría haber causado un aumento en el nivel del mar, permitiendo a los tiburones nadar por las calles de Jamaica. Sin embargo, es poco probable que los tiburones puedan nadar tan lejos de su hábitat natural y que las calles estén inundadas lo suficiente como para permitir su movimiento.",
+          "principle": "El comportamiento de los tiburones en respuesta a cambios en el nivel del mar y su capacidad para nadar en entornos terrestres.",
+          "domains": [
+            "biologia",
+            "geografia",
+            "climatologia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "Huracanes que causan inundaciones en áreas costeras, permitiendo a los tiburones nadar en tierra firme."
+          ],
+          "alternative_explanations": [
+            "El vídeo podría ser una falsificación, un montaje o una sátira.",
+            "El vídeo podría mostrar a tiburones en un estuario o un río, donde es más común encontrarlos en tierra firme."
+          ],
+          "limitations": [
+            "No puedo verificar la autenticidad del vídeo o la fecha en que se filmó."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.7,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Marineros de Puerto Plata",
+              "url": "https://es.wikipedia.org/wiki/Marineros_de_Puerto_Plata",
+              "quote": "Los Marineros de Puerto Plata es un equipo profesional de baloncesto de la República Dominicana con sede en Puerto Plata."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Temporada de huracanes del Atlántico de 2008",
+              "url": "https://es.wikipedia.org/wiki/Temporada_de_huracanes_del_Atl%C3%A1ntico_de_2008",
+              "quote": "La temporada de huracanes del Atlántico de 2008 fue la más destructiva desde 2005, causando más de mil víctimas mortales y casi $50 billones de dólares en daños."
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Las verificaciones no coinciden del todo",
+          "confidence": "baja",
+          "summary": "0 evidencias la apoyan y 2 la contradicen, de 2 orígenes independientes.",
+          "confirmations": [],
+          "refutations": [
+            "Maldita.es (2025-10-29): FALSO: «Dos tiburones nadan en las calles de Jamaica durante el ...",
+            "Newtral (2025-10-29): Tiburones aparecen en la piscina de un resort en Jamaica durante el paso del huracán Melissa."
+          ],
+          "independent_origins": 2,
+          "origin_groups": [
+            [
+              "Maldita.es"
+            ],
+            [
+              "Newtral"
+            ]
+          ],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA lectora de evidencias",
+              "status": "con_resultados"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: Huracanes que causan inundaciones en áreas costeras, permitiendo a los tiburones nadar en tierra firme."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo verificar la autenticidad del vídeo o la fecha en que se filmó."
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas.",
+            "Descarta explicaciones alternativas: El vídeo podría ser una falsificación, un montaje o una sátira., El vídeo podría mostrar a tiburones en un estuario o un río, donde es más común encontrarlos en tierra firme.."
+          ],
+          "alternatives": [
+            "El vídeo podría ser una falsificación, un montaje o una sátira.",
+            "El vídeo podría mostrar a tiburones en un estuario o un río, donde es más común encontrarlos en tierra firme."
+          ],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "El huracán Melissa podría haber causado un aumento en el nivel del mar, permitiendo a los tiburones nadar por las calles de Jamaica. Sin embargo, es poco probable que los tiburones puedan nadar tan lejos de su hábitat natural y que las calles estén inundadas lo suficiente como para permitir su movimiento.",
+          "El comportamiento de los tiburones en respuesta a cambios en el nivel del mar y su capacidad para nadar en entornos terrestres.",
+          "Pero ojo: Huracanes que causan inundaciones en áreas costeras, permitiendo a los tiburones nadar en tierra firme."
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Descarta otras explicaciones: El vídeo podría ser una falsificación, un montaje o una sátira., El vídeo podría mostrar a tiburones en un estuario o un río, donde es más común encontrarlos en tierra firme..",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

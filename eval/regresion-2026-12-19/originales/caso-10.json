@@ -1,0 +1,478 @@
+{
+  "id": "370d5643-719b-449f-86e5-7b5678e5d461",
+  "created_at": "2026-12-19T16:40:23.824Z",
+  "input": {
+    "text": "La Gran Muralla China se ve desde el espacio.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "La Gran Muralla China se ve desde el espacio.",
+        "normalized_claim": "La Gran Muralla China es visible desde el espacio.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": null,
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          45
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "La Gran Muralla China no es visible desde el espacio debido a su tamaño y la distancia desde la que se observa desde el espacio.",
+        "cited_evidence_ids": [],
+        "confidence": 1,
+        "what_would_change": "Ninguna evidencia adicional, ya que la afirmación es claramente falsa.",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "oa_W2092291476",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Environment and Planning B: Planning and Design (2001)",
+          "url": "https://doi.org/10.1068/b2684",
+          "title": "From Isovists to Visibility Graphs: A Methodology for the Analysis of Architectural Space",
+          "published_at": "2001",
+          "retrieved_at": "2026-12-19T16:40:25.530Z",
+          "fragment": "An isovist, or viewshed, is the area in a spatial environment directly visible from a location within the space. Here we show how a set of isovists can be used to generate a graph of mutual visibility between locations. We demonstrate that this graph can also be constructed without reference to isovists and that we are in fact invoking the more general concept of a visibility graph. Using the visibility graph, we can extend both isovist and current graph-based analyses of architectural space to form a new methodology for the investigation of configurational relationships. The measurement of local and global characteristics of the graph, for each vertex or for the system as a whole, is of interest from an architectural perspective, allowing us to describe a configuration with reference to accessibility and visibility, to compare from location to location within a system, and to compare systems with different geometries. Finally we show that visibility graph properties may be closely related to manifestations of spatial perception, such as way-finding, movement, and space use.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2972013018",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Sustainability (2019)",
+          "url": "https://doi.org/10.3390/su11174807",
+          "title": "Negotiating Space and Visibility: Forms of Informality in Public Space",
+          "published_at": "2019",
+          "retrieved_at": "2026-12-19T16:40:25.530Z",
+          "fragment": "Street trading has become integral to how public space works in cities of the global South. It cannot be considered as marginal since it gears to the urban economy and works as a key mode of income generation for the urban poor to sustain livelihoods. A poor understanding of how forms of street trading work in public space can lead to poor design and policy interventions. While many practices of formalization aim at the elimination of informality, the challenge is to explore the complex informal/formal relations and the dynamics of street trading to understand how forms of informality negotiate space and visibility in the public realm. In this paper, we propose a typology of street trading, based on the criteria of mobility within public space and proximity to public/private urban interfaces. While exploring the degrees of mobility in informal street trading can be crucial to the modes of governance and adaptability involved, of critical importance is to investigate how street trading takes place in relation to the built form—particularly the edges of public space where public/private interfaces enable or constrain exchange and appropriation. The developed typology provides a better understanding of the dynamics of street trading and contributes to the ways in which the built environment professions can most effectively engage with interventions in public space without eradicating the scope for informal adaptations.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W59386203",
+          "kind": "scientific",
+          "source_name": "OpenAlex · DROPS (Schloss Dagstuhl – Leibniz Center for Informatics) (2007)",
+          "url": "https://doi.org/10.4230/dagsemproc.06421.7",
+          "title": "Extracting Visibility Information by Following Walls",
+          "published_at": "2007",
+          "retrieved_at": "2026-12-19T16:40:25.530Z",
+          "fragment": "This paper presents an analysis of a simple robot model, called Bitbot. The Bitbot has limited capabilities; it can reliably follow walls and sense a contact with a wall. Although the Bitbot does not have a range sensor or a camera, it is able to acquire visibility information from the environment, which is then used to solve a pursuit-evasion task. Our developments are centered on the characterization of the information the Bitbot acquires. At any given moment, due to the sensing uncertainty, the robot does not know the current state. In general, uncertainty in the state is one of the central issues in robotics; the Bitbot model serves as an example of how the notion of information space naturally handles uncertainty. We show that state estimation with the Bitbot is a challenging problem, related to the well-known open problem of characterizing visibility graphs in computational geometry. However, state estimation becomes unnecessary to the achievement of the Bitbot's visibility tasks. We show how pursuit-evasion strategy is derived from a careful manipulation with histories of observations, and present analysis of the algorithm and experimental results.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_40290",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Gran_Muralla_china",
+          "title": "Gran Muralla china",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:40:26.491Z",
+          "fragment": "La Gran Muralla china es una antigua fortificación china, construida y reconstruida entre el siglo V a. C. y el siglo XVI para proteger la frontera norte del Imperio chino durante las sucesivas dinastías imperiales de los ataques de los nómadas xiongnu de Mongolia y Manchuria.\nContando sus ramificaciones y construcciones secundarias, se calcula que tiene unos 21 200 km de longitud, desde la frontera con Corea, al borde del río Yalu, hasta el desierto de Gobi, a lo largo de un arco que delinea aproximadamente el borde sur de Mongolia Interior, aunque hoy solo se conserva un 30 % de ella. En promedio, mide de 6 a 7 m de alto y de 4 a 5 m de ancho.\nLa muralla fue designada Patrimonio de la Humanidad por la Unesco en 1987.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "La Gran Muralla china es una antigua fortificación china, construida y reconstruida entre el siglo V a.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_3427338",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Batalla_de_la_Gran_Muralla",
+          "title": "Batalla de la Gran Muralla",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:40:26.491Z",
+          "fragment": "La Defensa de la Gran Muralla (en chino tradicional, 長城抗戰; en chino simplificado, 长城抗战; pinyin, Chángchéng Kàngzhàn) (1 de enero-31 de mayo de 1933) fue una campaña entre los ejércitos de la República de China y el Imperio de Japón, que tuvo lugar antes de la segunda guerra sino-japonesa que comenzó oficialmente en 1937. Es conocido en japonés como Operación Nekka (熱河作戦, Nekka Sakusen?).\nDurante esta campaña, Japón capturó con éxito la provincia de Rehe, Mongolia Interior de las manos del señor de la guerra chino Zhang Xueliang y que lo anexó al nuevo Estado de Manchukuo, cuya frontera sur se extendió así a la Gran Muralla de China.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "La Defensa de la Gran Muralla (en chino tradicional, 長城抗戰; en chino simplificado, 长城抗战; pinyin, Chángchéng Kàngzhàn) (1 de enero-31 de mayo de 1933) fue una campaña entre los ejércitos de la República de China y el Imperio de Japón, que tuvo lugar antes de la segunda guerra sino-japonesa que comenzó",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/La%20Gran%20Muralla%20China%20es%20visible%20desde%20el%20espacio.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20La%20Gran%20Muralla%20China%20es%20visible%20desde%20el%20espacio."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20La%20Gran%20Muralla%20China%20es%20visible%20desde%20el%20espacio."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20La%20Gran%20Muralla%20China%20es%20visible%20desde%20el%20espacio."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo verificar la exactitud de la afirmación sin acceso a imágenes o datos de observación desde el espacio.",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Ninguna evidencia adicional, ya que la afirmación es claramente falsa.",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "La Gran Muralla China es visible desde el espacio debido a su longitud y anchura significativas, aunque no es visible a simple vista desde el espacio sin herramientas de observación especializadas.",
+        "principle": "La visibilidad de estructuras humanas desde el espacio.",
+        "domains": [
+          "geografia",
+          "ciencia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "longitud y anchura significativas de la muralla"
+        ],
+        "alternative_explanations": [
+          "fotos o imágenes editadas"
+        ],
+        "limitations": [
+          "No puedo verificar la exactitud de la afirmación sin acceso a imágenes o datos de observación desde el espacio."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.9,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Gran Muralla china",
+            "url": "https://es.wikipedia.org/wiki/Gran_Muralla_china",
+            "quote": "La Gran Muralla china es una antigua fortificación china, construida y reconstruida entre el siglo V a."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Batalla de la Gran Muralla",
+            "url": "https://es.wikipedia.org/wiki/Batalla_de_la_Gran_Muralla",
+            "quote": "La Defensa de la Gran Muralla (en chino tradicional, 長城抗戰; en chino simplificado, 长城抗战; pinyin, Chángchéng Kàngzhàn) (1 de enero-31 de mayo de 1933) fue una campaña entre los ejércitos de la República de China y el Imperio de Japón, que tuvo lugar antes de la segunda guerra sino-japonesa que comenzó"
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "La Gran Muralla China es visible desde el espacio debido a su longitud y anchura significativas, aunque no es visible a simple vista desde el espacio sin herramientas de observación especializadas.",
+          "principle": "La visibilidad de estructuras humanas desde el espacio.",
+          "domains": [
+            "geografia",
+            "ciencia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "longitud y anchura significativas de la muralla"
+          ],
+          "alternative_explanations": [
+            "fotos o imágenes editadas"
+          ],
+          "limitations": [
+            "No puedo verificar la exactitud de la afirmación sin acceso a imágenes o datos de observación desde el espacio."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.9,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Gran Muralla china",
+              "url": "https://es.wikipedia.org/wiki/Gran_Muralla_china",
+              "quote": "La Gran Muralla china es una antigua fortificación china, construida y reconstruida entre el siglo V a."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Batalla de la Gran Muralla",
+              "url": "https://es.wikipedia.org/wiki/Batalla_de_la_Gran_Muralla",
+              "quote": "La Defensa de la Gran Muralla (en chino tradicional, 長城抗戰; en chino simplificado, 长城抗战; pinyin, Chángchéng Kàngzhàn) (1 de enero-31 de mayo de 1933) fue una campaña entre los ejércitos de la República de China y el Imperio de Japón, que tuvo lugar antes de la segunda guerra sino-japonesa que comenzó"
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "media",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: longitud y anchura significativas de la muralla."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo verificar la exactitud de la afirmación sin acceso a imágenes o datos de observación desde el espacio."
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas.",
+            "Descarta explicaciones alternativas: fotos o imágenes editadas."
+          ],
+          "alternatives": [
+            "fotos o imágenes editadas"
+          ],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "La Gran Muralla China es visible desde el espacio debido a su longitud y anchura significativas, aunque no es visible a simple vista desde el espacio sin herramientas de observación especializadas.",
+          "La visibilidad de estructuras humanas desde el espacio.",
+          "Pero ojo: longitud y anchura significativas de la muralla"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Descarta otras explicaciones: fotos o imágenes editadas.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

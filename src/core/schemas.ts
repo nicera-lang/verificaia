@@ -180,6 +180,8 @@ export const LlmReading = z.preprocess(wrap("readings", ["lecturas", "evidencias
       quote: clipOrNull(600).optional().transform((q) => q ?? null),
       same_claim: sameClaim,
       confidence: prob.optional().transform((c) => c ?? 0.5),
+      /** Parte concreta de la afirmación a la que se refiere la evidencia (v2.6). */
+      claim_part: clipOrNull(300).optional(),
     }),
   ),
 }));

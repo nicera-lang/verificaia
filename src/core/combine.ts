@@ -117,6 +117,16 @@ export function combine(rules: RulesResult, llm: LlmJudgeOutcome, readings: Read
   if (hasPrimaryStat && (rules.label === "supported" || rules.label === "refuted" || rules.label === "outdated")) {
     return { label: rules.label, provisional: true, agreement: "discrepan_grado", confidence: "media", confidence_note: note };
   }
+  // Una verificación publicada sobre la MISMA afirmación, con conclusión inequívoca,
+  // prevalece sobre la opinión del segundo juez (v2.5).
+  const fcDecided = readings.some((r) => r.decided_by === "conclusion_verificador" && r.evidence.kind === "factcheck"
+    && ((rules.label === "refuted" || rules.label === "misleading") ? r.stance === "contradicts" : rules.label === "supported" && r.stance === "supports"));
+  // Conocimiento documentado con cita literal (regla 15): si el segundo juez solo se
+  // abstiene, prevalece de forma provisional; si dice lo contrario, queda en disputa.
+  const refDecided = rules.rule === 15 && (llm.label === "insufficient" || llm.label === "unproven");
+  if (fcDecided || refDecided) {
+    return { label: rules.label, provisional: true, agreement: "discrepan_grado", confidence: "media", confidence_note: note };
+  }
 
   if (areOpposite(rules.label, llm.label)) {
     return { label: "disputed", provisional: true, agreement: "discrepan_sentido", confidence: "baja", confidence_note: note };

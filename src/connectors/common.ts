@@ -2,7 +2,7 @@
 
 export type FetchLike = typeof fetch;
 
-export const USER_AGENT = "VerificaIA/2.4 (+https://verificaia.nicera.workers.dev; https://github.com/nicera-lang/verificaia)";
+export const USER_AGENT = "VerificaIA/2.6 (+https://verificaia.nicera.workers.dev; https://github.com/nicera-lang/verificaia)";
 
 export async function shortHash(input: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));

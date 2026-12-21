@@ -1,0 +1,357 @@
+{
+  "id": "db3ae241-4754-4c60-b474-40e3a11e9d45",
+  "created_at": "2026-12-19T16:38:07.743Z",
+  "input": {
+    "text": "En Venus, un día dura más que un año.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "En Venus, un día dura más que un año.",
+        "normalized_claim": "Un día en Venus dura más que un año en Venus.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "ES",
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          37
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "insufficient",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "media",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "Información insuficiente",
+        "plain": "Compatible con lo que se sabe, pero sin confirmar",
+        "agreement_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "Un día en Venus dura aproximadamente 243 terrestres, mientras que un año en Venus dura aproximadamente 225 terrestres.",
+        "cited_evidence_ids": [],
+        "confidence": 0.9,
+        "what_would_change": "Un cambio en la definición de un día o un año en Venus.",
+        "abstained": false,
+        "dropped_citations": [
+          "supported"
+        ],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "wiki_2909",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Venus_(planeta)",
+          "title": "Venus (planeta)",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:38:09.236Z",
+          "fragment": "Venus es el segundo planeta del sistema solar en orden de proximidad al Sol y el tercero más pequeño después de Mercurio y Marte. Al igual que Mercurio, carece de satélites naturales. Recibe su nombre en honor a Venus, la diosa romana del amor (en la Antigua Grecia, Afrodita). Al ser el segundo objeto natural más brillante después de la Luna, puede ser visto en un cielo nocturno despejado a simple vista. Aparece al despuntar el día y al atardecer. Debido a las distancias de las órbitas de Venus y la Tierra desde el Sol, Venus nunca es visible más de tres horas antes del amanecer o tres horas después del ocaso.\nSe trata de un planeta interior de tipo rocoso y terrestre, llamado con frecuencia el planeta hermano de la Tierra, ya que ambos son similares en cuanto a tamaño, masa y composición, aunque totalmente diferentes en cuestiones térmicas y atmosféricas (la temperatura media de Venus es de 463.85 °C). Su órbita es una elipse con una excentricidad de menos del 1 %, formando la órbita más circular de todos los planetas; apenas supera la de Neptuno. Su presión atmosférica es 90 veces superior a la terrestre; es, por lo tanto, la mayor presión atmosférica de todos los planetas rocosos del sistema solar. Es de color amarillento debido a su atmósfera, que está compuesta en su mayoría por dióxido de carbono (CO2), dióxido de azufre (SO2) y nitrógeno (N2).\nPese a situarse más lejos del Sol que Mercurio, Venus posee la atmósfera más caliente del sistema solar; esto se debe a que est",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Venus es el segundo planeta del sistema solar en orden de proximidad al Sol y el tercero más pequeño después de Mercurio y Marte.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_273158",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Exploraci%C3%B3n_de_Venus",
+          "title": "Exploración de Venus",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:38:09.236Z",
+          "fragment": "Para la observación histórica de Venus desde la Tierra previa a la exploración espacial, véase Observación de Venus' '\nEl planeta Venus fue el primer cuerpo del sistema solar tras la Luna que fue visitado por una sonda espacial. La exploración espacial de Venus comprende numerosas sondas estadounidenses y soviéticas durante los años 60 y 70 del siglo XX. La cantidad de sondas de exploración enviadas al planeta se redujo en las décadas de 1980 y 1990 y actualmente es el objetivo principal de misiones científicas europeas y japonesas. La órbita de Venus es un 28 por ciento más cercana al Sol que la de la Tierra. Por este motivo, las naves que viajan hacia Venus deben recorrer más de 41 millones de kilómetros adentrándose en el pozo gravitatorio del Sol, perdiendo en el proceso parte de su energía potencial. La energía potencial se transforma entonces en energía cinética, lo que se traduce en un aumento de la velocidad de la nave. Haciendo un símil, es algo parecido a caer en picada con un avión, y tener que aterrizar justo cuando la velocidad es mayor, lo cual hace que este tipo de trayectorias deba ser afinada con mucha precisión. Por otro lado, la atmósfera de Venus no invita a las maniobras de frenado atmosférico del mismo tipo que otras naves han efectuado sobre Marte, ya que para ello es necesario contar con una información extremadamente precisa de la densidad atmosférica en las capas superiores y, siendo Venus un planeta de atmósfera masiva, sus capas exteriores son much",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Para la observación histórica de Venus desde la Tierra previa a la exploración espacial, véase Observación de Venus' '\nEl planeta Venus fue el primer cuerpo del sistema solar tras la Luna que fue visitado por una sonda espacial.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Un%20d%C3%ADa%20en%20Venus%20dura%20m%C3%A1s%20que%20un%20a%C3%B1o%20en%20Venus.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Un%20d%C3%ADa%20en%20Venus%20dura%20m%C3%A1s%20que%20un%20a%C3%B1o%20en%20Venus."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Un%20d%C3%ADa%20en%20Venus%20dura%20m%C3%A1s%20que%20un%20a%C3%B1o%20en%20Venus."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Un%20d%C3%ADa%20en%20Venus%20dura%20m%C3%A1s%20que%20un%20a%C3%B1o%20en%20Venus."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "Se descartaron citas de la IA que no correspondían a evidencias recuperadas.",
+        "No puedo saber la fecha exacta en la que se hizo la afirmación ni la fuente de la información."
+      ],
+      "what_would_change": "Un cambio en la definición de un día o un año en Venus.",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "compatible",
+        "title": "Compatible con el conocimiento establecido",
+        "explanation": "La rotación de Venus es muy lenta, lo que hace que un día en Venus dure aproximadamente 243 días terrestres. Por otro lado, el año en Venus es de aproximadamente 225 días terrestres. Por lo tanto, un día en Venus puede durar más que un año en Venus en ciertas épocas del año.",
+        "principle": "Leyes del movimiento y rotación de Venus",
+        "domains": [
+          "fisica"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "La rotación de Venus es muy lenta"
+        ],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo saber la fecha exacta en la que se hizo la afirmación ni la fuente de la información."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.9,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Venus (planeta)",
+            "url": "https://es.wikipedia.org/wiki/Venus_(planeta)",
+            "quote": "Venus es el segundo planeta del sistema solar en orden de proximidad al Sol y el tercero más pequeño después de Mercurio y Marte."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Exploración de Venus",
+            "url": "https://es.wikipedia.org/wiki/Exploraci%C3%B3n_de_Venus",
+            "quote": "Para la observación histórica de Venus desde la Tierra previa a la exploración espacial, véase Observación de Venus' '\nEl planeta Venus fue el primer cuerpo del sistema solar tras la Luna que fue visitado por una sonda espacial."
+          }
+        ],
+        "databases": [],
+        "searched": false,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "compatible",
+          "title": "Compatible con el conocimiento establecido",
+          "explanation": "La rotación de Venus es muy lenta, lo que hace que un día en Venus dure aproximadamente 243 días terrestres. Por otro lado, el año en Venus es de aproximadamente 225 días terrestres. Por lo tanto, un día en Venus puede durar más que un año en Venus en ciertas épocas del año.",
+          "principle": "Leyes del movimiento y rotación de Venus",
+          "domains": [
+            "fisica"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "La rotación de Venus es muy lenta"
+          ],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo saber la fecha exacta en la que se hizo la afirmación ni la fuente de la información."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.9,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Venus (planeta)",
+              "url": "https://es.wikipedia.org/wiki/Venus_(planeta)",
+              "quote": "Venus es el segundo planeta del sistema solar en orden de proximidad al Sol y el tercero más pequeño después de Mercurio y Marte."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Exploración de Venus",
+              "url": "https://es.wikipedia.org/wiki/Exploraci%C3%B3n_de_Venus",
+              "quote": "Para la observación histórica de Venus desde la Tierra previa a la exploración espacial, véase Observación de Venus' '\nEl planeta Venus fue el primer cuerpo del sistema solar tras la Luna que fue visitado por una sonda espacial."
+            }
+          ],
+          "databases": [],
+          "searched": false,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "media",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT).",
+            "Se descartaron citas de la IA que no correspondían a evidencias recuperadas."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "insufficient",
+          "title": "Compatible con lo que se sabe, pero sin confirmar",
+          "case": 4,
+          "case_text": "Posible, pero no documentada",
+          "engines": "se_complementan",
+          "engines_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse.",
+          "argument": [
+            "Que algo sea posible no significa que haya ocurrido: no se han encontrado pruebas documentales."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo saber la fecha exacta en la que se hizo la afirmación ni la fuente de la información."
+          ],
+          "recommendations": [
+            "Busca la fuente original y si la publican medios o instituciones independientes."
+          ],
+          "alternatives": [],
+          "extraordinary": false,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "media"
+        }
+      },
+      "learn": {
+        "elements": [
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "La rotación de Venus es muy lenta, lo que hace que un día en Venus dure aproximadamente 243 días terrestres. Por otro lado, el año en Venus es de aproximadamente 225 días terrestres. Por lo tanto, un día en Venus puede durar más que un año en Venus en ciertas épocas del año.",
+          "Leyes del movimiento y rotación de Venus",
+          "Pero ojo: La rotación de Venus es muy lenta"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

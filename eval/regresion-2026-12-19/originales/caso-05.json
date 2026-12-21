@@ -1,0 +1,472 @@
+{
+  "id": "9bdf4f14-0947-4511-9eac-72df071abd55",
+  "created_at": "2026-12-19T16:38:51.581Z",
+  "input": {
+    "text": "Una fotografía muestra un tiburón nadando por una autopista inundada durante el huracán Harvey.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Una fotografía muestra un tiburón nadando por una autopista inundada durante el huracán Harvey.",
+        "normalized_claim": "Una fotografía muestra un tiburón nadando por una autopista inundada.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": null,
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          95
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "No hay evidencia de que un tiburón haya nadado por una autopista inundada.",
+        "cited_evidence_ids": [],
+        "confidence": 1,
+        "what_would_change": "Una imagen o video que muestre un tiburón nadando por una autopista inundada.",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "oa_W4318262801",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Anales del Instituto de la Patagonia (2022)",
+          "url": "https://doi.org/10.22352/aip202250016",
+          "title": "Primer registro de un depredador natural del bagre marino, Genidens barbus, (Ariidae, Siluriformes) en el estuario del río Negro, Río Negro, Patagonia Argentina",
+          "published_at": "2022",
+          "retrieved_at": "2026-12-19T16:38:54.228Z",
+          "fragment": "La dieta y los hábitos alimentarios de una especie determinan su ubicación dentro de una red trófica y definen su rol ecológico. De esta manera, también representan un mecanismo clave en la estructuración y mantenimiento de la estabilidad de las comunidades. En el caso particular de la familia Ariidae, debido a sus estructuras óseas externas son escasos los registros de depredación sobre el grupo, excepto algunos casos en mamíferos marinos y tiburones. Genidens barbus es una especie anádroma, con un ciclo reproductivo complejo. Pertenece a la familia Ariidae y presenta gran valor comercial en Brasil donde es fuertemente explotada, al punto que se la ha incluido en la lista roja de especies amenazadas. Sin embargo, el conocimiento en cuanto al estado de su stock, su distribución, sus depredadores naturales y bioecología es limitado. Por lo antes mencionado, el objetivo del presente trabajo es informar sobre el primer hallazgo de un depredador natural del bagre marino G. barbus, el lobo marino de un pelo (Otaria flavescens), en el estuario del río Negro, Río Negro, Argentina. Para ello se trabajó con una filmación realizada por un pescador en diciembre de 2019, en el estuario medio del río Negro, Río Negro, Argentina. Se observó in situ, la alimentación del lobo marino de un pelo, en la que la estrategia de captura se realiza desde la región posterior, de manera similar a la que realiza la especie Tursiops truncatus en el golfo de México. Dados estos resultados, queda expuesta la necesidad de continuar con el estudio de las tramas tróficas del río Negro, debido a la escasa información sobre la especie G. barbus, especialmente en su distribución patagónica",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W4375930886",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Bioagrociencias (2020)",
+          "url": "https://doi.org/10.56369/bac.3563",
+          "title": "¿La última batalla de los tiburones sierra?",
+          "published_at": "2020",
+          "retrieved_at": "2026-12-19T16:38:54.228Z",
+          "fragment": "Introducción l pez sierra, o tiburón sierra como es preferible llamarle, es un pez cartilaginoso (condríctios) de la familia Pristidae, fantástico, extraño y único, cuyo aspecto parece salido de un antiguo libro de seres mitológicos o animales imaginarios. La anatomía del tiburón sierra es curiosa y peculiar. Tiene frente al hocico una \"espada\" armada con largos \"dientes\" a cada lado. Esta estructura, conocida científicamente como rostro o espadarte es una adaptación morfológica casi única y similar a la de su pariente cercano, el verdadero tiburón sierra de la familia Pristiophoridae, que habita a mayores profundidades, en aguas frías, y que es de tamaño mucho menor (Last and Stevens, 1994). Por cierto, los \"dientes\" de esa \"espada\" o \"serrucho\" no son realmente dientes, sino escamas placoideas modificadas.A nivel global, existen solo cinco especies de tiburón sierra, cuatro en el género Pristis y una en el género Anoxypristis. Hasta hace poco, se creía que existían dos especies más de Pristis, pero estudios de genética y anatomía demostraron que ambas eran sinónimos del tiburón sierra de dientes grandes, Pristis pristis, la única especie con distribución global (Faria et al. 2013). El objetivo de este trabajo es presentar un panorama general sobre la situación poblacional de los tiburones sierra en México y el peligro de extinción que amenaza a estos peces. ¿Es un tiburón el tiburón sierra? El tiburón sierra ha sido conocido históricamente como pez sierra, sin embargo, dado que en las costas de México y otras partes de Latinoamérica, existe un grupo de peces escómbridos conocidos como \"sierra\", es muy común que los pescadores y gente de la costa, confunda por nombre a estos peces comerciales con el tiburón sierra. Por esto, al referirnos a éstos últimos como tiburones sierra se acaba la confusión, y los pescadores identifican inmediatamente de lo E Bioagrociencias Volumen 13, Número 2 81 que se trata. Pero si queremos ser puristas, ni siquiera el tiburón sierra es",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2340378125",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Arxius de Miscel·lània Zoològica (2015)",
+          "url": "https://doi.org/10.32800/amz.2015.13.0047",
+          "title": "Lista patrón de los tiburones, rayas y quimeras (Chondrichthyes, Elasmobranchii, Holocephali) de México",
+          "published_at": "2015",
+          "retrieved_at": "2026-12-19T16:38:54.228Z",
+          "fragment": "Checklist of sharks, rays and chimaeras (Chondrichthyes, Elasmobranchii, Holocephali) from Mexico We present an annotated checklist of the species of sharks, rays and chimaeras (chondrichthyan fishes) occurring in Mexican waters, based on a thorough review of the literature and electronic database searches, examination of museum collection specimens, and unpublished records obtained during fieldwork conducted in the last four years. The checklist contains information of at least 214 species of chondrichthyan fishes that occur in Mexican marine and brackish waters, assigned to 84 genera, 40 families and 14 orders. It includes eight species of chimaeras, 95 batoids and 111 sharks. Condrichthyan fauna in Mexico is one of the richest in the world, with almost 17.3% of the known species. An additional 16 species are included as their occurrence in Mexican marine waters is probable according to distributional patterns. Data published through GBIF [ Doi:10.15470/hrl1kv ]",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_8051712",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Hurac%C3%A1n_Harvey",
+          "title": "Huracán Harvey",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:38:55.009Z",
+          "fragment": "El Huracán Harvey ocurrido en agosto de 2017, es considerado como el huracán más fuerte y con más daños materiales que ha tocado tierra en Texas, Estados Unidos, como un huracán mayor. Ha sido la primera tormenta de tal intensidad en golpear los Estados Unidos desde el huracán Wilma de la temporada de 2005 y la primera en llegar al estado desde el huracán Bret de la temporada de 1999. También es el primer fenómeno meteorológico de este tipo que llega a Estados Unidos con una intensidad de categoría 4 desde el huracán Charley en 2004. Es el primer huracán que golpea el estado de Texas desde Ike en 2008. También es el huracán más fuerte en el golfo de México desde el huracán Rita en 2005.\nEs la octava tormenta nombrada, el tercer huracán y el primero mayor de la temporada de huracanes del Atlántico de 2017. Harvey se desarrolló a partir de una onda tropical al este de las Antillas Menores el 17 de agosto. La tormenta cruzó a través de las islas de Barlovento al día siguiente, a Barbados y más tarde cerca de San Vicente y las Granadinas.\nAl entrar en el mar Caribe, Harvey empezó a debilitarse debido a la cizalladura moderada del viento y degeneró en una onda tropical al norte de Colombia a principios del 19 de agosto. Los remanentes fueron monitoreados para su regeneración mientras continuaban hacia el oeste y noroeste a través del Caribe y la península de Yucatán, volviendo a desarrollarse en la bahía de Campeche el 23 de agosto. Harvey entonces comenzó a intensificarse rápidam",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "El Huracán Harvey ocurrido en agosto de 2017, es considerado como el huracán más fuerte y con más daños materiales que ha tocado tierra en Texas, Estados Unidos, como un huracán mayor.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_11132707",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Historia_meteorol%C3%B3gica_del_hurac%C3%A1n_Harvey_(2017)",
+          "title": "Historia meteorológica del huracán Harvey (2017)",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:38:55.009Z",
+          "fragment": "El huracán Harvey fue el ciclón tropical más costoso jamás registrado (igualado con el huracán Katrina de la temporada de huracanes en el Atlántico de 2005), causando daños por valor de unos 125 000 millones de dólares en el área metropolitana de Houston y el sureste de Texas. Duró desde mediados de agosto hasta principios de septiembre de 2017, y durante ese periodo se batieron numerosos récords de precipitaciones e intensidad de aterrizaje. Harvey, la octava tormenta con nombre, el tercer huracán y el primer huracán mayor de la temporada de huracanes del Atlántico de 2017, se originó en una amplia zona de bajas presiones al suroeste de Cabo Verde que se observó por primera vez el 13 de agosto. Desplazándose constantemente hacia el oeste, la perturbación desarrolló una fuerte convección, una circulación bien definida y vientos sostenidos con fuerza de tormenta tropical, lo que llevó a la clasificación de la tormenta tropical Harvey a finales del 17 de agosto. La moderada cizalladura vertical del viento del este mantuvo a Harvey débil, mientras continuaba hacia el oeste en el mar Caribe; a pesar de las repetidas predicciones de intensificación gradual por el Centro Nacional de Huracanes (NHC; National Hurricane Center), Harvey finalmente se convirtió en una onda tropical el 19 de agosto. Los remanentes de Harvey continuaron moviéndose hacia el oeste y alcanzaron la península de Yucatán el 22 de agosto, y se pronosticó que se regenerarían en un ciclón tropical después de salir",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "El huracán Harvey fue el ciclón tropical más costoso jamás registrado (igualado con el huracán Katrina de la temporada de huracanes en el Atlántico de 2005), causando daños por valor de unos 125 000 millones de dólares en el área metropolitana de Houston y el sureste de Texas.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Una%20fotograf%C3%ADa%20muestra%20un%20tibur%C3%B3n%20nadando%20por%20una%20autopista%20inundada.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Una%20fotograf%C3%ADa%20muestra%20un%20tibur%C3%B3n%20nadando%20por%20una%20autopista%20inundada."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Una%20fotograf%C3%ADa%20muestra%20un%20tibur%C3%B3n%20nadando%20por%20una%20autopista%20inundada."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Una%20fotograf%C3%ADa%20muestra%20un%20tibur%C3%B3n%20nadando%20por%20una%20autopista%20inundada."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo determinar la autenticidad de la fotografía ni la ubicación exacta de la autopista",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Una imagen o video que muestre un tiburón nadando por una autopista inundada.",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "Los tiburones pueden nadar en aguas salobres y en algunas ocasiones pueden remontar ríos y estuarios, pero nadar en una autopista inundada es un comportamiento poco común.",
+        "principle": "Hábitats y distribución de especies",
+        "domains": [
+          "biologia",
+          "geografia",
+          "climatologia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "Tiburones que remontan ríos y estuarios"
+        ],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo determinar la autenticidad de la fotografía ni la ubicación exacta de la autopista"
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.7,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Huracán Harvey",
+            "url": "https://es.wikipedia.org/wiki/Hurac%C3%A1n_Harvey",
+            "quote": "El Huracán Harvey ocurrido en agosto de 2017, es considerado como el huracán más fuerte y con más daños materiales que ha tocado tierra en Texas, Estados Unidos, como un huracán mayor."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Historia meteorológica del huracán Harvey (2017)",
+            "url": "https://es.wikipedia.org/wiki/Historia_meteorol%C3%B3gica_del_hurac%C3%A1n_Harvey_(2017)",
+            "quote": "El huracán Harvey fue el ciclón tropical más costoso jamás registrado (igualado con el huracán Katrina de la temporada de huracanes en el Atlántico de 2005), causando daños por valor de unos 125 000 millones de dólares en el área metropolitana de Houston y el sureste de Texas."
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "Los tiburones pueden nadar en aguas salobres y en algunas ocasiones pueden remontar ríos y estuarios, pero nadar en una autopista inundada es un comportamiento poco común.",
+          "principle": "Hábitats y distribución de especies",
+          "domains": [
+            "biologia",
+            "geografia",
+            "climatologia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "Tiburones que remontan ríos y estuarios"
+          ],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo determinar la autenticidad de la fotografía ni la ubicación exacta de la autopista"
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.7,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Huracán Harvey",
+              "url": "https://es.wikipedia.org/wiki/Hurac%C3%A1n_Harvey",
+              "quote": "El Huracán Harvey ocurrido en agosto de 2017, es considerado como el huracán más fuerte y con más daños materiales que ha tocado tierra en Texas, Estados Unidos, como un huracán mayor."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Historia meteorológica del huracán Harvey (2017)",
+              "url": "https://es.wikipedia.org/wiki/Historia_meteorol%C3%B3gica_del_hurac%C3%A1n_Harvey_(2017)",
+              "quote": "El huracán Harvey fue el ciclón tropical más costoso jamás registrado (igualado con el huracán Katrina de la temporada de huracanes en el Atlántico de 2005), causando daños por valor de unos 125 000 millones de dólares en el área metropolitana de Houston y el sureste de Texas."
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "media",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: Tiburones que remontan ríos y estuarios."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo determinar la autenticidad de la fotografía ni la ubicación exacta de la autopista"
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas."
+          ],
+          "alternatives": [],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "Los tiburones pueden nadar en aguas salobres y en algunas ocasiones pueden remontar ríos y estuarios, pero nadar en una autopista inundada es un comportamiento poco común.",
+          "Hábitats y distribución de especies",
+          "Pero ojo: Tiburones que remontan ríos y estuarios"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

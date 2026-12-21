@@ -54,7 +54,7 @@ describe("evaluación de una afirmación (reglas + IA + datos reales simulados)"
     const c = await firstClaim("El paro juvenil en España fue del 15 % en 2024 según el Gobierno.");
     const r = await assess({ claim: c, country: "ES" }, deps());
     expect(r.final.label).toBe("refuted");
-    expect(r.final.agreement).toBe("coinciden");
+    expect(r.final.judges_agreement).toBe("coinciden");
     expect(r.final.provisional).toBe(false);
     expect(r.evidence[0]?.data?.value).toBe(26.5);
     expect(r.verifier_links.map((l) => l.name)).toEqual(["Google Fact Check Explorer", "Newtral", "Maldita.es", "EFE Verifica"]);
@@ -106,7 +106,7 @@ describe("evaluación de una afirmación (reglas + IA + datos reales simulados)"
     broken.judge = async () => { throw new Error("caído"); };
     const c = await firstClaim("El paro juvenil en España fue del 15 % en 2024 según el Gobierno.");
     const r = await assess({ claim: c, country: "ES" }, deps({ llm: broken }));
-    expect(r.final.agreement).toBe("solo_reglas");
+    expect(r.final.judges_agreement).toBe("solo_reglas");
     expect(r.limitations.join(" ")).toContain("segunda verificación");
   });
 });

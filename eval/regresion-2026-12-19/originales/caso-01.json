@@ -1,0 +1,484 @@
+{
+  "id": "3091ac22-e709-4f4a-931d-4ca527e040f7",
+  "created_at": "2026-12-19T16:37:15.179Z",
+  "input": {
+    "text": "Existen delfines que viven permanentemente en ríos de agua dulce.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Existen delfines que viven permanentemente en ríos de agua dulce.",
+        "normalized_claim": "Delfines viven permanentemente en ríos de agua dulce.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": null,
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          65
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "No hay evidencia de que los delfines vivan permanentemente en ríos de agua dulce.",
+        "cited_evidence_ids": [],
+        "confidence": 1,
+        "what_would_change": "Evidencia de observaciones de delfines en ríos de agua dulce",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "oa_W1492579768",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Aquatic Conservation: Marine and Freshwater Ecosystems (2012)",
+          "url": "https://doi.org/10.1002/aqc.2246",
+          "title": "Habitat use by a freshwater dolphin in the low‐water season",
+          "published_at": "2012",
+          "retrieved_at": "2026-12-19T16:37:17.320Z",
+          "fragment": "Many river dolphin populations are most vulnerable during the low‐water season when habitat is limited. Indus River dolphin habitat selection in the dry season was investigated using Generalized Linear Models of dolphin distribution and abundance in relation to physical features of river geomorphology and channel geometry in cross‐section. Dolphins selected locations in the river with significantly greater mean depth, maximum depth, cross‐sectional area, and hydraulic radius, and significantly narrower river width and a lower degree of braiding than areas where dolphins were absent. They were also recorded with higher frequency at river constrictions and at confluences. Channel cross‐sectional area was the most important factor affecting dolphin presence and abundance, with the area of water below 1 m in depth exerting the greatest influence. Indus dolphins avoided channels with small cross‐sectional area (<700 m2), presumably owing to the risk of entrapment and reduced foraging opportunities. Channel geometry had a greater ability to explain dolphin distribution than river geomorphology; however, both analyses indicated similar types of habitat selection. The dolphin–habitat relationships identified in the river geomorphology analysis were scale‐dependent, indicating that dolphin distribution is driven by the occurrence of discrete small‐scale features, such as confluences and constrictions, as well as by broader‐scale habitat complexes. There are numerous plans to impound or extract more water from the Indus River system. If low‐water season flows are allowed to decrease further, the amount of deeper habitat will decline, there may be insufficient patches of suitable habitat to support the dolphin population through the low‐water season, and dolphins may become isolated within deeper river sections, unable or unwilling to traverse through shallows between favourable patches of habitat. Copyright © 2012 John Wiley & Sons, Ltd.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2055432003",
+          "kind": "scientific",
+          "source_name": "OpenAlex · PLoS ONE (2014)",
+          "url": "https://doi.org/10.1371/journal.pone.0101657",
+          "title": "Habitat Fragmentation and Species Extirpation in Freshwater Ecosystems; Causes of Range Decline of the Indus River Dolphin (Platanista gangetica minor)",
+          "published_at": "2014",
+          "retrieved_at": "2026-12-19T16:37:17.320Z",
+          "fragment": "Habitat fragmentation of freshwater ecosystems is increasing rapidly, however the understanding of extinction debt and species decline in riverine habitat fragments lags behind that in other ecosystems. The mighty rivers that drain the Himalaya - the Ganges, Brahmaputra, Indus, Mekong and Yangtze - are amongst the world's most biodiverse freshwater ecosystems. Many hundreds of dams have been constructed, are under construction, or are planned on these rivers and large hydrological changes and losses of biodiversity have occurred and are expected to continue. This study examines the causes of range decline of the Indus dolphin, which inhabits one of the world's most modified rivers, to demonstrate how we may expect other vertebrate populations to respond as planned dams and water developments come into operation. The historical range of the Indus dolphin has been fragmented into 17 river sections by diversion dams; dolphin sighting and interview surveys show that river dolphins have been extirpated from ten river sections, they persist in 6, and are of unknown status in one section. Seven potential factors influencing the temporal and spatial pattern of decline were considered in three regression model sets. Low dry-season river discharge, due to water abstraction at irrigation barrages, was the principal factor that explained the dolphin's range decline, influencing 1) the spatial pattern of persistence, 2) the temporal pattern of subpopulation extirpation, and 3) the speed of extirpation after habitat fragmentation. Dolphins were more likely to persist in the core of the former range because water diversions are concentrated near the range periphery. Habitat fragmentation and degradation of the habitat were inextricably intertwined and in combination caused the catastrophic decline of the Indus dolphin.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": "Habitat fragmentation and degradation of the habitat were inextricably intertwined and in combination caused the catastrophic decline of the Indus dolphin.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Respalda el principio científico (cita comprobada)"
+        },
+        {
+          "id": "oa_W2116668500",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Lipids (1975)",
+          "url": "https://doi.org/10.1007/bf02532193",
+          "title": "Lipids of freshwater dolphin Sotalia fluviatilis: Comparison of odontocete bioacoustic lipids and habitat",
+          "published_at": "1975",
+          "retrieved_at": "2026-12-19T16:37:17.320Z",
+          "fragment": "The melon and jaw lipids of the freshwater dolphin Sotalia fluviatilis are composed mainly of isovaleroyl wax esters and diisovaleroyl triglycerides. The blubber fat contains only a trace of wax ester and is mostly tri-(long chain) and monoisovaleroyl triglycerides. Detailed gas liquid chromatographic analyses of the intact wax esters and triglycerides and of the derived fatty acids and fatty alcohols indicate common compositional patterns in the wax esters and triglycerides of the respective head lipids. Both odd and even long chain (C12-C16) isostructures are prominent in the melon and jaw lipids, but only higher odd chain length iso-acids are major components in the blubber. Sotalia fluviatilis (family Delphinidae) and Inia geoffrensis (family Platanistidae) share the same freshwater habitat in the upper Amazon River, and both utilize echolocation to navigate and to find food. Comparison of their respective bioacoustical lipid compositions show distinctive types of head fats, Sotalia being rich in iso-5:0 and Inia lacking iso-5:0. This indicates that iso-valeric acid per se has no obligatory role in dolphin echolocation.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_495300",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Platanistoidea",
+          "title": "Platanistoidea",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:37:18.398Z",
+          "fragment": "Los platanistoideos (Platanistoidea), conocidos vulgarmente como delfines de río (a diferencia de los delfínidos o delfines oceánicos), son una superfamilia de cetáceos odontocetos que tienen su hábitat en estuarios y cursos fluviales. Esta superfamilia se compone de tres familias.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Los platanistoideos (Platanistoidea), conocidos vulgarmente como delfines de río (a diferencia de los delfínidos o delfines oceánicos), son una superfamilia de cetáceos odontocetos que tienen su hábitat en estuarios y cursos fluviales.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_19490",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Delphinidae",
+          "title": "Delphinidae",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:37:18.398Z",
+          "fragment": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales. Miden entre 2 y 3 metros de largo, con el cuerpo fusiforme y la cabeza de gran tamaño, el hocico alargado y solo un espiráculo en la parte superior de la cabeza (orificio respiratorio que muchos animales marinos tienen como contacto del aire o agua con su sistema respiratorio interno). \nSon carnívoros estrictos. Están entre las especies más inteligentes que habitan en el planeta. Se encuentran relativamente cerca de las costas y a menudo interactúan con el ser humano. Como otros cetáceos, los delfines utilizan los sonidos, la danza y el salto para comunicarse, orientarse y alcanzar sus presas; además utilizan la ecolocalización. Hoy en día, las principales amenazas a las que están expuestos son de naturaleza antrópica.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Delfines%20viven%20permanentemente%20en%20r%C3%ADos%20de%20agua%20dulce.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Delfines%20viven%20permanentemente%20en%20r%C3%ADos%20de%20agua%20dulce."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Delfines%20viven%20permanentemente%20en%20r%C3%ADos%20de%20agua%20dulce."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Delfines%20viven%20permanentemente%20en%20r%C3%ADos%20de%20agua%20dulce."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo verificar la presencia de delfines en un río específico sin más información.",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Evidencia de observaciones de delfines en ríos de agua dulce",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "Existen algunas especies de delfines que pueden vivir en ríos de agua dulce, aunque no es común en la mayoría de las poblaciones de delfines.",
+        "principle": "Hábitats y distribución de especies",
+        "domains": [
+          "biologia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "delfines de río, como el delfín del Amazonas (Sotalia fluviatilis)"
+        ],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo verificar la presencia de delfines en un río específico sin más información."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.9,
+        "backing": [
+          {
+            "evidence_id": "oa_W2055432003",
+            "source_name": "OpenAlex · PLoS ONE (2014)",
+            "title": "Habitat Fragmentation and Species Extirpation in Freshwater Ecosystems; Causes of Range Decline of the Indus River Dolphin (Platanista gangetica minor)",
+            "url": "https://doi.org/10.1371/journal.pone.0101657",
+            "quote": "Habitat fragmentation and degradation of the habitat were inextricably intertwined and in combination caused the catastrophic decline of the Indus dolphin."
+          }
+        ],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Platanistoidea",
+            "url": "https://es.wikipedia.org/wiki/Platanistoidea",
+            "quote": "Los platanistoideos (Platanistoidea), conocidos vulgarmente como delfines de río (a diferencia de los delfínidos o delfines oceánicos), son una superfamilia de cetáceos odontocetos que tienen su hábitat en estuarios y cursos fluviales."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Delphinidae",
+            "url": "https://es.wikipedia.org/wiki/Delphinidae",
+            "quote": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales."
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "Existen algunas especies de delfines que pueden vivir en ríos de agua dulce, aunque no es común en la mayoría de las poblaciones de delfines.",
+          "principle": "Hábitats y distribución de especies",
+          "domains": [
+            "biologia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "delfines de río, como el delfín del Amazonas (Sotalia fluviatilis)"
+          ],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo verificar la presencia de delfines en un río específico sin más información."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.9,
+          "backing": [
+            {
+              "evidence_id": "oa_W2055432003",
+              "source_name": "OpenAlex · PLoS ONE (2014)",
+              "title": "Habitat Fragmentation and Species Extirpation in Freshwater Ecosystems; Causes of Range Decline of the Indus River Dolphin (Platanista gangetica minor)",
+              "url": "https://doi.org/10.1371/journal.pone.0101657",
+              "quote": "Habitat fragmentation and degradation of the habitat were inextricably intertwined and in combination caused the catastrophic decline of the Indus dolphin."
+            }
+          ],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Platanistoidea",
+              "url": "https://es.wikipedia.org/wiki/Platanistoidea",
+              "quote": "Los platanistoideos (Platanistoidea), conocidos vulgarmente como delfines de río (a diferencia de los delfínidos o delfines oceánicos), son una superfamilia de cetáceos odontocetos que tienen su hábitat en estuarios y cursos fluviales."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Delphinidae",
+              "url": "https://es.wikipedia.org/wiki/Delphinidae",
+              "quote": "Los delfines (Delphinidae), también delfines oceánicos para distinguirlos de los platanistoideos o delfines de río, son mamíferos de una familia de cetáceos odontocetos muy heterogénea, que comprende 37 especies actuales."
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "media",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: delfines de río, como el delfín del Amazonas (Sotalia fluviatilis)."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo verificar la presencia de delfines en un río específico sin más información."
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas."
+          ],
+          "alternatives": [],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "Existen algunas especies de delfines que pueden vivir en ríos de agua dulce, aunque no es común en la mayoría de las poblaciones de delfines.",
+          "Hábitats y distribución de especies",
+          "Pero ojo: delfines de río, como el delfín del Amazonas (Sotalia fluviatilis)"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

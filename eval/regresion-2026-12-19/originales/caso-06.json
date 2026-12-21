@@ -1,0 +1,187 @@
+{
+  "id": "45e12102-5783-490d-87f4-f2557777f00d",
+  "created_at": "2026-12-19T16:39:12.762Z",
+  "input": {
+    "text": "Las vacunas contra la COVID-19 contienen microchips.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Las vacunas contra la COVID-19 contienen microchips.",
+        "normalized_claim": "Las vacunas contra la COVID-19 contienen microchips.",
+        "claim_type": "unverifiable",
+        "temporal_scope": null,
+        "geographic_scope": "ES",
+        "checkworthy": 0.2,
+        "span": [
+          0,
+          52
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unverifiable",
+        "provisional": false,
+        "agreement": "tipo_no_factual",
+        "confidence": "media",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No verificable",
+        "plain": "No se puede comprobar con datos",
+        "agreement_text": "No se comparan: no es una afirmación de hecho o el sentido común no puede evaluarla."
+      },
+      "rules": {
+        "label": "unverifiable",
+        "rule": 4,
+        "reasons": [
+          "Es demasiado vaga o no se puede contrastar con datos."
+        ],
+        "abstention_reason": null,
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": null,
+        "rationale": "",
+        "cited_evidence_ids": [],
+        "confidence": 0,
+        "what_would_change": "",
+        "abstained": true,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [],
+      "verifier_links": [],
+      "limitations": [],
+      "what_would_change": "Nuevos datos oficiales o una revisión de los ya publicados.",
+      "sensitive_domain": "salud",
+      "plausibility": {
+        "category": "not_evaluable",
+        "title": "No evaluable con conocimientos generales",
+        "explanation": "Es una opinión, una predicción, humor o algo demasiado general: el sentido común científico no decide si es verdadera.",
+        "principle": "",
+        "domains": [],
+        "contradictions": [],
+        "exceptions": [],
+        "alternative_explanations": [],
+        "limitations": [],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.5,
+        "backing": [],
+        "context": [],
+        "databases": [],
+        "searched": false,
+        "evaluated_by": "no_evaluado"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "not_evaluable",
+          "title": "No evaluable con conocimientos generales",
+          "explanation": "Es una opinión, una predicción, humor o algo demasiado general: el sentido común científico no decide si es verdadera.",
+          "principle": "",
+          "domains": [],
+          "contradictions": [],
+          "exceptions": [],
+          "alternative_explanations": [],
+          "limitations": [],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.5,
+          "backing": [],
+          "context": [],
+          "databases": [],
+          "searched": false,
+          "evaluated_by": "no_evaluado"
+        },
+        "documentary": {
+          "label": "unverifiable",
+          "title": "No se puede comprobar con datos",
+          "provisional": false,
+          "agreement": "No se evalúa como hecho",
+          "confidence": "media",
+          "summary": "No se pudo consultar ninguna fuente documental.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "no_aplica"
+            },
+            {
+              "service": "Búsqueda documental",
+              "status": "no_aplica",
+              "detail": "No es una afirmación de hecho."
+            }
+          ],
+          "search_limitations": [],
+          "temporal": null
+        },
+        "joint": {
+          "label": "unverifiable",
+          "title": "No se puede comprobar con datos",
+          "case": 0,
+          "case_text": "No es una afirmación de hecho comprobable",
+          "engines": "no_aplica",
+          "engines_text": "No se comparan: no es una afirmación de hecho o el sentido común no puede evaluarla.",
+          "argument": [
+            "Es una opinión, una predicción, humor o algo demasiado general: no se puede declarar verdadero o falso."
+          ],
+          "determinant": [],
+          "unknowns": [],
+          "recommendations": [],
+          "alternatives": [],
+          "extraordinary": false,
+          "abstained": true,
+          "provisional": false,
+          "confidence": "media"
+        }
+      },
+      "learn": null,
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

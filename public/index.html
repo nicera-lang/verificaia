@@ -23,11 +23,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logotipo de VerificaIA: una lupa con una marca de verificación.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/styles.css?v=2.4.0">
-  <script type="module" src="/app.js?v=2.4.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=2.6.0">
+  <script type="module" src="/app.js?v=2.6.0"></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaIA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
+  <script src="/a11y.js?v=2.6.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -113,7 +114,7 @@
         <div class="field">
           <label for="text">Texto a analizar</label>
           <textarea id="text" name="text" rows="8" maxlength="20000" aria-describedby="text-hint text-count" required></textarea>
-          <p id="text-hint" class="hint">Entre 20 y 20.000 caracteres. Se analizan como máximo 8 afirmaciones.</p>
+          <p id="text-hint" class="hint">Entre 20 y 20.000 caracteres. Se analizan como máximo 8 afirmaciones. Puedes pegarlo en español o en otro idioma (inglés, portugués, francés, catalán, italiano, alemán…): las afirmaciones se traducen al español para comprobarlas.</p>
           <p id="text-count" class="hint" aria-live="polite">0 de 20.000 caracteres</p>
           <div class="examples" role="group" aria-labelledby="examples-label">
             <p id="examples-label" class="examples-label">¿No sabes por dónde empezar? Prueba un ejemplo:</p>

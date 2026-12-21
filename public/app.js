@@ -43,7 +43,9 @@ function icon(kind) {
     bad: ["circle:12,12,10", "path:M8 8l8 8M16 8l-8 8"],
     warn: ["path:M12 2.5L21.5 12 12 21.5 2.5 12z", "path:M12 7.5v5.5M12 16.2v.3"],
     neutral: ["rect:3,3,18,18", "path:M8 12h8"],
-  }[kind];
+    question: ["circle:12,12,10", "path:M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.7v.6M12 17.2v.3"],
+    info: ["circle:12,12,10", "path:M12 11v6M12 7.5v.3"],
+  }[kind] ?? [];
   for (const s of shapes) {
     const [type, data] = s.split(":");
     const n = document.createElementNS(SVG_NS, type);
@@ -241,7 +243,7 @@ async function runAnalysis(evt) {
     markStep(3, "done");
     $("progress").hidden = true;
     renderResults(current, { focus: false });
-    $("progress-live").textContent = "Análisis terminado.";
+    $("progress-live").textContent = `Análisis terminado. Resultado: ${current?.assessments?.map((x) => verdictOf(x.final).word).join(", ") ?? ""}.`;
     renderHistory();
   } catch (e) {
     errorBox.textContent = `No se pudo completar el análisis. ${e.message}`;
@@ -306,12 +308,13 @@ function renderResults(a, { focus = true } = {}) {
   }
   const n = a.extraction.claims.length;
   const doneCount = a.assessments.length;
+  const vSummary = verdictSummary(a);
   const summaryParts = [
-    el("p", { class: "headline", text: headline(a, tally, prior) }),
+    vSummary ?? el("p", { class: "headline", text: headline(a, tally, prior) }),
     el("p", { class: "summary-title" }, el("strong", { text: a.pending
       ? `Comprobando ${plural(n, "afirmación", "afirmaciones")}: ${doneCount} de ${n} terminadas…`
       : `${plural(n, "afirmación analizada", "afirmaciones analizadas")}.` })),
-    el("ul", { class: "tally" }, Object.entries(tally).filter(([, v]) => v > 0).map(([k, v]) =>
+    vSummary ? null : el("ul", { class: "tally" }, Object.entries(tally).filter(([, v]) => v > 0).map(([k, v]) =>
       el("li", { class: `tally-item tone-${k}` }, icon(k === "doubt" ? "warn" : k), el("span", { class: "tally-n", text: String(v) }), " ", TONE_LABEL[k][v === 1 ? 0 : 1]))),
   ];
   const hc = a.extraction.headline_check;
@@ -393,6 +396,24 @@ function plausibilityBox(p) {
     p.databases?.length ? el("p", { class: "hint", text: `Bases académicas consultadas: ${p.databases.join(", ")}.` }) : null);
 }
 
+/** Resumen con las palabras del veredicto: «1 Bulo · 2 No verificado». */
+function verdictSummary(a) {
+  if (a.pending || !a.assessments.length || a.assessments.some((x) => !x.final)) return null;
+  const counts = new Map();
+  for (const as of a.assessments) {
+    const v = verdictOf(as.final);
+    const c = counts.get(v.word) ?? { v, n: 0 };
+    c.n++;
+    counts.set(v.word, c);
+  }
+  const items = [...counts.values()].sort((x, y) => (x.v.scale ?? 9) - (y.v.scale ?? 9));
+  return el("div", { class: "verdict-summary" },
+    el("p", { class: "headline" }, "Resultado: ",
+      ...items.flatMap((it, i) => [i ? " · " : "", el("strong", { class: `vs-${it.v.tone}`, text: a.assessments.length > 1 ? `${it.n} ${it.v.word}` : it.v.word })])),
+    items.some((it) => it.v.key === "no_verificado")
+      ? el("p", { class: "hint", text: "«No verificado» no significa falso: significa que no se han encontrado pruebas suficientes. No lo compartas hasta comprobarlo." }) : null);
+}
+
 /** Frase de resultado principal, en lenguaje claro. */
 function headline(a, tally, prior) {
   const n = a.extraction.claims.length;
@@ -431,12 +452,21 @@ const PLAIN_BY_LABEL = {
   satire: "Es humor, no una noticia", opinion: "Es una opinión, no un dato", prediction: "Habla del futuro; no se puede comprobar aún",
   unverifiable: "No se puede comprobar con datos", insufficient: "No tenemos datos suficientes para decir nada",
 };
+const GUIDE = [
+  ["danger", "Bulo", "Se ha desmentido (verificadores o ciencia). No lo compartas."],
+  ["danger", "Falso", "Los datos oficiales dicen otra cosa."],
+  ["warning", "Engañoso", "Tiene algo de verdad, pero exagera, le falta contexto o está desfasado."],
+  ["neutral", "No verificado", "No hay pruebas suficientes ni a favor ni en contra. No significa falso: espera a comprobarlo."],
+  ["success", "Verdadero", "Fuentes fiables lo confirman."],
+  ["warning", "En disputa", "Fuentes fiables dicen cosas distintas."],
+  ["info", "Opinión, Predicción o Humor", "No son hechos que se puedan declarar verdaderos o falsos."],
+];
 function readingGuide() {
   return el("details", { class: "guide" },
     el("summary", { text: "Cómo leer este resultado" }),
-    el("p", { text: "Cada afirmación del texto recibe uno de estos resultados. VerificaIA es una ayuda: revisa siempre las fuentes antes de compartir." }),
-    el("ul", { class: "guide-list" }, Object.entries(PLAIN_BY_LABEL).map(([label, plain]) =>
-      el("li", {}, icon(TONE[label] ?? "neutral"), el("strong", { text: `${plain}: ` }), EASY_TEXT[label]))),
+    el("p", { text: "Cada afirmación del texto recibe una de estas palabras. VerificaIA es una ayuda: revisa siempre las fuentes antes de compartir." }),
+    el("ul", { class: "guide-list" }, GUIDE.map(([tone, word, txt]) =>
+      el("li", {}, icon(TONE_ICON[tone]), el("strong", { class: `vs-${tone}`, text: `${word}: ` }), txt))),
     el("p", { class: "hint" }, "«Fuente dudosa»: la única fuente que se pronuncia no es fiable y no se ha usado como prueba. «Provisional»: tema sensible o pruebas incompletas; consúltalo con profesionales."));
 }
 
@@ -466,6 +496,16 @@ const M1_TONE = { compatible: "ok", plausible_unproven: "neutral", extraordinary
 const CHECK_TEXT = {
   con_resultados: "con resultados", sin_resultados: "sin resultados", no_ejecutada: "no ejecutada",
   error: "no se pudo consultar", limite: "límite del servicio gratuito", no_aplica: "no aplicable",
+};
+const RELATION_LABEL = { coincidencia: "coincidencia", coincidencia_parcial: "coincidencia parcial", desacuerdo: "desacuerdo", no_evaluable: "no evaluable (falta información para comparar)" };
+const CONFIDENCE_LEVEL = { alta: "alto", media: "medio", baja: "bajo" };
+const PERTINENCE_TEXT = {
+  demuestra: "Respalda directamente", contradice: "Contradice directamente", contexto: "Aporta contexto",
+  relacionada_insuficiente: "Relacionada, pero no la demuestra", irrelevante: "Irrelevante (no se usa)",
+};
+const CORRESPONDENCE_TEXT = {
+  misma_afirmacion: "Trata la misma afirmación", afirmacion_similar: "Afirmación parecida, no idéntica: no prueba el contenido exacto",
+  contenido_relacionado: "Contenido relacionado (mismo tema)", contexto: "Contexto general", irrelevante: "No trata de esta afirmación",
 };
 const EV_TYPE = { directa: "Evidencia directa", indirecta: "Evidencia indirecta", contexto: "Contexto complementario", no_comprobada: "No comprobada" };
 const list = (items, cls) => (items?.length ? el("ul", { class: cls ?? "" }, items.map((x) => el("li", { text: x }))) : null);
@@ -534,16 +574,18 @@ function panelDocumentary(d, as) {
 function panelJoint(j, as) {
   const tone = as.final.doubtful ? "warn" : TONE[j.label] ?? "neutral";
   return panel("m3", 3, "Conclusión conjunta", tone, j.title,
-    [["Coincidencia", j.engines === "coinciden" ? "los dos análisis coinciden" : j.engines === "discrepan" ? "los análisis discrepan" : j.engines === "se_complementan" ? "se complementan" : "no se comparan", j.engines === "discrepan"],
-      ["Certeza", `${CONFIDENCE_PLAIN[j.confidence] ?? j.confidence}${j.provisional ? ", provisional" : ""}`, j.confidence === "baja"],
+    [["Veredicto", verdictOf(as.final).word, false],
+      ["Relación entre motores", RELATION_LABEL[j.relation?.state] ?? (j.engines === "coinciden" ? "coincidencia" : j.engines === "discrepan" ? "desacuerdo" : j.engines === "se_complementan" ? "coincidencia parcial" : "no evaluable"), (j.relation?.state ?? j.engines) === "desacuerdo" || j.engines === "discrepan"],
+      ["Grado de confianza", `${CONFIDENCE_LEVEL[j.confidence] ?? j.confidence}${j.provisional ? ", provisional" : ""}`, j.confidence === "baja"],
       ["Aspectos desconocidos", String(j.unknowns.length), j.unknowns.length > 0]],
-    el("p", {}, el("strong", { text: j.case_text }), ". ", j.engines_text),
+    el("p", {}, el("strong", { text: j.case_text }), ". ", j.relation?.text ?? j.engines_text),
+    block("Por qué este grado de confianza", list(j.confidence_basis)),
     block("Argumentación", list(j.argument)),
     block("Evidencias determinantes", list(j.determinant)),
     block("Lo que todavía no se sabe", list(j.unknowns)),
     block("Recomendaciones para seguir comprobando", list(j.recommendations)),
     as.what_would_change ? block("Qué podría cambiar esta conclusión", el("p", { text: as.what_would_change })) : null,
-    el("p", { class: "hint", text: "La certeza es orientativa: no se usan porcentajes de veracidad, y todavía no está calibrada con casos revisados por verificadores profesionales." }));
+    el("p", { class: "hint", text: "El grado de confianza es cualitativo (alto, medio o bajo) y se justifica con las evidencias: no es una probabilidad de veracidad y todavía no está calibrado con casos revisados por verificadores profesionales." }));
 }
 
 function traceTable(c, as) {
@@ -551,12 +593,14 @@ function traceTable(c, as) {
   if (!rows.length) return el("p", { class: "hint", text: "No hay evidencias asociadas a esta afirmación." });
   return el("div", { class: "table-wrap" }, el("table", { class: "trace" },
     el("caption", { text: "Tabla de trazabilidad: cada evidencia con su fuente y su valoración" }),
-    el("thead", {}, el("tr", {}, ["Afirmación", "Evidencia", "Fuente", "Fecha", "Valoración"].map((h) => el("th", { scope: "col", text: h })))),
+    el("thead", {}, el("tr", {}, ["Afirmación", "Evidencia", "Fuente", "Fecha", "Correspondencia y pertinencia", "Valoración"].map((h) => el("th", { scope: "col", text: h })))),
     el("tbody", {}, rows.map((e, i) => el("tr", {},
       i === 0 ? el("td", { rowspan: String(rows.length), text: c.claim_text }) : null,
       el("td", {}, e.quote && e.kind !== "statistic" ? el("q", { text: e.quote }) : e.stat?.explanation ?? e.title),
       el("td", {}, extLink(e.url, e.source_name), el("br"), el("span", { class: "hint", text: e.specialization ?? "" })),
       el("td", { text: e.data?.period ?? (e.published_at ? formatDate(e.published_at) : "—") }),
+      el("td", {}, el("strong", { text: PERTINENCE_TEXT[e.pertinence] ?? "—" }), el("br"), el("span", { class: "hint", text: CORRESPONDENCE_TEXT[e.correspondence] ?? "" }),
+        e.claim_part ? el("p", { class: "hint" }, "Parte de la afirmación: «", e.claim_part, "»") : null),
       el("td", {}, el("strong", { text: EV_TYPE[e.evidence_type] ?? "—" }), el("br"), e.role ?? STANCE_TEXT[e.stance],
         el("br"), el("span", { class: "hint", text: `Calidad ${e.quality ?? "—"}${e.reliability?.level === "dudosa" ? " · fuente dudosa" : ""}` }),
         e.quality_reasons?.length ? el("details", { class: "info-tip" }, el("summary", {}, el("span", { "aria-hidden": "true", text: "ⓘ" }), el("span", { class: "visually-hidden", text: "Por qué" })), list(e.quality_reasons)) : null))))));
@@ -574,21 +618,86 @@ function learnBox(l) {
     el("p", {}, el("a", { href: "/aprende-tecnicas.html", text: "Más sobre técnicas de desinformación" })));
 }
 
+/* ---------- Veredicto en lenguaje claro (v2.5) ---------- */
+const VERDICT_FALLBACK = {
+  refuted: { key: "bulo", word: "Bulo", sentence: "Se ha desmentido: es un **Bulo**.", advice: "No lo compartas.", scale: 0, tone: "danger" },
+  misleading: { key: "enganoso", word: "Engañoso", sentence: "Tiene parte de verdad, pero exagera o le falta contexto: es **Engañoso**.", advice: "Lee el contexto completo antes de compartirlo.", scale: 1, tone: "warning" },
+  outdated: { key: "enganoso", word: "Engañoso", sentence: "Fue cierto en su momento, pero ya no lo es: hoy es **Engañoso**.", advice: "Busca la información más reciente.", scale: 1, tone: "warning" },
+  supported: { key: "verdadero", word: "Verdadero", sentence: "Fuentes fiables lo confirman: es **Verdadero**.", advice: "Puedes compartirlo citando la fuente.", scale: 3, tone: "success" },
+  disputed: { key: "en_disputa", word: "En disputa", sentence: "Fuentes fiables dicen cosas distintas: está **En disputa**.", advice: "No lo presentes como un hecho seguro.", scale: null, tone: "warning" },
+  opinion: { key: "opinion", word: "Opinión", sentence: "Es una **Opinión**, no un dato.", advice: "Valora los argumentos.", scale: null, tone: "info" },
+  prediction: { key: "prediccion", word: "Predicción", sentence: "Habla del futuro: es una **Predicción**.", advice: "Consulta la fuente oficial.", scale: null, tone: "info" },
+  satire: { key: "humor", word: "Humor", sentence: "Es **Humor** o sátira, no una noticia.", advice: "Si lo compartes, deja claro que es humor.", scale: null, tone: "info" },
+};
+const VERDICT_NONE = { key: "no_verificado", word: "No verificado", sentence: "No se han encontrado pruebas suficientes ni a favor ni en contra: **No verificado**.", advice: "No lo compartas hasta comprobarlo en una fuente fiable.", scale: 2, tone: "neutral" };
+const verdictOf = (f) => f?.verdict ?? { ...(VERDICT_FALLBACK[f?.label] ?? VERDICT_NONE), provisional: !!f?.provisional };
+const TONE_ICON = { danger: "bad", warning: "warn", neutral: "question", success: "ok", info: "info" };
+const SCALE_STEPS = ["Bulo o falso", "Engañoso", "No verificado", "Verdadero"];
+
+/** Inserta la frase con la palabra clave en negrita (marcada entre ** **). */
+function richSentence(text) {
+  const parts = String(text ?? "").split("**");
+  return parts.map((p, i) => (i % 2 === 1 ? el("strong", { text: p }) : p));
+}
+
+function verdictScale(v) {
+  if (v.scale === null || v.scale === undefined) return null;
+  return el("ol", { class: "verdict-scale", "aria-label": `Escala de resultado: ${SCALE_STEPS[v.scale]}` },
+    SCALE_STEPS.map((s, i) => el("li", { class: `step step-${i}${i === v.scale ? " is-current" : ""}`, "aria-current": i === v.scale ? "true" : null },
+      el("span", { class: "step-label", text: s }))));
+}
+
+function verdictCard(v, n, total, extra) {
+  return el("div", { class: `verdict-card verdict-${v.tone}`, role: "group", "aria-label": `Resultado de la afirmación ${n} de ${total}: ${v.word}` },
+    el("div", { class: "verdict-main" }, icon(TONE_ICON[v.tone] ?? "neutral"),
+      el("div", {},
+        el("p", { class: "verdict-kicker", text: total > 1 ? `Afirmación ${n} de ${total}` : "Resultado" }),
+        el("h3", { class: "verdict-word" }, v.word, v.provisional && v.key !== "no_verificado" ? el("span", { class: "provisional", text: "provisional" }) : null, extra),
+        el("p", { class: "verdict-sentence" }, ...richSentence(v.sentence)),
+        el("p", { class: "verdict-advice" }, el("span", { "aria-hidden": "true", text: "→ " }), v.advice))),
+    verdictScale(v));
+}
+
+/** Por qué, en dos o tres frases, y las fuentes clave con enlace. */
+function whyBox(as) {
+  const j = as.engines.joint;
+  const why = (j.argument ?? []).slice(0, 2);
+  const key = (as.evidence ?? []).filter((e) => e.engine === "documental" && (e.pertinence ? (e.pertinence === "demuestra" || e.pertinence === "contradice") : ((e.stance === "supports" || e.stance === "contradicts") && e.evidence_type !== "no_comprobada"))).slice(0, 3);
+  const similar = (as.evidence ?? []).filter((e) => e.engine === "documental" && e.correspondence === "afirmacion_similar" && (e.stance === "supports" || e.stance === "contradicts")).slice(0, 2);
+  const ref = [];
+  return el("div", { class: "why-box" },
+    el("h4", { text: "¿Por qué?" }),
+    el("ul", {}, why.map((x) => el("li", { text: x }))),
+    key.length || ref.length ? el("div", {},
+      el("h4", { text: "Fuentes clave" }),
+      el("ul", { class: "key-sources" },
+        key.map((e) => el("li", {}, el("strong", { text: e.source_name }), e.rating ? ` dice: «${e.rating}». ` : e.quote ? `: «${e.quote}» ` : ". ", extLink(e.url, "Abrir la fuente"))),
+        ref.map((r) => el("li", {}, el("strong", { text: r.source_name }), `: «${r.quote}» `, extLink(r.url, "Abrir la fuente"))))) : null,
+    as.verifier_links?.length ? el("div", {},
+      similar.length ? el("p", { class: "hint" }, el("strong", { text: "Contenido parecido, no idéntico: " }),
+        similar.map((e) => e.source_name).join(", "), " analiza una afirmación o un contenido distinto. Sirve de contexto, pero no demuestra lo que has pegado.") : null,
+      el("h4", { text: "Compruébalo tú" }),
+      el("ul", { class: "inline-links" }, as.verifier_links.map((l) => el("li", {}, extLink(l.url, `Buscar en ${l.name}`))))) : null);
+}
+
 function renderClaim(c, as, n, total) {
   if (!as?.engines || as.error) return renderClaimLegacy(c, as, n, total);
   const f = as.final;
   const j = as.engines.joint;
-  const tone = f.doubtful ? "warn" : TONE[f.label] ?? "neutral";
+  const v = verdictOf(f);
+  const lang = current?.extraction?.language;
+  const foreign = lang && lang.confident && lang.code !== "es";
   return el("li", { class: "claim" },
-    el("div", { class: `claim-head tone-${tone}` }, icon(tone),
-      el("h3", {}, el("span", { class: "visually-hidden", text: `Afirmación ${n} de ${total}: ` }), f.plain,
-        f.doubtful ? el("span", { class: "badge-doubtful", text: "fuente dudosa" })
-          : j.extraordinary ? el("span", { class: "provisional", text: "extraordinaria" })
-          : f.provisional ? el("span", { class: "provisional", text: "provisional" }) : null)),
-    el("blockquote", { text: c.claim_text }),
+    verdictCard(v, n, total, f.doubtful ? el("span", { class: "badge-doubtful", text: "fuente dudosa" }) : null),
+    el("blockquote", foreign ? { lang: lang.code } : {}, c.claim_text),
+    foreign && c.normalized_claim && c.normalized_claim !== c.claim_text
+      ? el("p", { class: "translation" }, el("strong", { text: "En español: " }), c.normalized_claim) : null,
     el("p", { class: "easy-read", text: EASY_TEXT[f.label] ?? "" }),
     as.sensitive_domain ? el("p", { class: "meta tone-warn", text: `Tema sensible (${as.sensitive_domain}): resultado provisional; consúltalo con profesionales.` }) : null,
-    el("div", { class: "engines" }, panelCommonSense(as.engines.common_sense), panelDocumentary(as.engines.documentary, as), panelJoint(j, as)),
+    whyBox(as),
+    el("details", { class: "more full-analysis" },
+      el("summary", { text: "Ver el análisis completo (sentido común, fuentes y conclusión)" }),
+      el("div", { class: "engines" }, panelCommonSense(as.engines.common_sense), panelDocumentary(as.engines.documentary, as), panelJoint(j, as))),
     el("details", { class: "more" }, el("summary", { text: "Tabla de trazabilidad de evidencias" }), traceTable(c, as)),
     learnBox(as.learn),
     el("details", { class: "more" },
@@ -673,7 +782,11 @@ function formatDate(s) {
 
 /* ---------- acciones ---------- */
 function exportJson(a) {
-  const blob = new Blob([JSON.stringify(a, null, 2)], { type: "application/json" });
+  const out = {
+    nota_sobre_confianza: "Los campos «confidence» numéricos son valores internos que declara la IA o el sistema de reglas; no son probabilidades de veracidad ni están calibrados. El grado de confianza que se comunica es el cualitativo de «final.confidence» (alta, media o baja) y su justificación en «final.confidence_basis».",
+    ...a,
+  };
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
   const link = el("a", { href: URL.createObjectURL(blob), download: `verificaia-${a.created_at.slice(0, 10)}.json` });
   document.body.append(link);
   link.click();

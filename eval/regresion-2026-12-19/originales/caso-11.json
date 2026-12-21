@@ -1,0 +1,480 @@
+{
+  "id": "9d432994-f353-41fe-9497-682809ea7bb2",
+  "created_at": "2026-12-19T16:40:47.194Z",
+  "input": {
+    "text": "Un vídeo muestra un tiburón nadando por un barrio inundado de Fort Myers durante el huracán Ian.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Un vídeo muestra un tiburón nadando por un barrio inundado de Fort Myers durante el huracán Ian.",
+        "normalized_claim": "Hay un vídeo de un tiburón nadando por un barrio inundado de Fort Myers durante el huracán Ian.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "US",
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          96
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "No se proporcionan evidencias para apoyar o contradecir la afirmación.",
+        "cited_evidence_ids": [],
+        "confidence": 0,
+        "what_would_change": "Evidencia visual o testimonial de un testigo ocular que confirme o refute la afirmación.",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "oa_W4415620356",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Ediciones Uniandes eBooks (2024)",
+          "url": "https://doi.org/10.51573/andes.9786287687103",
+          "title": "Tiburones. Una travesía submarina",
+          "published_at": "2024",
+          "retrieved_at": "2026-12-19T16:40:48.714Z",
+          "fragment": "POCOS ANIMALES generan tantas emociones como los tiburones. Este grupo de peces llevan mucho tiempo en nuestro planeta, existen desde antes de que aparecieran los humanos, los dinosaurios e incluso los primeros arboles. Y durante sus mas de 400 millones de años, los tiburones han adoptado formas y modos de vida increíble, como el angelote, un escualo plano que se esconde entre la arena y ataca en un parpadeo, el tiburón toro, que puede nadar en agua salada y en agua dulce, o el pequeño y misterioso tiburón linterna, que brilla hipnóticamente en las profundidades del océano.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Book"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2494612497",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Revista de Biología Tropical (2016)",
+          "url": "https://doi.org/10.15517/rbt.v63i1.23102",
+          "title": "Tiburones y rayas capturados por pesquerías artesanales con línea de fondo en el Golfo Dulce, Costa Rica",
+          "published_at": "2016",
+          "retrieved_at": "2026-12-19T16:40:48.714Z",
+          "fragment": "De mayo 2010 a mayo 2011 se recolectó información referente a 67 faenas pesqueras artesanal con línea de fondo (44.8% observaciones abordo y 55.2% observaciones de descargas en centros de acopio) realizadas en Golfo Dulce, Pacífico Sur de Costa Rica. Durante las 67 faenas de pesca se analizaron en total 609 tiburones pertenecientes a diez especies. De estas, sobresalen S. lewini (más de 51.8% del total de tiburones analizados), M. lunulatus (23.5%), R. longurio, (13.8%) y C. limbatus (8.9%). Otras especies G. cirratum, G. cuvier, N.velox, S. tiburo y H. mexicanus fueron muy esporádicas ya que aportaron cerca del 2.0% del total. La condición de captura, el bajo valor comercial y la disponibilidad de los pescadores, permitió liberar con vida y sin anzuelos un total de 65 tiburones y 111 rayas, de las cuales 75.7% fueron rayas látigo (D. longa), 12.6% rayas gavilana (A. narinari), 5.4% rayas nariz de vaca (R. steindachneri), 5.4% rayas guitarra (R. leucorhynchus), 2.7% rayas de puntos (U. chilenis), 0.9% rayas mariposa (G. marmorata) y 0.9% mobula (Mobula sp.). Los análisis de CPUE en Golfo Dulce revelaron las mayores CPUE de tiburones en julio-agosto, mientras las mayores capturas de rayas se presentaron en enero-febrero.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W4281620080",
+          "kind": "scientific",
+          "source_name": "OpenAlex · EDIS (2022)",
+          "url": "https://doi.org/10.32473/edis-fa237-2022",
+          "title": "Peces ornamentales de agua dulce comúnmente cultivados en Florida",
+          "published_at": "2022",
+          "retrieved_at": "2026-12-19T16:40:48.714Z",
+          "fragment": "Esta publicación revisa brevemente los grupos más comunes de peces ornamentales tropicales de agua dulce cultivados en Florida y sirve como introducción a una serie de publicaciones que cubren estos grupos con más detalle. Para simplificar, los peces se agrupan según la familia o familias relacionadas.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_10344436",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Hurac%C3%A1n_Ian",
+          "title": "Huracán Ian",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:40:49.425Z",
+          "fragment": "El huracán Ian fue un huracán categoría 5 poderoso y destructivo en el Atlántico a finales de septiembre de 2022 que causó daños catastróficos en el oeste de Cuba y el sureste de Estados Unidos. Fue el huracán más mortífero en azotar el estado de Florida desde el huracán del Día del Trabajo de 1935; además, fue el huracán más destructivo en azotar la isla de Cuba desde el huracán Irma del 2017. La octava depresión tropical, novena tormenta nombrada, cuarto huracán y segundo huracán mayor de la temporada de huracanes del Atlántico de 2022, Ian se originó a partir de una onda tropical ubicada al este de las Islas de Barlovento el 19 de septiembre de 2022. Dos días después, la ola se trasladó al Mar Caribe provocando vientos y fuertes lluvias a las Islas ABC, Trinidad y Tobago, y la costa caribeña de Venezuela y Colombia entre el 21 y 22 de septiembre. Mostró signos de organización y al día siguiente se convirtió en una depresión tropical, a medida que aumentaba la convección y el sistema se volvía más compacto. Después de fortalecerse en la Tormenta tropical Ian, se convirtió en huracán a medida que se acercaba a las Islas Caimán, antes de intensificarse rápidamente a un huracán de categoría 3 de alto nivel cuando tocó tierra en Pinar del Río, Cuba, el primer gran huracán que tocó tierra en el país desde Irma en 2017. Se debilitó ligeramente durante su tiempo sobre tierra, pero se fortaleció una vez que se movió hacia el sureste del Golfo de México, convirtiéndose en un huracán",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "El huracán Ian fue un huracán categoría 5 poderoso y destructivo en el Atlántico a finales de septiembre de 2022 que causó daños catastróficos en el oeste de Cuba y el sureste de Estados Unidos.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_11313410",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Audiencia_del_Congreso_de_los_Estados_Unidos_sobre_el_Hurac%C3%A1n_Ian",
+          "title": "Audiencia del Congreso de los Estados Unidos sobre el Huracán Ian",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:40:49.425Z",
+          "fragment": "El 10 de agosto de 2023, el Subcomité de Operaciones Gubernamentales y Fuerza Laboral Federal de la Cámara de Representantes de los Estados Unidos, un subcomité dependiente del Comité de Supervisión y Reforma Gubernamental de la Cámara de Representantes, celebró una audiencia de investigación televisada sobre la respuesta del gobierno federal y los esfuerzos generales de recuperación tras el Huracán Ian, que azotó Florida en septiembre de 2022. Durante la investigación, fueron llamados a dar testimonio testigos de la Agencia Federal para el Manejo de Emergencias (FEMA), la Administración de Pequeñas Negocios (SBA), el Departamento de Vivienda y Desarrollo Urbano (HUD), entre otros. Durante su testimonio, el político de Florida Chauncey Goss, acusó a FEMA de brindar \"falsas esperanzas\" a los ciudadanos de Sanibel, Florida. Durante la audiencia, se descubrió que varias agencias gubernamentales tenían \"obstáculos regulatorios, falta de comunicación y requisitos administrativos onerosos\", lo que dificultaba los esfuerzos de recuperación. La investigación también descubrió que FEMA no \"aprovechó la experiencia a nivel local ni certificó previamente a las personas de la ciudad\".",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "El 10 de agosto de 2023, el Subcomité de Operaciones Gubernamentales y Fuerza Laboral Federal de la Cámara de Representantes de los Estados Unidos, un subcomité dependiente del Comité de Supervisión y Reforma Gubernamental de la Cámara de Representantes, celebró una audiencia de investigación televi",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Hay%20un%20v%C3%ADdeo%20de%20un%20tibur%C3%B3n%20nadando%20por%20un%20barrio%20inundado%20de%20Fort%20Myers%20durante%20el%20hurac%C3%A1n%20Ian.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Hay%20un%20v%C3%ADdeo%20de%20un%20tibur%C3%B3n%20nadando%20por%20un%20barrio%20inundado%20de%20Fort%20Myers%20durante%20el%20hurac%C3%A1n%20Ian."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Hay%20un%20v%C3%ADdeo%20de%20un%20tibur%C3%B3n%20nadando%20por%20un%20barrio%20inundado%20de%20Fort%20Myers%20durante%20el%20hurac%C3%A1n%20Ian."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Hay%20un%20v%C3%ADdeo%20de%20un%20tibur%C3%B3n%20nadando%20por%20un%20barrio%20inundado%20de%20Fort%20Myers%20durante%20el%20hurac%C3%A1n%20Ian."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo verificar la autenticidad del vídeo o la ubicación exacta del evento.",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Evidencia visual o testimonial de un testigo ocular que confirme o refute la afirmación.",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "Los tiburones pueden nadar en aguas salobres y en áreas de agua dulce, especialmente durante eventos climáticos extremos como huracanes que pueden alterar la salinidad del agua.",
+        "principle": "Hábitats y distribución de especies",
+        "domains": [
+          "biologia",
+          "geografia",
+          "climatologia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "Tiburones en áreas de agua dulce, especialmente durante eventos climáticos extremos"
+        ],
+        "alternative_explanations": [
+          "Montaje o edición de vídeo, pero no hay evidencia de esto en el texto original"
+        ],
+        "limitations": [
+          "No puedo verificar la autenticidad del vídeo o la ubicación exacta del evento."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.9,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Huracán Ian",
+            "url": "https://es.wikipedia.org/wiki/Hurac%C3%A1n_Ian",
+            "quote": "El huracán Ian fue un huracán categoría 5 poderoso y destructivo en el Atlántico a finales de septiembre de 2022 que causó daños catastróficos en el oeste de Cuba y el sureste de Estados Unidos."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Audiencia del Congreso de los Estados Unidos sobre el Huracán Ian",
+            "url": "https://es.wikipedia.org/wiki/Audiencia_del_Congreso_de_los_Estados_Unidos_sobre_el_Hurac%C3%A1n_Ian",
+            "quote": "El 10 de agosto de 2023, el Subcomité de Operaciones Gubernamentales y Fuerza Laboral Federal de la Cámara de Representantes de los Estados Unidos, un subcomité dependiente del Comité de Supervisión y Reforma Gubernamental de la Cámara de Representantes, celebró una audiencia de investigación televi"
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "Los tiburones pueden nadar en aguas salobres y en áreas de agua dulce, especialmente durante eventos climáticos extremos como huracanes que pueden alterar la salinidad del agua.",
+          "principle": "Hábitats y distribución de especies",
+          "domains": [
+            "biologia",
+            "geografia",
+            "climatologia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "Tiburones en áreas de agua dulce, especialmente durante eventos climáticos extremos"
+          ],
+          "alternative_explanations": [
+            "Montaje o edición de vídeo, pero no hay evidencia de esto en el texto original"
+          ],
+          "limitations": [
+            "No puedo verificar la autenticidad del vídeo o la ubicación exacta del evento."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.9,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Huracán Ian",
+              "url": "https://es.wikipedia.org/wiki/Hurac%C3%A1n_Ian",
+              "quote": "El huracán Ian fue un huracán categoría 5 poderoso y destructivo en el Atlántico a finales de septiembre de 2022 que causó daños catastróficos en el oeste de Cuba y el sureste de Estados Unidos."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Audiencia del Congreso de los Estados Unidos sobre el Huracán Ian",
+              "url": "https://es.wikipedia.org/wiki/Audiencia_del_Congreso_de_los_Estados_Unidos_sobre_el_Hurac%C3%A1n_Ian",
+              "quote": "El 10 de agosto de 2023, el Subcomité de Operaciones Gubernamentales y Fuerza Laboral Federal de la Cámara de Representantes de los Estados Unidos, un subcomité dependiente del Comité de Supervisión y Reforma Gubernamental de la Cámara de Representantes, celebró una audiencia de investigación televi"
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "baja",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: Tiburones en áreas de agua dulce, especialmente durante eventos climáticos extremos."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo verificar la autenticidad del vídeo o la ubicación exacta del evento."
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas.",
+            "Descarta explicaciones alternativas: Montaje o edición de vídeo, pero no hay evidencia de esto en el texto original."
+          ],
+          "alternatives": [
+            "Montaje o edición de vídeo, pero no hay evidencia de esto en el texto original"
+          ],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "Los tiburones pueden nadar en aguas salobres y en áreas de agua dulce, especialmente durante eventos climáticos extremos como huracanes que pueden alterar la salinidad del agua.",
+          "Hábitats y distribución de especies",
+          "Pero ojo: Tiburones en áreas de agua dulce, especialmente durante eventos climáticos extremos"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Descarta otras explicaciones: Montaje o edición de vídeo, pero no hay evidencia de esto en el texto original.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

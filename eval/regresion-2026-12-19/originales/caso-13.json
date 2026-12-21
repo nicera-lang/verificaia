@@ -1,0 +1,481 @@
+{
+  "id": "96eaeec1-72e8-4ff5-b805-bf4f42fd6100",
+  "created_at": "2026-12-19T16:41:26.288Z",
+  "input": {
+    "text": "Un vecino asegura que ha visto un animal desconocido en un embalse de Extremadura.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Un vecino asegura que ha visto un animal desconocido en un embalse de Extremadura.",
+        "normalized_claim": "Un vecino ha visto un animal desconocido en un embalse de Extremadura.",
+        "claim_type": "attributed_quote",
+        "temporal_scope": null,
+        "geographic_scope": "ES",
+        "checkworthy": 0.5,
+        "span": [
+          0,
+          82
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "No hay evidencia suficiente para evaluar la afirmación.",
+        "cited_evidence_ids": [],
+        "confidence": 0,
+        "what_would_change": "Evidencia adicional sobre la presencia del animal en el embalse de Extremadura.",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "oa_W2906981053",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Land (2018)",
+          "url": "https://doi.org/10.3390/land8010002",
+          "title": "Water Tourism: A New Strategy for the Sustainable Management of Water-Based Ecosystems and Landscapes in Extremadura (Spain)",
+          "published_at": "2018",
+          "retrieved_at": "2026-12-19T16:41:28.147Z",
+          "fragment": "Water is an important element for the conservation of ecosystems and for human wellbeing. Recently, there has been a loss of awareness about the value of this resource, which requires scientific and practical action to encourage the rise of a new cultural attitude regarding water. Tourism gives water resources great potential, because it facilitates the development of such attractive resources, combining their protection with respectful use. However, studies that have explored the water tourism–territory relationship are still scarce. The objective of this work is to explore the current, touristic use of the aquifer sites in the Spanish region of Extremadura in order to determine whether these practices have the potential to generate new sensitivity about the value of water and its importance in socioeconomic development and environmental conservation. This research uses qualitative and quantitative methodologies, obtaining results that confirm the strategic role of water in the proper management of ecosystems and for the enhancement of human wellbeing. The empirical results show the beginning of a change in water-based tourism from both a supply- and demand-side perspectives. The conclusions suggest potential new measures that will facilitate a better understanding of the value of water, enhance the quality of life for everyone, and safeguard ecosystems.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W4411706202",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Journal of Applied Ecology (2025)",
+          "url": "https://doi.org/10.1111/1365-2664.70097",
+          "title": "Demographic performance review of a reintroduction project: Iberian lynx in Extremadura",
+          "published_at": "2025",
+          "retrieved_at": "2026-12-19T16:41:28.147Z",
+          "fragment": "Reintroduction is a widely used management tool for restoring wildlife populations, with the goal of creating functional and self‐sustaining populations. Evaluating the success or failure of such programmes requires a thorough understanding of the dynamics of the reintroduced population. The Iberian lynx (Lynx pardinus), an iconic conservation flagship species, illustrates the value of reintroduction initiatives. On the brink of extinction 25 years ago, this species has now recovered thanks to intensive conservation management. However, the demography underlying the dynamics of the reintroduced Iberian lynx populations is poorly known, which hinders future management decisions. Using data from camera trapping and radio‐tagging, we reviewed the reintroduced population in Extremadura, Spain (2014–2024), using an integrated population model (IPM). We conducted both retrospective and prospective analyses to identify the demographic drivers of population growth and evaluate management scenarios using IPM‐based population viability analysis (PVA). In 2024, 10 years after the reintroduction began, the Extremadura population was estimated at 164 individuals (95% CRI: 141–189), including 28 breeding females. Female population size was regulated by density‐dependence, driven by subadult dispersal leading to increased roadkill mortality. During the early stages of the reintroduction programme, variation in population structure was the main driver of changes in growth rate. However, as the population increased, adult survival and recruitment became the dominant contributors to population dynamics. Meanwhile, female breeding propensity and litter size remained stable, having limited effects on growth rate variability. PVA projections suggest that the lynx population will stabilize around 32 breeding females within the next 15 years. To increase the stationary population size, it is necessary to improve habitats to increase the number of breeding territories and reduce roadkill m",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2587915037",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Wageningen University & Research Publications (2012)",
+          "url": "https://research.wur.nl/en/publications/support-for-farmers-cooperatives-case-study-report-sheep-cooperat",
+          "title": "Support for Farmers' Cooperatives : case study report sheep cooperatives in Scotland, UK, and Extremadura, Spain",
+          "published_at": "2012",
+          "retrieved_at": "2026-12-19T16:41:28.147Z",
+          "fragment": "In order to foster the competitiveness of the food supply chain, the European Commission is committed to promote and facilitate the restructuring and consolidation of the agricultural sector by encouraging the creation of voluntary agricultural producer organisations. To support the policy making process DG Agriculture and Rural Development has launched a large study, \"Support for Farmers' Cooperatives (SFC)\", in order to provide insights on successful cooperatives and producer organisations as well as on effective support measures for these organisations. These insights can be used by farmers themselves, in setting up and strengthening their collective organisation, by the European Commission, and by national and regional authorities in their effort to encourage and support the creation of agricultural producer organisations in the EU. Within the framework of the SFC project, this case study report has been written on two cooperatives operating in regions with difficult natural circumstances for agriculture. ANM Group in Scotland, UK, and OVISO in Extremadura, Spain, are trading in sheep and sheep meat. Of special interest for this case study is how they see their role concerning the regional rural development. Data collection for this report has been done in the spring of 2012. In addition to this report, the SFC project has delivered 32 other case study reports, 27 country reports, 8 sector reports, 6 EU synthesis and comparative analysis reports, a report on cluster analysis, a report on the development of agricultural cooperatives in other OECD countries, and a final report. The authors would like to thank the directors and managers of ANM Group and OVISO for their willingness to collaborate in this project and to share information on structure and strategy of their cooperatives.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_1137",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Extremadura",
+          "title": "Extremadura",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:41:29.052Z",
+          "fragment": "Extremadura (en extremeño: Estremaúra; en fala: Ixtremadura o Extremaúra) es una comunidad autónoma española situada en el centro-oeste de la península ibérica. Está compuesta por las dos provincias más extensas del país: Cáceres y Badajoz, cuyas capitales son sus dos ciudades más pobladas. La región, cuya población asciende a 1 053 345 habitantes (INE 2025), tiene su capital en Mérida. \nLa región está delimitada al norte por el sistema Central, donde se encuentra el punto más elevado de la comunidad autónoma, el Calvitero (2405 m), y al sur por las estribaciones occidentales de sierra Morena, con la mayor parte de su superficie formando parte de las cuencas hidrográficas de los ríos Tajo y Guadiana, separadas por los montes de Toledo. El clima es cálido en el sur y templado en el norte. Por el oeste hace frontera con Portugal. \nEl reino de León, bajo el mandato de Alfonso IX de León conquistó la taifa de Badajoz en 1230. Tras la formación de la Corona de Castilla por la unión de ambos reinos en 1230, la provincia de Extremadura se creó en 1371. Extremadura es cuna de los más famosos conquistadores del Nuevo Mundo: Francisco Pizarro y Hernán Cortés, conquistadores de los imperios incaico y azteca, respectivamente, y de Pedro de Valdivia, conquistador de Chile, además de otros como Pedro de Alvarado, Vasco Núñez de Balboa y Hernando de Soto.\nEntre los productos agrícolas de la región se encuentran muchos como pimentón, tomate, corcho, tabaco y arroz. El territorio tiene varias",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Extremadura (en extremeño: Estremaúra; en fala: Ixtremadura o Extremaúra) es una comunidad autónoma española situada en el centro-oeste de la península ibérica.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_918527",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Embalse_de_Orellana",
+          "title": "Embalse de Orellana",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:41:29.052Z",
+          "fragment": "El embalse de Orellana es un embalse sobre el río Guadiana en la provincia de Badajoz (España). Es el más grande de los situados en el tramo medio del río, está regulado por los de García de Sola y Cíjara y por el transvase del Zújar y La Serena. Fue construido dentro de las actuaciones del Plan Badajoz, donde se construyeron varios embalses en la zona con el objetivo de suministrar agua a los regadíos de la provincia de Badajoz.\nLa superficie del embalse es de 5084 ha, incluidas en los términos municipales de Orellana la Vieja, Orellana de la Sierra, Acedera, Navalvillar de Pela, Casas de Don Pedro, Talarrubias, Puebla de Alcocer, Esparragosa de Lares y Campanario.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "El embalse de Orellana es un embalse sobre el río Guadiana en la provincia de Badajoz (España).",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Un%20vecino%20ha%20visto%20un%20animal%20desconocido%20en%20un%20embalse%20de%20Extremadura.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Un%20vecino%20ha%20visto%20un%20animal%20desconocido%20en%20un%20embalse%20de%20Extremadura."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Un%20vecino%20ha%20visto%20un%20animal%20desconocido%20en%20un%20embalse%20de%20Extremadura."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Un%20vecino%20ha%20visto%20un%20animal%20desconocido%20en%20un%20embalse%20de%20Extremadura."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo determinar la identidad del animal o la veracidad de la afirmación del vecino",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Evidencia adicional sobre la presencia del animal en el embalse de Extremadura.",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "El hecho de que un vecino haya visto un animal desconocido en un embalse de Extremadura es posible, ya que hay especies de animales que pueden ser poco comunes en la región y que podrían ser vistos en un embalse.",
+        "principle": "Hábitats y distribución de especies",
+        "domains": [
+          "biologia",
+          "geografia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "excepciones de distribución de especies en la región de Extremadura"
+        ],
+        "alternative_explanations": [
+          "el animal podría ser una especie conocida que se ha adaptado a un hábitat específico del embalse",
+          "el vecino podría haber confundido a un animal conocido con uno desconocido"
+        ],
+        "limitations": [
+          "No puedo determinar la identidad del animal o la veracidad de la afirmación del vecino"
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.7,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Extremadura",
+            "url": "https://es.wikipedia.org/wiki/Extremadura",
+            "quote": "Extremadura (en extremeño: Estremaúra; en fala: Ixtremadura o Extremaúra) es una comunidad autónoma española situada en el centro-oeste de la península ibérica."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Embalse de Orellana",
+            "url": "https://es.wikipedia.org/wiki/Embalse_de_Orellana",
+            "quote": "El embalse de Orellana es un embalse sobre el río Guadiana en la provincia de Badajoz (España)."
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "El hecho de que un vecino haya visto un animal desconocido en un embalse de Extremadura es posible, ya que hay especies de animales que pueden ser poco comunes en la región y que podrían ser vistos en un embalse.",
+          "principle": "Hábitats y distribución de especies",
+          "domains": [
+            "biologia",
+            "geografia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "excepciones de distribución de especies en la región de Extremadura"
+          ],
+          "alternative_explanations": [
+            "el animal podría ser una especie conocida que se ha adaptado a un hábitat específico del embalse",
+            "el vecino podría haber confundido a un animal conocido con uno desconocido"
+          ],
+          "limitations": [
+            "No puedo determinar la identidad del animal o la veracidad de la afirmación del vecino"
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.7,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Extremadura",
+              "url": "https://es.wikipedia.org/wiki/Extremadura",
+              "quote": "Extremadura (en extremeño: Estremaúra; en fala: Ixtremadura o Extremaúra) es una comunidad autónoma española situada en el centro-oeste de la península ibérica."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Embalse de Orellana",
+              "url": "https://es.wikipedia.org/wiki/Embalse_de_Orellana",
+              "quote": "El embalse de Orellana es un embalse sobre el río Guadiana en la provincia de Badajoz (España)."
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "baja",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: excepciones de distribución de especies en la región de Extremadura."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo determinar la identidad del animal o la veracidad de la afirmación del vecino"
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas.",
+            "Descarta explicaciones alternativas: el animal podría ser una especie conocida que se ha adaptado a un hábitat específico del embalse, el vecino podría haber confundido a un animal conocido con uno desconocido."
+          ],
+          "alternatives": [
+            "el animal podría ser una especie conocida que se ha adaptado a un hábitat específico del embalse",
+            "el vecino podría haber confundido a un animal conocido con uno desconocido"
+          ],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "El hecho de que un vecino haya visto un animal desconocido en un embalse de Extremadura es posible, ya que hay especies de animales que pueden ser poco comunes en la región y que podrían ser vistos en un embalse.",
+          "Hábitats y distribución de especies",
+          "Pero ojo: excepciones de distribución de especies en la región de Extremadura"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Descarta otras explicaciones: el animal podría ser una especie conocida que se ha adaptado a un hábitat específico del embalse, el vecino podría haber confundido a un animal conocido con uno desconocido.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

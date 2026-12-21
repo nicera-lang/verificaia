@@ -1,0 +1,359 @@
+{
+  "id": "938ccb45-afc5-4e37-9c23-6eb1c3d85b6a",
+  "created_at": "2026-12-19T16:37:44.726Z",
+  "input": {
+    "text": "Los pulpos tienen tres corazones y sangre azul.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Los pulpos tienen tres corazones y sangre azul.",
+        "normalized_claim": "Los pulpos tienen tres corazones y su sangre es azul.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "ES",
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          47
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "insufficient",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "media",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "Información insuficiente",
+        "plain": "Compatible con lo que se sabe, pero sin confirmar",
+        "agreement_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "Los pulpos tienen un sistema circulatorio complejo que incluye tres corazones y una sangre azul, rica en hemocianina.",
+        "cited_evidence_ids": [],
+        "confidence": 0.9,
+        "what_would_change": "Nuevas investigaciones sobre la fisiología de los pulpos",
+        "abstained": false,
+        "dropped_citations": [
+          "supported"
+        ],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "wiki_26744",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Octopoda",
+          "title": "Octopoda",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:37:46.350Z",
+          "fragment": "Los octópodos (Octopoda, del griego ὀκτώ oktṓ 'ocho' y πούς podós 'pie') son un orden de moluscos cefalópodos octopodiformes conocidos comúnmente como pulpos. Al igual que otros cefalópodos, el pulpo tiene simetría bilateral, con la boca y el pico situados en el punto central de sus ocho extremidades. Su cuerpo blando puede cambiar rápidamente de forma y textura, permitiendo que el animal se escurra a través de pequeños conductos o grietas. Arrastra sus ocho apéndices detrás de sí cuando nada; el sifón se utiliza tanto para respirar como para la locomoción, expulsando un chorro de agua. Un sistema nervioso complejo y una vista excelente sitúan a los pulpos entre los invertebrados más inteligentes y de mayor diversidad conductual.\nSus hábitats comprenden diversas regiones del océano: arrecifes de coral, aguas pelágicas y el fondo marino; algunas especies viven en la zona intermareal y otras en la abisal. La mayoría de las especies crecen y maduran rápido y son de vida efímera; no suelen pasar de los dos años. Durante la reproducción, el macho utiliza un brazo especialmente adaptado para depositar un paquete de esperma directamente en la cavidad paleal de la hembra, después de lo cual sufre una rápida senescencia y muere pocas semanas después del apareamiento. La hembra coloca los huevos fertilizados en una madriguera y los cuida hasta que eclosionan, y entonces también ella muere. Para defenderse de los depredadores, los pulpos emplean estrategias como la expulsión de tinta, e",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Los octópodos (Octopoda, del griego ὀκτώ oktṓ 'ocho' y πούς podós 'pie') son un orden de moluscos cefalópodos octopodiformes conocidos comúnmente como pulpos.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_509845",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Pulpo_a_la_gallega",
+          "title": "Pulpo a la gallega",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:37:46.350Z",
+          "fragment": "El pulpo a la gallega (en gallego polbo á feira, «pulpo a la feria») es un plato tradicional de Galicia y básico en su gastronomía, aunque su consumo se ha generalizado por toda España. Se trata de un plato festivo elaborado con pulpo cocido entero (generalmente en ollas de cobre) que está presente en las fiestas, ferias y romerías de Galicia, El Bierzo, La Maragateria (León) y Sanabria (pulpo a la sanabresa), Aliste y La Carballeda (Zamora) de ahí su nombre «á feira». La cocción se realiza tradicionalmente por las polbeiras (palabra que designa a las pulperas en gallego), puede servirse en la actualidad como tapa.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "El pulpo a la gallega (en gallego polbo á feira, «pulpo a la feria») es un plato tradicional de Galicia y básico en su gastronomía, aunque su consumo se ha generalizado por toda España.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Los%20pulpos%20tienen%20tres%20corazones%20y%20su%20sangre%20es%20azul.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Los%20pulpos%20tienen%20tres%20corazones%20y%20su%20sangre%20es%20azul."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Los%20pulpos%20tienen%20tres%20corazones%20y%20su%20sangre%20es%20azul."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Los%20pulpos%20tienen%20tres%20corazones%20y%20su%20sangre%20es%20azul."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "Se descartaron citas de la IA que no correspondían a evidencias recuperadas.",
+        "No puedo verificar la exactitud de la afirmación en un pulpo específico."
+      ],
+      "what_would_change": "Nuevas investigaciones sobre la fisiología de los pulpos",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "compatible",
+        "title": "Compatible con el conocimiento establecido",
+        "explanation": "Los pulpos tienen un sistema circulatorio complejo que incluye tres corazones y una sangre azulada.",
+        "principle": "Anatomía y fisiología de los pulpos.",
+        "domains": [
+          "biologia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "La sangre de los pulpos contiene un pigmento llamado hemocianina, que le da un color azul.",
+          "Algunas especies de pulpos tienen tres corazones, que se encargan de bombear la sangre a diferentes partes del cuerpo."
+        ],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo verificar la exactitud de la afirmación en un pulpo específico."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.9,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Octopoda",
+            "url": "https://es.wikipedia.org/wiki/Octopoda",
+            "quote": "Los octópodos (Octopoda, del griego ὀκτώ oktṓ 'ocho' y πούς podós 'pie') son un orden de moluscos cefalópodos octopodiformes conocidos comúnmente como pulpos."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Pulpo a la gallega",
+            "url": "https://es.wikipedia.org/wiki/Pulpo_a_la_gallega",
+            "quote": "El pulpo a la gallega (en gallego polbo á feira, «pulpo a la feria») es un plato tradicional de Galicia y básico en su gastronomía, aunque su consumo se ha generalizado por toda España."
+          }
+        ],
+        "databases": [],
+        "searched": false,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "compatible",
+          "title": "Compatible con el conocimiento establecido",
+          "explanation": "Los pulpos tienen un sistema circulatorio complejo que incluye tres corazones y una sangre azulada.",
+          "principle": "Anatomía y fisiología de los pulpos.",
+          "domains": [
+            "biologia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "La sangre de los pulpos contiene un pigmento llamado hemocianina, que le da un color azul.",
+            "Algunas especies de pulpos tienen tres corazones, que se encargan de bombear la sangre a diferentes partes del cuerpo."
+          ],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo verificar la exactitud de la afirmación en un pulpo específico."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.9,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Octopoda",
+              "url": "https://es.wikipedia.org/wiki/Octopoda",
+              "quote": "Los octópodos (Octopoda, del griego ὀκτώ oktṓ 'ocho' y πούς podós 'pie') son un orden de moluscos cefalópodos octopodiformes conocidos comúnmente como pulpos."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Pulpo a la gallega",
+              "url": "https://es.wikipedia.org/wiki/Pulpo_a_la_gallega",
+              "quote": "El pulpo a la gallega (en gallego polbo á feira, «pulpo a la feria») es un plato tradicional de Galicia y básico en su gastronomía, aunque su consumo se ha generalizado por toda España."
+            }
+          ],
+          "databases": [],
+          "searched": false,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "media",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT).",
+            "Se descartaron citas de la IA que no correspondían a evidencias recuperadas."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "insufficient",
+          "title": "Compatible con lo que se sabe, pero sin confirmar",
+          "case": 4,
+          "case_text": "Posible, pero no documentada",
+          "engines": "se_complementan",
+          "engines_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse.",
+          "argument": [
+            "Que algo sea posible no significa que haya ocurrido: no se han encontrado pruebas documentales."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo verificar la exactitud de la afirmación en un pulpo específico."
+          ],
+          "recommendations": [
+            "Busca la fuente original y si la publican medios o instituciones independientes."
+          ],
+          "alternatives": [],
+          "extraordinary": false,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "media"
+        }
+      },
+      "learn": {
+        "elements": [
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "Los pulpos tienen un sistema circulatorio complejo que incluye tres corazones y una sangre azulada.",
+          "Anatomía y fisiología de los pulpos.",
+          "Pero ojo: La sangre de los pulpos contiene un pigmento llamado hemocianina, que le da un color azul. Algunas especies de pulpos tienen tres corazones, que se encargan de bombear la sangre a diferentes partes del cuerpo."
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

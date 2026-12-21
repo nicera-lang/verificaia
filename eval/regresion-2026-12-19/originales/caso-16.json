@@ -1,0 +1,359 @@
+{
+  "id": "3c11d402-17c7-47ba-9ce0-c461583a11e8",
+  "created_at": "2026-12-19T16:42:18.721Z",
+  "input": {
+    "text": "Un estudio demuestra que consumir un alimento concreto elimina el riesgo de desarrollar cáncer.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "Un estudio demuestra que consumir un alimento concreto elimina el riesgo de desarrollar cáncer.",
+        "normalized_claim": "Un estudio muestra que consumir un alimento específico reduce el riesgo de cáncer.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "ES",
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          95
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "insufficient",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores. Tema sensible (salud): el resultado es siempre provisional y debe revisarlo una persona experta.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "Información insuficiente",
+        "plain": "Compatible con lo que se sabe, pero sin confirmar",
+        "agreement_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "No hay evidencia disponible para apoyar o contradecir la afirmación.",
+        "cited_evidence_ids": [],
+        "confidence": 0,
+        "what_would_change": "Agregar evidencia relacionada con el estudio mencionado",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "wiki_9767",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/C%C3%A1ncer_colorrectal",
+          "title": "Cáncer colorrectal",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:42:20.400Z",
+          "fragment": "El cáncer colorrectal, también llamado cáncer de colon, cáncer de intestino o cáncer rectal, incluye cualquier tipo de neoplasias del colon, recto y apéndice. Se analizan que muchos de los casos de cáncer colorrectal nacen de un pólipo adenomatoso en el colon. Estos crecimientos celulares en forma de seta suelen ser benignos, pero de vez en cuando se vuelven cancerosos con el tiempo. En la mayoría de los casos, el diagnóstico del cáncer localizado se realiza mediante colonoscopia. El tratamiento es por lo general quirúrgico, y en muchos casos es seguido por quimioterapia.",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "El cáncer colorrectal, también llamado cáncer de colon, cáncer de intestino o cáncer rectal, incluye cualquier tipo de neoplasias del colon, recto y apéndice.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_1224421",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Dieta_sana",
+          "title": "Dieta sana",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:42:20.400Z",
+          "fragment": "Una dieta sana o dieta saludable es la práctica de hábitos alimentarios balanceados, adaptados a la edad y al contexto cultural. Los principios fundamentales de una dieta sana son adecuación, equilibrio, moderación y diversidad. \nLa alimentación es un factor determinante de la salud y bienestar a nivel individual, comunitario y del ecosistema. \nEl término «alimentos saludables» se utiliza para describir aquellos productos que contribuyen al mantenimiento de una dieta equilibrada y beneficiosa para la salud. Suelen ser alimentos con un contenido adecuado de nutrientes esenciales, como vitaminas, minerales, fibra y grasas no saturadas, y con bajo aporte de azúcares añadidos, grasas saturadas y sodio. No existe una definición universal y única, ya que el concepto puede variar según criterios culturales, nutricionales y de políticas de salud pública. Organismos como la Organización Mundial de la Salud y la FAO recomiendan priorizar el consumo de frutas, verduras, legumbres, cereales integrales y fuentes de proteínas de origen vegetal o magro como parte de una alimentación saludable.\nEs un proceso automático, producto de la cultura, y a la vez un acto voluntario que está condicionado por diversos tipos de factores que determinan una buena o mala alimentación.\nLa correcta nutrición es uno de los pilares de la salud y el desarrollo, permite reforzar el sistema inmunitario, contraer menos enfermedades y gozar de una mejor salud. La gente sana es más fuerte, más productiva y está en m",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Una dieta sana o dieta saludable es la práctica de hábitos alimentarios balanceados, adaptados a la edad y al contexto cultural.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/Un%20estudio%20muestra%20que%20consumir%20un%20alimento%20espec%C3%ADfico%20reduce%20el%20riesgo%20de%20c%C3%A1ncer.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20Un%20estudio%20muestra%20que%20consumir%20un%20alimento%20espec%C3%ADfico%20reduce%20el%20riesgo%20de%20c%C3%A1ncer."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20Un%20estudio%20muestra%20que%20consumir%20un%20alimento%20espec%C3%ADfico%20reduce%20el%20riesgo%20de%20c%C3%A1ncer."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20Un%20estudio%20muestra%20que%20consumir%20un%20alimento%20espec%C3%ADfico%20reduce%20el%20riesgo%20de%20c%C3%A1ncer."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar PubMed.",
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "Tema de salud: VerificaIA no da consejo médico. Consulta a profesionales sanitarios y fuentes oficiales (Ministerio de Sanidad, OMS).",
+        "No puedo evaluar la calidad del estudio o la validez de los resultados."
+      ],
+      "what_would_change": "Agregar evidencia relacionada con el estudio mencionado",
+      "sensitive_domain": "salud",
+      "plausibility": {
+        "category": "compatible",
+        "title": "Compatible con el conocimiento establecido",
+        "explanation": "La relación entre la dieta y el riesgo de cáncer es un tema de investigación activo en la medicina. Algunos estudios han encontrado que ciertos alimentos pueden reducir el riesgo de cáncer, pero es importante tener en cuenta que la evidencia científica es compleja y puede variar dependiendo del tipo de cáncer y del alimento en cuestión.",
+        "principle": "La dieta y el riesgo de cáncer",
+        "domains": [
+          "biologia",
+          "medicina"
+        ],
+        "contradictions": [],
+        "exceptions": [],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo evaluar la calidad del estudio o la validez de los resultados."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.7,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Cáncer colorrectal",
+            "url": "https://es.wikipedia.org/wiki/C%C3%A1ncer_colorrectal",
+            "quote": "El cáncer colorrectal, también llamado cáncer de colon, cáncer de intestino o cáncer rectal, incluye cualquier tipo de neoplasias del colon, recto y apéndice."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Dieta sana",
+            "url": "https://es.wikipedia.org/wiki/Dieta_sana",
+            "quote": "Una dieta sana o dieta saludable es la práctica de hábitos alimentarios balanceados, adaptados a la edad y al contexto cultural."
+          }
+        ],
+        "databases": [],
+        "searched": false,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "compatible",
+          "title": "Compatible con el conocimiento establecido",
+          "explanation": "La relación entre la dieta y el riesgo de cáncer es un tema de investigación activo en la medicina. Algunos estudios han encontrado que ciertos alimentos pueden reducir el riesgo de cáncer, pero es importante tener en cuenta que la evidencia científica es compleja y puede variar dependiendo del tipo de cáncer y del alimento en cuestión.",
+          "principle": "La dieta y el riesgo de cáncer",
+          "domains": [
+            "biologia",
+            "medicina"
+          ],
+          "contradictions": [],
+          "exceptions": [],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo evaluar la calidad del estudio o la validez de los resultados."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.7,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Cáncer colorrectal",
+              "url": "https://es.wikipedia.org/wiki/C%C3%A1ncer_colorrectal",
+              "quote": "El cáncer colorrectal, también llamado cáncer de colon, cáncer de intestino o cáncer rectal, incluye cualquier tipo de neoplasias del colon, recto y apéndice."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Dieta sana",
+              "url": "https://es.wikipedia.org/wiki/Dieta_sana",
+              "quote": "Una dieta sana o dieta saludable es la práctica de hábitos alimentarios balanceados, adaptados a la edad y al contexto cultural."
+            }
+          ],
+          "databases": [],
+          "searched": false,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "baja",
+          "summary": "Se consultaron 2 servicios (2 no respondieron) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "PubMed",
+              "status": "limite"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar PubMed.",
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "insufficient",
+          "title": "Compatible con lo que se sabe, pero sin confirmar",
+          "case": 4,
+          "case_text": "Posible, pero no documentada",
+          "engines": "se_complementan",
+          "engines_text": "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse.",
+          "argument": [
+            "Que algo sea posible no significa que haya ocurrido: no se han encontrado pruebas documentales."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "PubMed: no se pudo consultar (límite del servicio gratuito).",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo evaluar la calidad del estudio o la validez de los resultados."
+          ],
+          "recommendations": [
+            "Busca la fuente original y si la publican medios o instituciones independientes."
+          ],
+          "alternatives": [],
+          "extraordinary": false,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "La relación entre la dieta y el riesgo de cáncer es un tema de investigación activo en la medicina. Algunos estudios han encontrado que ciertos alimentos pueden reducir el riesgo de cáncer, pero es importante tener en cuenta que la evidencia científica es compleja y puede variar dependiendo del tipo de cáncer y del alimento en cuestión.",
+          "La dieta y el riesgo de cáncer"
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "En temas de ciencia o salud, consulta a sociedades científicas u organismos oficiales, no a una sola persona.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}

@@ -16,7 +16,7 @@ import type { Claim, Evidence, PlausibilityCategory } from "./schemas";
 import type { Label } from "./states";
 import { PLAIN_TEXT } from "./states";
 import type { ReadEvidence } from "./rules";
-import { evidenceQuality, isRetracted, isStrong } from "./rules";
+import { evidenceQuality, isReferenceBacking, isRetracted, isStrong } from "./rules";
 import { isDoubtful } from "./reliability";
 import type { LogicIssue } from "./logic";
 
@@ -33,7 +33,28 @@ export const SPECIALIZATION: Record<Evidence["kind"], string> = {
   reference: "Enciclopedia colaborativa (contexto)",
 };
 
+/** Correspondencia entre la evidencia y lo que se quiere comprobar (v2.6). */
+export type Correspondence = "misma_afirmacion" | "afirmacion_similar" | "contenido_relacionado" | "contexto" | "irrelevante";
+export const CORRESPONDENCE_TEXT: Record<Correspondence, string> = {
+  misma_afirmacion: "Trata la misma afirmación",
+  afirmacion_similar: "Trata una afirmación parecida, no idéntica: no prueba el contenido exacto",
+  contenido_relacionado: "Contenido relacionado (mismo tema): no la demuestra",
+  contexto: "Aporta contexto general",
+  irrelevante: "No trata de esta afirmación",
+};
+/** Pertinencia documental: qué aporta realmente la fuente. */
+export type Pertinence = "demuestra" | "contradice" | "contexto" | "relacionada_insuficiente" | "irrelevante";
+export const PERTINENCE_TEXT: Record<Pertinence, string> = {
+  demuestra: "Respalda directamente la afirmación",
+  contradice: "Contradice directamente la afirmación",
+  contexto: "Aporta contexto científico, histórico o temporal",
+  relacionada_insuficiente: "Relacionada con el tema, pero insuficiente para demostrarla",
+  irrelevante: "Irrelevante: no se usa",
+};
+
 export interface EvidenceAssessment {
+  correspondence: Correspondence;
+  pertinence: Pertinence;
   evidence_type: EvidenceType;
   quality: QualityLevel;
   quality_reasons: string[];
@@ -82,7 +103,19 @@ export function assessEvidence(r: ReadEvidence): EvidenceAssessment {
   if (r.same_claim === "different" && e.kind !== "reference") reasons.push("Trata de un asunto distinto al de la afirmación.");
   if (isDoubtful(e)) { score -= 2; reasons.push("Fuente marcada como dudosa: no se usa como prueba."); }
   const quality: QualityLevel = score >= 2 ? "alta" : score >= 1 ? "media" : "baja";
-  return { evidence_type: type, quality, quality_reasons: reasons, specialization: SPECIALIZATION[e.kind] };
+  const correspondence: Correspondence = e.kind === "statistic"
+    ? (r.stat && r.stat.verdict !== "not_comparable" ? "misma_afirmacion" : "contexto")
+    : r.decided_by === "conclusion_verificador" || r.same_claim === "same" ? "misma_afirmacion"
+    : r.same_claim === "variant" ? "afirmacion_similar"
+    : r.same_claim === "not_applicable" ? "contexto"
+    : pronounces ? "contenido_relacionado" : "irrelevante";
+  const decisive = isStrong(r) || isReferenceBacking(r);
+  const pertinence: Pertinence = decisive && r.stance === "supports" ? "demuestra"
+    : decisive && r.stance === "contradicts" ? "contradice"
+    : correspondence === "irrelevante" ? "irrelevante"
+    : correspondence === "contexto" || e.kind === "reference" ? "contexto"
+    : "relacionada_insuficiente";
+  return { correspondence, pertinence, evidence_type: type, quality, quality_reasons: reasons, specialization: SPECIALIZATION[e.kind] };
 }
 
 export { originGroups } from "./origins";
@@ -210,7 +243,7 @@ export function buildDocumentary(args: {
 
 /* ---------- Motor 3: síntesis ---------- */
 
-export type JointCase = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type JointCase = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export const CASE_TEXT: Record<JointCase, string> = {
   0: "No es una afirmación de hecho comprobable",
   1: "Los dos análisis coinciden",
@@ -220,6 +253,7 @@ export const CASE_TEXT: Record<JointCase, string> = {
   5: "Los dos análisis discrepan",
   6: "Hay fuentes contradictorias",
   7: "Hay una explicación alternativa a investigar",
+  8: "Coincide con el conocimiento establecido y una obra de referencia lo recoge",
 };
 
 export interface JointView {
@@ -227,7 +261,7 @@ export interface JointView {
   title: string;
   case: JointCase;
   case_text: string;
-  engines: "coinciden" | "discrepan" | "se_complementan" | "no_aplica";
+  engines: "coinciden" | "discrepan" | "se_complementan" | "sin_contraste" | "no_aplica";
   engines_text: string;
   argument: string[];
   determinant: string[];
@@ -238,12 +272,29 @@ export interface JointView {
   abstained: boolean;
   provisional: boolean;
   confidence: "alta" | "media" | "baja";
+  /** Relación entre motores: única fuente de verdad para el estado y su texto (v2.6). */
+  relation: { state: RelationState; text: string };
+  /** Qué justifica el grado de confianza (cualitativo, sin porcentajes). */
+  confidence_basis: string[];
+}
+
+/** Estados inequívocos de la relación entre el Motor 1 y el Motor 2. */
+export type RelationState = "coincidencia" | "coincidencia_parcial" | "desacuerdo" | "no_evaluable";
+export const RELATION_TEXT: Record<RelationState, string> = {
+  coincidencia: "Coincidencia: el sentido común y la verificación documental apuntan en la misma dirección.",
+  coincidencia_parcial: "Coincidencia parcial: cada análisis aporta una parte distinta y no se contradicen.",
+  desacuerdo: "Desacuerdo: el sentido común y la verificación documental llegan a conclusiones distintas; se explica por qué.",
+  no_evaluable: "No evaluable: falta información en uno de los dos análisis para compararlos.",
+};
+export function relationOf(engines: JointView["engines"]): RelationState {
+  return engines === "coinciden" ? "coincidencia" : engines === "se_complementan" ? "coincidencia_parcial" : engines === "discrepan" ? "desacuerdo" : "no_evaluable";
 }
 
 const ENGINES_TEXT = {
   coinciden: "El sentido común y la verificación documental apuntan en la misma dirección.",
   discrepan: "El sentido común y la verificación documental no coinciden; se explica por qué.",
   se_complementan: "Un análisis aporta lo que el otro no puede: se combinan sin contradecirse.",
+  sin_contraste: "La verificación documental no encontró pruebas en ningún sentido: solo cuenta el razonamiento de sentido común, que no basta para concluir.",
   no_aplica: "No se comparan: no es una afirmación de hecho o el sentido común no puede evaluarla.",
 } as const;
 
@@ -259,7 +310,7 @@ const joinList = (xs: string[]) => xs.map((x) => x.trim().replace(/[.;]+$/, ""))
 export function synthesize(input: {
   claim: Claim;
   m1: CommonSenseView;
-  doc: { label: Label; provisional: boolean; confidence: "alta" | "media" | "baja" };
+  doc: { label: Label; provisional: boolean; confidence: "alta" | "media" | "baja"; rule?: number };
   readings: ReadEvidence[];
   checks: ServiceCheck[];
 }): JointView {
@@ -282,7 +333,8 @@ export function synthesize(input: {
   let confidence = doc.confidence;
   let extraordinary = false;
 
-  const docDet = [...f.sup, ...f.con].map(describe);
+  const refReadings = readings.filter(isReferenceBacking);
+  const docDet = [...f.sup, ...f.con, ...refReadings.filter((r) => !f.strong.includes(r))].map(describe);
 
   if (NON_FACTUAL.has(claim.claim_type)) {
     jc = 0;
@@ -306,7 +358,17 @@ export function synthesize(input: {
       : "El dato fue cierto en su momento, pero la información más reciente ya no lo sostiene.");
     determinant.push(...docDet);
   } else if (doc.label === "supported") {
-    if (anomaly && f.sup.length > 0) {
+    if (doc.rule === 15) {
+      // Conocimiento establecido documentado (no el sentido común) por una obra de referencia o un artículo.
+      jc = 8; provisional = true; confidence = "media";
+      engines = anomaly ? "discrepan" : m1.category === "compatible" ? "coinciden" : "se_complementan";
+      title = anomaly ? "Parecía extraordinario, pero es un conocimiento documentado" : "Coincide con el conocimiento establecido";
+      argument.push("Una obra de referencia o un artículo científico recoge expresamente la afirmación, con cita literal comprobada.");
+      if (anomaly) argument.push(`El sentido común lo había considerado «${CATEGORY_TEXT[m1.category].toLowerCase()}»: prevalece lo documentado, porque el sentido común orienta pero no demuestra.`);
+      argument.push("No hay una verificación ni una fuente primaria específicas: se considera cierto de forma provisional.");
+      determinant.push(...docDet);
+      recs.push("Si vas a usarlo en un trabajo, cita una fuente especializada (libro de texto, organismo científico).");
+    } else if (anomaly && f.sup.length > 0) {
       jc = 3; engines = "discrepan";
       provisional = true; confidence = "media";
       argument.push(`El sentido común lo consideraba «${CATEGORY_TEXT[m1.category].toLowerCase()}», pero hay pruebas documentales sólidas de que ocurrió.`);
@@ -347,7 +409,7 @@ export function synthesize(input: {
       if (alternatives.length) argument.push(`Antes de descartarlo por completo, se contemplan explicaciones alternativas: ${alternatives.join(", ")}.`);
       determinant.push(...m1.backing.map((b) => `${b.source_name}: «${b.quote}»`));
     } else if (anomaly) {
-      jc = 2; engines = "discrepan";
+      jc = 2; engines = "sin_contraste";
       label = "unproven"; provisional = true; confidence = "baja"; extraordinary = true;
       title = "Extraordinaria: pendiente de verificación";
       argument.push(`El sentido común detecta una anomalía (${CATEGORY_TEXT[m1.category].toLowerCase()}), pero no hay pruebas suficientes para declararla falsa.`);
@@ -379,8 +441,22 @@ export function synthesize(input: {
   }
 
   const abstained = ABSTAIN.has(label);
+  // Confianza cualitativa: se justifica con las evidencias, no con un número.
+  const basis: string[] = [];
+  if (NON_FACTUAL.has(claim.claim_type)) basis.push("No es un hecho comprobable: no se asigna confianza sobre su veracidad.");
+  else {
+    if (f.strong.length) basis.push(`${f.strong.length} ${f.strong.length === 1 ? "evidencia sólida" : "evidencias sólidas"} (fuente fiable, misma afirmación, cita o dato comprobado).`);
+    if (refReadings.length) basis.push(`${refReadings.length} ${refReadings.length === 1 ? "obra de referencia o artículo" : "obras de referencia o artículos"} con cita literal sobre la afirmación.`);
+    if (!f.strong.length && !refReadings.length) basis.push("Ninguna fuente fiable se pronuncia sobre esta afirmación concreta.");
+    if (engines === "discrepan") basis.push("Los dos análisis no coinciden: la confianza se rebaja.");
+    if (provisional) basis.push("Resultado provisional: faltan fuentes primarias o es un tema sensible.");
+    const failedN = input.checks.filter((c) => c.status === "error" || c.status === "limite").length;
+    if (failedN) basis.push(`${failedN} ${failedN === 1 ? "servicio no respondió" : "servicios no respondieron"}: la búsqueda está incompleta.`);
+  }
+  const relState = relationOf(engines);
   return {
-    label, title, case: jc, case_text: CASE_TEXT[jc], engines, engines_text: ENGINES_TEXT[engines],
+    label, title, case: jc, case_text: CASE_TEXT[jc], engines, engines_text: RELATION_TEXT[relState],
+    relation: { state: relState, text: RELATION_TEXT[relState] }, confidence_basis: basis,
     argument, determinant: determinant.slice(0, 6), unknowns: [...new Set(unknowns)].slice(0, 6),
     recommendations: [...new Set(recs)], alternatives, extraordinary, abstained, provisional, confidence,
   };

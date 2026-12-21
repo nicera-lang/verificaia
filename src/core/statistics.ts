@@ -248,11 +248,15 @@ export function detectGeo(text: string, fallback: string): string {
 const W = "[\\p{L}\\p{N}]";
 const word = (body: string) => new RegExp(`(?<!${W})(${body})(?!${W})`, "iu");
 const UP = word("sub(?:i[óo]|e|en|ieron|ido)|aument\\p{L}*|crec\\p{L}*|increment\\p{L}*|dispar\\p{L}*|se elev\\p{L}*|repunt\\p{L}*");
+const GT = word("super[óo]|supera|superaba|superan|superaron|rebas[óo]|rebasa|sobrepas[óo]|sobrepasa|m[áa]s de|m[áa]s del|por encima de(?:l)?|mayor (?:que|del?)");
+const LT = word("menos de(?:l)?|por debajo de(?:l)?|no lleg[óo] a(?:l)?|no llega a(?:l)?|inferior a(?:l)?|no alcanz[óo](?: el| la)?");
 const DOWN = word("baj(?:[óo]|a|an|aron|ado|ando)|ca(?:y[óo]|e|en|ído|yeron)|descend\\p{L}*|disminu\\p{L}*|reduj\\p{L}*|reduc\\p{L}*|desplom\\p{L}*|recort\\p{L}*|retroced\\p{L}*");
 const RATIO = word("duplic\\p{L}*|triplic\\p{L}*|cuadruplic\\p{L}*");
 
 export type ClaimMeasure =
   | { kind: "level"; number: ParsedNumber }
+  /** «superó el 50 %», «más de 6 millones», «menos del 10 %»: un umbral, no una cifra exacta. */
+  | { kind: "threshold"; number: ParsedNumber; op: "gt" | "lt" }
   | { kind: "change"; number: ParsedNumber; direction: "up" | "down"; points: boolean }
   | { kind: "direction"; direction: "up" | "down" }
   | { kind: "ratio"; factor: number }
@@ -270,6 +274,14 @@ export function interpretClaim(text: string): ClaimMeasure {
     return { kind: "ratio", factor: w.startsWith("dupl") ? 2 : w.startsWith("tripl") ? 3 : 4 };
   }
   const nums = extractNumbersWithIndex(t);
+  // Umbrales: la cifra es un límite, no el valor exacto.
+  for (const [re, op] of [[GT, "gt"], [LT, "lt"]] as const) {
+    const m = re.exec(t);
+    if (m) {
+      const after = nums.find((n) => n.index >= m.index + m[0].length && n.index - (m.index + m[0].length) <= 12);
+      if (after) return { kind: "threshold", number: after, op };
+    }
+  }
   const up = UP.exec(t);
   const down = DOWN.exec(t);
   const verb = up && down ? (up.index < down.index ? up : down) : up ?? down;
@@ -300,7 +312,7 @@ export function interpretClaim(text: string): ClaimMeasure {
 /** Indica si una serie puede servir para comprobar esta forma de afirmación. */
 export function seriesFits(series: SeriesDef, m: ClaimMeasure): boolean {
   if (m.kind === "none") return false;
-  if (m.kind === "level") return m.number.unit === series.unit;
+  if (m.kind === "level" || m.kind === "threshold") return m.number.unit === series.unit;
   if (m.kind === "change") return series.unit === "count" ? m.number.unit === "percent" : true;
   return true; // tendencia y proporción sirven para cualquier serie
 }
@@ -388,6 +400,16 @@ export function evaluateStatClaim(m: ClaimMeasure, series: SeriesDef, target: Ob
   const unit = series.unit;
   const empty = { claimed: null, official: target.value, base_official: base?.value ?? null, difference: null, tolerance: null };
   if (m.kind === "none") return { verdict: "not_comparable", kind: "none", ...empty, explanation: m.reason };
+
+  if (m.kind === "threshold") {
+    const ok = m.op === "gt" ? target.value > m.number.value : target.value < m.number.value;
+    const { index: _i, ...c } = m.number;
+    return {
+      verdict: ok ? "matches" : "does_not_match", kind: "threshold", claimed: c, official: target.value, base_official: null,
+      difference: target.value - m.number.value, tolerance: 0,
+      explanation: `${ok ? "Correcto" : "No es correcto"}: el dato oficial de ${target.label} es ${fmt(target.value, unit)}, ${target.value > m.number.value ? "por encima" : target.value < m.number.value ? "por debajo" : "igual"} de ${m.number.raw}.`,
+    };
+  }
 
   if (m.kind === "level") {
     // En series que ya son variaciones (IPC, PIB), "subió un 3 %" es el propio nivel de la tasa.

@@ -11,7 +11,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0f5f73">
   <link rel="canonical" href="https://verificaia.nicera.workers.dev/metodo">
-  <link rel="stylesheet" href="/styles.css?v=2.4.0">
+  <link rel="stylesheet" href="/styles.css?v=2.6.0">
+  <script src="/a11y.js?v=2.6.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -105,19 +106,32 @@
     <p>VerificaIA todavía no analiza vídeos. La ampliación prevista permitiría, siempre en el dispositivo cuando sea posible: extraer fotogramas clave para buscarlos con búsqueda inversa, leer los metadatos del archivo, transcribir el audio para separar sus afirmaciones, y comprobar la procedencia y el contexto (primera publicación, lugar y fecha). La detección automática de vídeos sintéticos no es fiable hoy: se presentaría solo como indicio, nunca como prueba.</p>
 
     <h2>Qué significa cada resultado</h2>
+    <p>Cada afirmación recibe una palabra destacada, una frase que la explica y un consejo. La escala visual va de <strong>Bulo o falso</strong> a <strong>Verdadero</strong>.</p>
     <dl>
-      <dt>Las fuentes lo confirman</dt><dd>Hay evidencia sólida que la apoya.</dd>
-      <dt>Las fuentes lo contradicen</dt><dd>Hay evidencia sólida en contra. Nunca se usa solo porque no se encuentren datos.</dd>
-      <dt>Tiene parte de verdad, pero engaña</dt><dd>Contiene datos ciertos pero omite o altera contexto importante.</dd>
-      <dt>No hemos encontrado pruebas</dt><dd>Se buscó en fuentes adecuadas y no hay evidencia suficiente.</dd>
-      <dt>Las fuentes fiables no se ponen de acuerdo</dt><dd>Hay fuentes sólidas en ambos sentidos, o reglas e IA llegan a conclusiones opuestas.</dd>
-      <dt>Fue cierto, pero ya no</dt><dd>El dato correspondía a otro periodo.</dd>
-      <dt>Es humor, no una noticia</dt><dd>Sátira o parodia.</dd>
-      <dt>Es una opinión, no un dato</dt><dd>Un juicio de valor no se verifica como un hecho.</dd>
-      <dt>Habla del futuro</dt><dd>Una predicción no se puede comprobar todavía.</dd>
-      <dt>No se puede comprobar con datos</dt><dd>Es demasiado vaga.</dd>
-      <dt>No tenemos datos suficientes</dt><dd>No es responsable dar una evaluación con lo encontrado.</dd>
+      <dt><strong>Bulo</strong></dt><dd>Lo ha desmentido un verificador profesional sobre la misma afirmación, o choca con conocimientos científicos consolidados y respaldados con artículos.</dd>
+      <dt><strong>Falso</strong></dt><dd>Los datos oficiales (INE, Eurostat) no coinciden con la cifra. Una cifra equivocada no se llama «bulo».</dd>
+      <dt><strong>Engañoso</strong></dt><dd>Tiene parte de verdad, pero exagera, omite contexto o el dato ya no está vigente.</dd>
+      <dt><strong>No verificado</strong></dt><dd>No se han encontrado pruebas suficientes ni a favor ni en contra. <strong>No significa falso:</strong> la ausencia de pruebas no demuestra la falsedad. Por eso VerificaIA no lo llama «desinformación», y aconseja no compartirlo hasta comprobarlo.</dd>
+      <dt><strong>Verdadero</strong></dt><dd>Fuentes fiables lo confirman. Si solo lo recoge una obra de referencia o varios medios sin fuente primaria, se marca como provisional.</dd>
+      <dt><strong>Mayoritariamente cierto</strong> y <strong>Parcialmente cierto</strong></dt><dd>Solo cuando un verificador publica esa conclusión sobre la misma afirmación («mostly true», «verdad a medias»).</dd>
+      <dt><strong>No verificable</strong></dt><dd>Le faltan datos esenciales (quién, qué, dónde o cuándo) para saber qué comprobar.</dd>
+      <dt><strong>En disputa</strong></dt><dd>Fuentes fiables dicen cosas incompatibles.</dd>
+      <dt><strong>Opinión</strong>, <strong>Predicción</strong> y <strong>Humor</strong></dt><dd>No son hechos que se puedan declarar verdaderos o falsos.</dd>
     </dl>
+    <h3>Verificaciones publicadas</h3>
+    <p>Si un verificador ya ha revisado la misma afirmación (con un alto número de palabras en común y sin que una frase niegue lo que la otra afirma) y su conclusión es inequívoca («Falso», «Engañoso», «Verdadero»…), VerificaIA usa esa conclusión directamente y enlaza el desmentido. Las verificaciones se buscan con la frase completa, con sus palabras clave en cualquier idioma y, si no aparece nada, en inglés.</p>
+    <h3>Cómo se decide (versión 2.6)</h3>
+    <ul>
+      <li><strong>El sentido común orienta, pero no demuestra.</strong> El Motor 1 valora si algo es plausible; solo las fuentes (Motor 2) pueden confirmarlo o desmentirlo.</li>
+      <li><strong>Conocimiento establecido.</strong> Un dato general (no un suceso con fecha o lugar) puede confirmarse o desmentirse, de forma provisional, si una obra de referencia o un artículo científico lo recoge expresamente con una cita literal comprobada, aunque ningún verificador lo haya revisado. No se aplica a temas de salud, elecciones o derecho.</li>
+      <li><strong>Pertinencia de cada fuente.</strong> Cada evidencia se clasifica como: respalda directamente, contradice directamente, aporta contexto, relacionada pero insuficiente o irrelevante. Las irrelevantes no se usan para justificar el resultado.</li>
+      <li><strong>Contenido parecido no es prueba.</strong> La verificación de otro vídeo, otra foto u otra publicación parecida aporta contexto, pero no demuestra la afirmación exacta; se indica expresamente.</li>
+      <li><strong>Abstención razonada.</strong> «Sin evidencias suficientes» se usa cuando se ha buscado y no hay pruebas adecuadas; la falta de una verificación previa no basta para abstenerse si hay otras fuentes que consultar.</li>
+      <li><strong>Coherencia.</strong> La relación entre motores (coincidencia, coincidencia parcial, desacuerdo o no evaluable) y su texto salen del mismo estado. Antes de mostrar un resultado se comprueba que «verdadero» y «falso» tienen pruebas detrás; si no, se corrige al estado más prudente y se avisa.</li>
+      <li><strong>Confianza cualitativa.</strong> Se muestra como alta, media o baja, con su justificación. No es una probabilidad de veracidad y aún no está calibrada.</li>
+    </ul>
+    <h3>Textos en otros idiomas</h3>
+    <p>Puedes pegar textos en inglés, portugués, francés, catalán, italiano, alemán y otros idiomas. Cada afirmación se muestra literal, en su idioma, junto a su traducción al español, que es la que se comprueba. La traducción la hace la IA: revisa que sea fiel.</p>
 
     <h2>Privacidad</h2>
     <ul>

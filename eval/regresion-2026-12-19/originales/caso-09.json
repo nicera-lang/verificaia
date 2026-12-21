@@ -1,0 +1,472 @@
+{
+  "id": "f535c595-114b-49e1-8f88-1220f00244fb",
+  "created_at": "2026-12-19T16:40:03.183Z",
+  "input": {
+    "text": "La NASA ha descubierto un segundo satélite natural de la Tierra que permanecerá junto a nuestro planeta durante décadas.",
+    "country": "ES",
+    "reference_date": null,
+    "article": null
+  },
+  "extraction": {
+    "claims": [
+      {
+        "id": "c1",
+        "claim_text": "La NASA ha descubierto un segundo satélite natural de la Tierra que permanecerá junto a nuestro planeta durante décadas.",
+        "normalized_claim": "La NASA ha descubierto un segundo satélite natural de la Tierra.",
+        "claim_type": "factual",
+        "temporal_scope": null,
+        "geographic_scope": "US",
+        "checkworthy": 0.9,
+        "span": [
+          0,
+          120
+        ]
+      }
+    ],
+    "dropped_claims": 0,
+    "injection_suspected": false,
+    "hidden_content_removed": false,
+    "limitations": [],
+    "headline_check": null,
+    "versions": {
+      "pipeline": "2.4.0",
+      "policy": "rules-2026.12-v4",
+      "prompts": {
+        "extract": "extract-v1",
+        "query": "query-v1",
+        "read": "read-v3",
+        "judge": "judge-v3",
+        "plausibility": "plaus-v2",
+        "headline": "headline-v1"
+      },
+      "llm": "workers-ai+mistral",
+      "mode": "live"
+    }
+  },
+  "assessments": [
+    {
+      "claim_id": "c1",
+      "final": {
+        "label": "unproven",
+        "provisional": true,
+        "agreement": "coinciden",
+        "confidence": "baja",
+        "confidence_note": "Certeza orientativa: aún no está calibrada con datos etiquetados por verificadores.",
+        "doubtful": false,
+        "doubtful_sources": [],
+        "technical": "No demostrada",
+        "plain": "Extraordinaria: pendiente de verificación",
+        "agreement_text": "El sentido común y la verificación documental no coinciden; se explica por qué."
+      },
+      "rules": {
+        "label": "insufficient",
+        "rule": 12,
+        "reasons": [
+          "Esta versión no tiene todavía fuentes para este tema; solo se buscaron verificaciones previas."
+        ],
+        "abstention_reason": "no_relevant_evidence",
+        "policy_version": "rules-2026.12-v4"
+      },
+      "llm": {
+        "label": "insufficient",
+        "rationale": "No se proporciona ninguna evidencia que respalde la afirmación de que la NASA ha descubierto un segundo satélite natural de la Tierra.",
+        "cited_evidence_ids": [],
+        "confidence": 0.8,
+        "what_would_change": "Evidencia que confirme la existencia de un segundo satélite natural de la Tierra descubierto por la NASA",
+        "abstained": false,
+        "dropped_citations": [],
+        "model": "workers-ai+mistral"
+      },
+      "evidence": [
+        {
+          "id": "oa_W2316342325",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Public Culture (2014)",
+          "url": "https://doi.org/10.1215/08992363-2392057",
+          "title": "Satellite Planetarity and the Ends of the Earth",
+          "published_at": "2014",
+          "retrieved_at": "2026-12-19T16:40:05.080Z",
+          "fragment": "This essay examines the militarization of extraterrestrial and extraterritorial spaces such as the high seas, outer space, and Antarctica since the onset of the Cold War. While environmental studies has generally focused on national topographies, this essay instead imagines the earth through visual tropes of the extraterrestrial. Mapping these “outer spaces”—terrae incognitae—within and outside the earth has been key to our modern understanding of the planet and to visualizing the global environment, including climate change. Turning to the militarization of outer space and Antarctica, the essay examines satellite vision produced by the Cold War systems of surveillance, particularly as inscribed by New Zealand author James George. The conclusion of the essay turns to ways these technologies are constitutive of visions of the global in the Anthropocene.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W2984191471",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Springer eBooks (2019)",
+          "url": "https://doi.org/10.1007/978-981-32-9915-3_3",
+          "title": "Remote Sensing Satellites for Digital Earth",
+          "published_at": "2019",
+          "retrieved_at": "2026-12-19T16:40:05.080Z",
+          "fragment": "The term remote sensing became common after 1962 and generally refers to nonintrusive Earth observation using electromagnetic waves from a platform some distance away from the object of the study. After more than five decades of development, humankind can now use different types of optical and microwave sensors to obtain large datasets with high precision and high resolution for the atmosphere, ocean, and land. The frequency of data acquisition ranges from once per month to once per minute, the spatial resolution ranges from kilometer to centimeter scales, and the electromagnetic spectrum covers wavebands ranging from visible light to microwave wavelengths. Technological progress in remote sensing sensors enables us to obtain data on the global scale, remarkably expanding humanity’s understanding of its own living environment from spatial and temporal perspectives, and provides an increasing number of data resources for Digital Earth. This chapter introduces the developments and trends in remote sensing satellites around the world.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Book Chapter"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": null,
+          "quote_valid": false,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "oa_W3161635463",
+          "kind": "scientific",
+          "source_name": "OpenAlex · Scientific Reports (2021)",
+          "url": "https://doi.org/10.1038/s41598-021-89909-7",
+          "title": "Satellite mega-constellations create risks in Low Earth Orbit, the atmosphere and on Earth",
+          "published_at": "2021",
+          "retrieved_at": "2026-12-19T16:40:05.080Z",
+          "fragment": "The rapid development of mega-constellations risks multiple tragedies of the commons, including tragedies to ground-based astronomy, Earth orbit, and Earth's upper atmosphere. Moreover, the connections between the Earth and space environments are inadequately taken into account by the adoption of a consumer electronic model applied to space assets. For example, we point out that satellite re-entries from the Starlink mega-constellation alone could deposit more aluminum into Earth's upper atmosphere than what is done through meteoroids; they could thus become the dominant source of high-altitude alumina. Using simple models, we also show that untracked debris will lead to potentially dangerous on-orbit collisions on a regular basis due to the large number of satellites within mega-constellation orbital shells. The total cross-section of satellites in these constellations also greatly increases the risk of impacts due to meteoroids. De facto orbit occupation by single actors, inadequate regulatory frameworks, and the possibility of free-riding exacerbate these risks. International cooperation is urgently needed, along with a regulatory system that takes into account the effects of tens of thousands of satellites.",
+          "rating": null,
+          "data": null,
+          "pub_types": [
+            "Journal Article"
+          ],
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Estudio o artículo aislado: no basta por sí solo."
+          ],
+          "specialization": "Publicación académica",
+          "stance": "neutral",
+          "quote": "The rapid development of mega-constellations risks multiple tragedies of the commons, including tragedies to ground-based astronomy, Earth orbit, and Earth's upper atmosphere.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Artículo académico indexado (PubMed, OpenAlex o Europe PMC)."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Consultado para el principio científico; no lo respalda con cita"
+        },
+        {
+          "id": "wiki_5154229",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Otros_sat%C3%A9lites_naturales_de_la_Tierra",
+          "title": "Otros satélites naturales de la Tierra",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:40:06.292Z",
+          "fragment": "Los otros satélites naturales de la Tierra son aquellos satélites naturales diferentes a la Luna que presuntamente orbitan la Tierra. Durante varias décadas se han propuesto varios candidatos, pero se han descartado todos ellos. La Luna es, de momento, el único cuerpo astronómico conocido como satélite natural de la Tierra.\nDurante siglos XIX y XX algunos astrónomos propusieron honestamente algunos objetos espaciales como candidatos para una «segunda luna» para la Tierra; sin embargo, también se realizaron propuestas sin base científica y algún que otro fraude. Todos los casos, los honestos y los fraudulentos, fueron finalmente descartados.\nA pesar de que la Luna es el único satélite natural conocido de la Tierra, hay una serie de objetos cercanos a la Tierra, con órbitas que se encuentran en resonancia con la Tierra. Estos pueden ser confundidos con satélites naturales y a veces podría referirse a ellos como \"segundas lunas\". Cuasisatélites, como (3753) Cruithne, orbitan al Sol en resonancia 1:1 con la Tierra y parecen orbitar la Tierra a partir de un marco de referencia extrusionador. Troyanos de la Tierra, como 2010 TK7, siguen el mismo camino orbital de la Tierra, ya sea antes o después, en las proximidades de la Tierra y el Sol, en los puntos 4 y 5 punto de Lagrange. Los objetos pequeños en órbita alrededor del Sol también pueden caer temporalmente en órbitas alrededor de la Tierra, convirtiéndose en \"satélites\" de carácter temporal.\nHa habido grandes búsquedas genéricas",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "Los otros satélites naturales de la Tierra son aquellos satélites naturales diferentes a la Luna que presuntamente orbitan la Tierra.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        },
+        {
+          "id": "wiki_65659",
+          "kind": "reference",
+          "source_name": "Wikipedia en español",
+          "url": "https://es.wikipedia.org/wiki/Sat%C3%A9lite_artificial",
+          "title": "Satélite artificial",
+          "published_at": null,
+          "retrieved_at": "2026-12-19T16:40:06.292Z",
+          "fragment": "En el contexto de los vuelos espaciales, un satélite artificial o, solamente, satélite, es un objeto que ha sido puesto en la órbita de algún cuerpo celeste intencionadamente. Estos objetos se llaman satélites «artificiales» para distinguirlos de los satélites «naturales» —como la Luna— y generalmente recogen información para luego transmitirla.\nEl 4 de octubre de 1957 la Unión Soviética lanzó el primer satélite artificial, el Sputnik 1. Desde entonces, alrededor de unos 8.900 satélites han sido lanzados por más de 40 países. Según una estimación hecha en 2018, unos 5000 permanecen en órbita. De ellos, unos 1900 estaban operativos, mientras que el resto ha cumplido con su vida útil y se ha convertido en basura espacial. En 2026, SpaceX operaba más de 11,000 satélites en su red Starlink, excediendo por sí misma el total de todos los satélites enviados por el resto del mundo en los sesenta años anteriores.\nLos satélites artificiales se utilizan para muchos propósitos. Entre las modalidades más frecuentes se incluyen a los satélites de observación terrestre tanto civiles como militares, satélites de comunicaciones, satélites de navegación, satélites meteorológicos, observatorio espaciales. Las estaciones espaciales y las naves espaciales en órbita también son satélites. \nSe diferencian de las sondas espaciales en que estas se envían al espacio profundo, no tienen retorno y no orbitan, en principio, ningún astro, sin embargo, más de una docena de sondas han sido situadas en órbit",
+          "rating": null,
+          "data": null,
+          "evidence_type": "contexto",
+          "quality": "baja",
+          "quality_reasons": [
+            "Obra de referencia colaborativa: sirve de contexto, no de prueba."
+          ],
+          "specialization": "Enciclopedia colaborativa (contexto)",
+          "stance": "neutral",
+          "quote": "En el contexto de los vuelos espaciales, un satélite artificial o, solamente, satélite, es un objeto que ha sido puesto en la órbita de algún cuerpo celeste intencionadamente.",
+          "quote_valid": true,
+          "same_claim": "not_applicable",
+          "stat": null,
+          "reliability": {
+            "level": "fiable",
+            "reasons": [
+              "Obra de referencia colaborativa: solo se usa como contexto."
+            ]
+          },
+          "engine": "sentido_comun",
+          "role": "Contexto complementario"
+        }
+      ],
+      "verifier_links": [
+        {
+          "name": "Google Fact Check Explorer",
+          "url": "https://toolbox.google.com/factcheck/explorer/search/La%20NASA%20ha%20descubierto%20un%20segundo%20sat%C3%A9lite%20natural%20de%20la%20Tierra.;hl=es"
+        },
+        {
+          "name": "Newtral",
+          "url": "https://duckduckgo.com/?q=site%3Anewtral.es%20La%20NASA%20ha%20descubierto%20un%20segundo%20sat%C3%A9lite%20natural%20de%20la%20Tierra."
+        },
+        {
+          "name": "Maldita.es",
+          "url": "https://duckduckgo.com/?q=site%3Amaldita.es%20La%20NASA%20ha%20descubierto%20un%20segundo%20sat%C3%A9lite%20natural%20de%20la%20Tierra."
+        },
+        {
+          "name": "EFE Verifica",
+          "url": "https://duckduckgo.com/?q=site%3Averifica.efe.com%20La%20NASA%20ha%20descubierto%20un%20segundo%20sat%C3%A9lite%20natural%20de%20la%20Tierra."
+        }
+      ],
+      "limitations": [
+        "No se pudo consultar la cobertura de prensa (GDELT).",
+        "No puedo verificar la autenticidad de la afirmación o la fuente de la información.",
+        "Sentido común: extraordinaria: necesita pruebas sólidas. Busca la fuente original antes de creerlo o compartirlo."
+      ],
+      "what_would_change": "Evidencia que confirme la existencia de un segundo satélite natural de la Tierra descubierto por la NASA",
+      "sensitive_domain": null,
+      "plausibility": {
+        "category": "extraordinary",
+        "title": "Extraordinaria: necesita pruebas sólidas",
+        "explanation": "La existencia de un segundo satélite natural de la Tierra es posible, pero no ha sido confirmado por la NASA o la comunidad científica. Si se descubre un segundo satélite, sería un fenómeno interesante que requeriría una explicación científica.",
+        "principle": "La órbita de los satélites naturales de la Tierra y la estabilidad de su movimiento.",
+        "domains": [
+          "fisica",
+          "geografia",
+          "ciencia"
+        ],
+        "contradictions": [],
+        "exceptions": [
+          "El descubrimiento de un segundo satélite natural de la Tierra podría ser explicado por la existencia de un objeto pequeño y no luminoso que orbita la Tierra, como un asteroide o un trozo de meteorito."
+        ],
+        "alternative_explanations": [],
+        "limitations": [
+          "No puedo verificar la autenticidad de la afirmación o la fuente de la información."
+        ],
+        "logic_issues": [],
+        "satire_suspected": false,
+        "confidence": 0.6,
+        "backing": [],
+        "context": [
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Otros satélites naturales de la Tierra",
+            "url": "https://es.wikipedia.org/wiki/Otros_sat%C3%A9lites_naturales_de_la_Tierra",
+            "quote": "Los otros satélites naturales de la Tierra son aquellos satélites naturales diferentes a la Luna que presuntamente orbitan la Tierra."
+          },
+          {
+            "source_name": "Wikipedia en español",
+            "title": "Satélite artificial",
+            "url": "https://es.wikipedia.org/wiki/Sat%C3%A9lite_artificial",
+            "quote": "En el contexto de los vuelos espaciales, un satélite artificial o, solamente, satélite, es un objeto que ha sido puesto en la órbita de algún cuerpo celeste intencionadamente."
+          }
+        ],
+        "databases": [
+          "OpenAlex"
+        ],
+        "searched": true,
+        "evaluated_by": "ia_y_reglas"
+      },
+      "engines": {
+        "common_sense": {
+          "category": "extraordinary",
+          "title": "Extraordinaria: necesita pruebas sólidas",
+          "explanation": "La existencia de un segundo satélite natural de la Tierra es posible, pero no ha sido confirmado por la NASA o la comunidad científica. Si se descubre un segundo satélite, sería un fenómeno interesante que requeriría una explicación científica.",
+          "principle": "La órbita de los satélites naturales de la Tierra y la estabilidad de su movimiento.",
+          "domains": [
+            "fisica",
+            "geografia",
+            "ciencia"
+          ],
+          "contradictions": [],
+          "exceptions": [
+            "El descubrimiento de un segundo satélite natural de la Tierra podría ser explicado por la existencia de un objeto pequeño y no luminoso que orbita la Tierra, como un asteroide o un trozo de meteorito."
+          ],
+          "alternative_explanations": [],
+          "limitations": [
+            "No puedo verificar la autenticidad de la afirmación o la fuente de la información."
+          ],
+          "logic_issues": [],
+          "satire_suspected": false,
+          "confidence": 0.6,
+          "backing": [],
+          "context": [
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Otros satélites naturales de la Tierra",
+              "url": "https://es.wikipedia.org/wiki/Otros_sat%C3%A9lites_naturales_de_la_Tierra",
+              "quote": "Los otros satélites naturales de la Tierra son aquellos satélites naturales diferentes a la Luna que presuntamente orbitan la Tierra."
+            },
+            {
+              "source_name": "Wikipedia en español",
+              "title": "Satélite artificial",
+              "url": "https://es.wikipedia.org/wiki/Sat%C3%A9lite_artificial",
+              "quote": "En el contexto de los vuelos espaciales, un satélite artificial o, solamente, satélite, es un objeto que ha sido puesto en la órbita de algún cuerpo celeste intencionadamente."
+            }
+          ],
+          "databases": [
+            "OpenAlex"
+          ],
+          "searched": true,
+          "evaluated_by": "ia_y_reglas"
+        },
+        "documentary": {
+          "label": "insufficient",
+          "title": "No tenemos datos suficientes para decir nada",
+          "provisional": true,
+          "agreement": "Coinciden reglas e IA",
+          "confidence": "baja",
+          "summary": "Se consultaron 2 servicios (1 no respondió) y ninguna fuente se pronuncia sobre la afirmación.",
+          "confirmations": [],
+          "refutations": [],
+          "independent_origins": 0,
+          "origin_groups": [],
+          "checks": [
+            {
+              "service": "IA de sentido común",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Bases académicas (OpenAlex)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Wikipedia (contexto)",
+              "status": "con_resultados"
+            },
+            {
+              "service": "Google Fact Check Tools",
+              "status": "sin_resultados"
+            },
+            {
+              "service": "Prensa mundial (GDELT)",
+              "status": "error"
+            },
+            {
+              "service": "IA de verificación (segundo juez)",
+              "status": "con_resultados"
+            }
+          ],
+          "search_limitations": [
+            "No se pudo consultar la cobertura de prensa (GDELT)."
+          ],
+          "temporal": {
+            "event_period": null,
+            "published_at": null,
+            "modified_at": null,
+            "data_period": null,
+            "current_period": null,
+            "at_publication": null,
+            "current": null,
+            "note": null
+          }
+        },
+        "joint": {
+          "label": "unproven",
+          "title": "Extraordinaria: pendiente de verificación",
+          "case": 2,
+          "case_text": "Anomalía sin pruebas suficientes: extraordinaria y pendiente de verificación",
+          "engines": "discrepan",
+          "engines_text": "El sentido común y la verificación documental no coinciden; se explica por qué.",
+          "argument": [
+            "El sentido común detecta una anomalía (extraordinaria: necesita pruebas sólidas), pero no hay pruebas suficientes para declararla falsa.",
+            "Una noticia no es falsa porque parezca absurda: hace falta investigarla.",
+            "Podría ser posible si: El descubrimiento de un segundo satélite natural de la Tierra podría ser explicado por la existencia de un objeto pequeño y no luminoso que orbita la Tierra, como un asteroide o un trozo de meteorito."
+          ],
+          "determinant": [],
+          "unknowns": [
+            "No se ha encontrado una fuente primaria que documente directamente el hecho.",
+            "Prensa mundial (GDELT): no se pudo consultar (error).",
+            "La afirmación no indica cuándo ocurrió.",
+            "No puedo verificar la autenticidad de la afirmación o la fuente de la información."
+          ],
+          "recommendations": [
+            "Busca la publicación original, fotos o vídeos con su procedencia y confirmación de autoridades o especialistas."
+          ],
+          "alternatives": [],
+          "extraordinary": true,
+          "abstained": true,
+          "provisional": true,
+          "confidence": "baja"
+        }
+      },
+      "learn": {
+        "elements": [
+          "Cuenta algo muy sorprendente: lo extraordinario necesita pruebas extraordinarias.",
+          "No dice cuándo ocurrió: un hecho real de otra época puede presentarse como actual."
+        ],
+        "techniques": [],
+        "knowledge": [
+          "La existencia de un segundo satélite natural de la Tierra es posible, pero no ha sido confirmado por la NASA o la comunidad científica. Si se descubre un segundo satélite, sería un fenómeno interesante que requeriría una explicación científica.",
+          "La órbita de los satélites naturales de la Tierra y la estabilidad de su movimiento.",
+          "Pero ojo: El descubrimiento de un segundo satélite natural de la Tierra podría ser explicado por la existencia de un objeto pequeño y no luminoso que orbita la Tierra, como un asteroide o un trozo de meteorito."
+        ],
+        "steps": [
+          "Para un momento: si te ha provocado una emoción fuerte, es buen momento para comprobar.",
+          "Busca quién lo publicó primero y si lo cuentan medios o instituciones independientes.",
+          "Busca fotos o vídeos originales y haz una búsqueda inversa de imagen (Google Lens, TinEye) para ver si son de otro lugar o de otra fecha.",
+          "Consulta si ya lo han verificado Maldita.es, Newtral, EFE Verifica o Google Fact Check Explorer."
+        ],
+        "note": "Cualquiera puede creerse o compartir una información falsa: lo importante es aprender a comprobarla."
+      },
+      "versions": {
+        "pipeline": "2.4.0",
+        "policy": "rules-2026.12-v4",
+        "prompts": {
+          "extract": "extract-v1",
+          "query": "query-v1",
+          "read": "read-v3",
+          "judge": "judge-v3",
+          "plausibility": "plaus-v2",
+          "headline": "headline-v1"
+        },
+        "llm": "workers-ai+mistral",
+        "mode": "live"
+      }
+    }
+  ],
+  "pending": false
+}
