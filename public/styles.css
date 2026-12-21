@@ -80,7 +80,6 @@ textarea, select, input[type="date"], input[type="password"], input[type="file"]
 }
 .grid-2 { display: grid; grid-template-columns: 1fr; gap: 0 1rem; }
 @media (min-width: 40rem) { .grid-2 { grid-template-columns: 1fr 1fr; } }
-.byok summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: .5rem 0; }
 
 .btn { font: inherit; font-weight: 600; min-height: 44px; padding: .6rem 1.1rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
 .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
@@ -373,6 +372,8 @@ table.series { width: auto; }
 .verdict-sentence { margin: 0 0 .35rem; font-size: 1.1rem; }
 .verdict-sentence strong { font-weight: 800; }
 .verdict-advice { margin: 0; font-weight: 600; }
+.verdict-basis { margin: 0 0 .5rem; }
+.verdict-basis.hint { font-style: italic; }
 .verdict-danger { border-color: var(--bad); background: var(--error-bg); }
 .verdict-danger .verdict-main > svg, .verdict-danger .verdict-word, .verdict-danger .verdict-sentence strong { color: var(--bad); }
 .verdict-warning { border-color: var(--warn); background: var(--warn-bg); }
@@ -422,3 +423,46 @@ html.hc a { text-decoration-thickness: 2px; }
 html.hc .verdict-card { border-width: 3px; border-left-width: .75rem; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { .a11y-bar { display: none; } .full-analysis[open] summary, .full-analysis summary { display: none; } .full-analysis > * { display: block; } }
+
+/* ---------- v2.7: diseño, compartir, confianza y estado ---------- */
+@media (min-width: 900px) { .site-header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: saturate(1.2) blur(6px); } }
+@supports not (backdrop-filter: blur(6px)) { .site-header { background: var(--bg); } }
+#analizar > h1 { font-size: clamp(1.8rem, 1.2rem + 2.4vw, 2.6rem); letter-spacing: -.02em; margin-top: 1.25rem; }
+.lead { font-size: 1.12rem; max-width: 62ch; }
+.card { box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 18px rgb(15 95 115 / .06); }
+.verdict-card { box-shadow: 0 2px 10px rgb(0 0 0 / .05); }
+.btn { transition: background-color .15s, border-color .15s, box-shadow .15s; }
+.btn:focus-visible, .chip:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.author-line { margin: 0 0 .5rem; color: var(--text); }
+/* Confianza */
+.trust-line { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: .5rem 0 0; padding: .6rem .8rem; border: 1px dashed var(--border); border-radius: 10px; font-size: .92rem; color: var(--muted); }
+.trust-line strong { color: var(--text); }
+/* Espera visible */
+.progress-wrap { margin: .75rem 0; }
+#progress-bar { width: 100%; height: 12px; accent-color: var(--primary); }
+#progress-text { margin: .35rem 0 0; }
+/* Compartir */
+.share-box { border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1rem 1rem; margin: 1rem 0; background: var(--surface); }
+.share-box h3 { margin: .25rem 0 .25rem; }
+.share-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.share-buttons .btn { display: inline-flex; align-items: center; text-decoration: none; }
+.btn-social { color: #fff; border-color: transparent; }
+.btn-social[aria-disabled="true"], .btn-social[disabled] { opacity: .55; pointer-events: none; }
+.social-whatsapp { background: #1a7f37; }
+.social-x { background: #111; }
+.social-telegram { background: #1f6fa8; }
+.social-facebook { background: #1b56b3; }
+.social-instagram { background: #a3266b; }
+.btn-social:hover { filter: brightness(1.08); }
+/* Idioma */
+.lang-label { font-weight: 700; }
+#lang-select { min-height: 44px; border: 2px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; padding: 0 .4rem; }
+/* Páginas de calidad y estado */
+.toc ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding-left: 1.1rem; }
+.status-list { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; }
+.status-list dt { font-weight: 700; }
+.status-list dd { margin: 0; }
+.shared-sub { font-weight: 400; font-size: .95rem; color: var(--muted); }
+html.hc .btn-social { background: #000; color: #fff; border: 2px solid #000; }
+@media print { .share-box, .trust-line a { display: none; } }
+section[id], h2[id] { scroll-margin-top: 5rem; }

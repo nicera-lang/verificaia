@@ -16,10 +16,9 @@ export interface Reliability {
 }
 
 /**
- * Verificadores profesionales conocidos (dominios). SUPUESTO A REVISAR:
- * lista inicial de organizaciones de verificación reconocidas; conviene
- * contrastarla con el registro de firmantes de la IFCN y el EFCSN y
- * ampliarla. Un verificador que no esté aquí se marca como dudoso para que
+ * Verificadores profesionales conocidos (dominios). Revisada el
+ * 21/12/2026 contra el registro del EFCSN (ver EFCSN_VERIFIED); pendiente de
+ * contrastar con el registro de firmantes de la IFCN. Se revisa cada trimestre. Un verificador que no esté aquí se marca como dudoso para que
  * la persona compruebe quién lo publica; no significa que mienta.
  */
 export const KNOWN_FACTCHECKERS = [
@@ -52,6 +51,22 @@ export const KNOWN_FACTCHECKERS = [
   "rtve.es",
   // Dominio reservado (RFC 2606) que usa el modo demostración.
   "example.org",
+];
+
+/** Fecha de la última revisión de la lista de verificadores contra los registros públicos. */
+export const FACTCHECKERS_REVIEWED_AT = "2026-12-21";
+
+/**
+ * Dominios de la lista anterior cuya organización figura como miembro
+ * verificado del EFCSN (members.efcsn.com/signatories, consultado el
+ * 21/12/2026). El resto queda pendiente de contrastar con el registro de la
+ * IFCN, que no se pudo leer de forma automática; no se marcan como dudosos.
+ */
+export const EFCSN_VERIFIED = [
+  "newtral.es", "maldita.es", "verifica.efe.com", "efe.com", "verificat.cat",
+  "factual.afp.com", "factcheck.afp.com", "afp.com", "correctiv.org", "fullfact.org",
+  "facta.news", "pagellapolitica.it", "poligrafo.sapo.pt", "leadstories.com",
+  "sciencefeedback.co", "healthfeedback.org",
 ];
 
 /** Tipos de publicación con poco peso como prueba por sí solos. */

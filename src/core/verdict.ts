@@ -33,6 +33,44 @@ export interface PlainVerdict {
   tone: "danger" | "warning" | "neutral" | "success" | "info";
   icon: "cross" | "warning" | "question" | "check" | "scale" | "comment" | "clock" | "smile";
   provisional: boolean;
+  /**
+   * En qué se apoya el veredicto: la fuente concreta, con enlace y fecha.
+   * Los veredictos firmes («Bulo», «Falso», «Verdadero»…) solo se muestran
+   * como firmes cuando hay una base enlazable; si no, quedan como provisionales.
+   */
+  basis?: VerdictBasis | null;
+}
+
+export interface VerdictBasis {
+  /** Frase corta para mostrar: «Desmentido por Maldita.es». */
+  text: string;
+  source_name: string;
+  url: string;
+  /** Fecha de publicación de la fuente (AAAA-MM-DD), si se conoce. */
+  date: string | null;
+  kind: "factcheck" | "statistic" | "scientific" | "news" | "reference";
+}
+
+/** Claves de veredicto que afirman algo con firmeza y, por tanto, exigen una base enlazada. */
+export const FIRM_KEYS: ReadonlySet<VerdictKey> = new Set(["bulo", "falso", "verdadero", "enganoso", "parcialmente_cierto", "mayoritariamente_cierto"] as VerdictKey[]);
+
+const BASIS_VERB: Partial<Record<VerdictKey, string>> = {
+  bulo: "Desmentido por", falso: "Desmentido por",
+  enganoso: "Matizado por", parcialmente_cierto: "Matizado por", mayoritariamente_cierto: "Matizado por",
+  verdadero: "Confirmado por",
+};
+
+/**
+ * Añade la base al veredicto. Si es un veredicto firme y no hay ninguna fuente
+ * enlazable que lo sostenga, pasa a provisional (nunca se afirma «Bulo» sin fuente).
+ */
+export function withBasis(v: PlainVerdict, src: { source_name: string; url: string; published_at: string | null; kind: VerdictBasis["kind"] } | null): PlainVerdict {
+  if (!FIRM_KEYS.has(v.key)) return { ...v, basis: null };
+  if (!src) return { ...v, basis: null, provisional: true };
+  const verb = v.key === "falso" && src.kind === "scientific" ? "Contradice lo publicado en"
+    : v.key === "falso" && src.kind === "statistic" ? "No coincide con"
+    : BASIS_VERB[v.key] ?? "Según";
+  return { ...v, basis: { text: `${verb} ${src.source_name}`, source_name: src.source_name, url: src.url, date: src.published_at ? src.published_at.slice(0, 10) : null, kind: src.kind } };
 }
 
 export interface VerdictInput {

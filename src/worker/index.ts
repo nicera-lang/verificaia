@@ -10,6 +10,10 @@ import { PROMPT_VERSIONS } from "../core/prompts";
 import { ArticleRequest, AssessRequest, ExtractRequest, zodErrors } from "../core/schemas";
 import { ArticleError, fetchArticle } from "../connectors/article";
 import { withPublicCache } from "./cache";
+import { checkGlobalLimit, type LimitsNamespace } from "./limits";
+import { recordMetric, type AnalyticsDataset } from "./metrics";
+
+export { DailyLimits } from "./limits";
 
 /** Punto de inyección para pruebas: permite sustituir fetch sin red. */
 let testFetch: typeof fetch | null = null;
@@ -45,6 +49,12 @@ export interface Env {
   AI_MODEL_JUDGE?: string;
   /** Token para el diagnóstico de servicios (?check=…). Sin él, el diagnóstico está desactivado. */
   DIAG_TOKEN?: string;
+  /** Contador diario común a todas las instancias (Durable Object; opcional). */
+  LIMITS?: LimitsNamespace;
+  /** Tope global de análisis al día para toda la herramienta. "0" o vacío: sin tope. */
+  GLOBAL_DAILY_LIMIT?: string;
+  /** Métricas agregadas sin contenido (Workers Analytics Engine; opcional). */
+  METRICS?: AnalyticsDataset;
 }
 
 /**
@@ -80,7 +90,7 @@ function json(body: unknown, status: number, correlationId: string, extra: Recor
 function problem(status: number, code: string, title: string, correlationId: string, detail?: string, errors?: unknown, extra: Record<string, string> = {}): Response {
   return new Response(
     JSON.stringify({ type: `about:blank#${code}`, title, status, code, detail, errors, correlation_id: correlationId }),
-    { status, headers: { ...SECURITY_HEADERS, "content-type": "application/problem+json; charset=utf-8", "x-correlation-id": correlationId, ...extra } },
+    { status, headers: { ...SECURITY_HEADERS, "content-type": "application/problem+json; charset=utf-8", "x-correlation-id": correlationId, "x-problem-code": code, ...extra } },
   );
 }
 
@@ -102,6 +112,18 @@ export function allowRequest(ip: string, limit: number, today = new Date().toISO
   return true;
 }
 
+const perIpLimit = (env: Env) => Number(env.DAILY_LIMIT_PER_IP ?? 10) || 10;
+
+/**
+ * Límite diario: primero el contador común (Durable Object); si no está
+ * configurado o falla, el contador en memoria de esta instancia.
+ */
+export async function dailyAllowed(env: Env, ip: string, scope: "ext" | "art", perIp: number, global = 0): Promise<{ allowed: boolean; reason?: "per_ip" | "global" }> {
+  const shared = await checkGlobalLimit(env.LIMITS, { ip, scope, perIp, global });
+  if (shared) return shared;
+  return { allowed: allowRequest(scope === "ext" ? ip : `${scope}:${ip}`, perIp), reason: "per_ip" };
+}
+
 const DEFAULT_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 
 const mistralFor = (env: Env, apiKey: string) =>
@@ -116,10 +138,11 @@ function serverLlm(env: Env): Llm | null {
   return workers ?? mistral;
 }
 
-function buildDeps(env: Env, request: Request): Deps {
-  const userKey = request.headers.get("x-mistral-key")?.trim();
-  const live = env.MODE === "live" || !!userKey;
-  const llm: Llm = userKey ? mistralFor(env, userKey) : serverLlm(env) ?? new DemoLlm();
+function buildDeps(env: Env): Deps {
+  // La opción de usar una clave propia de Mistral se retiró en la 2.8 (las claves
+  // no deben viajar ni guardarse en el navegador); se ignora la cabecera antigua.
+  const live = env.MODE === "live";
+  const llm: Llm = serverLlm(env) ?? new DemoLlm();
   return {
     llm,
     fetchImpl: fetchImplFor(env),
@@ -287,6 +310,11 @@ async function diagnostics(env: Env, request: Request, url: URL): Promise<Record
   return check === "services" ? { services: await checkServices(env) } : { llm_check: await checkLlm(env) };
 }
 
+/** Resultado agregado de una respuesta para las métricas (sin contenido). */
+const outcomes = new WeakMap<Response, { outcome?: string; count?: number }>();
+const outcomeOf = (r: Response) => outcomes.get(r) ?? {};
+const problemCode = (r: Response): string | null => (r.status >= 400 ? r.headers.get("x-problem-code") : null);
+
 export async function handleApi(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const cid = correlationId(request);
@@ -299,8 +327,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     response = errorResponse(e, cid);
     errorKind = e instanceof LlmError ? `llm_${e.kind}${e.status ? `_${e.status}` : ""}` : e instanceof Error ? e.name : "unknown";
   }
+  const ms = Date.now() - started;
   // Registro mínimo: sin contenido, sin IP; solo el tipo de error si lo hubo.
-  console.log(JSON.stringify({ cid, path: url.pathname, status: response.status, ms: Date.now() - started, ...(errorKind ? { error: errorKind } : {}) }));
+  console.log(JSON.stringify({ cid, path: url.pathname, status: response.status, ms, ...(errorKind ? { error: errorKind } : {}) }));
+  recordMetric(env.METRICS, { path: url.pathname, status: response.status, ms, error: errorKind ?? problemCode(response), mode: serverLlm(env) ? "live" : "demo", ...outcomeOf(response) });
   return response;
 }
 
@@ -331,7 +361,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
         report_url: env.REPORT_URL || null,
         contact_email: env.CONTACT_EMAIL || null,
         factcheck_configured: !!env.FACTCHECK_API_KEY,
-        daily_limit: Number(env.DAILY_LIMIT_PER_IP ?? 10) || 10,
+        daily_limit: perIpLimit(env),
       },
       200,
       cid,
@@ -345,8 +375,11 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     if (!(await burstAllowed(env, `ext:${ip}`))) {
       return problem(429, "too_many_requests", "Demasiados análisis seguidos", cid, "Espera un minuto antes de volver a intentarlo.", undefined, { "retry-after": "60" });
     }
-    if (!allowRequest(ip, Number(env.DAILY_LIMIT_PER_IP ?? 10) || 10)) {
-      return problem(429, "quota_exceeded", "Has alcanzado el límite diario de análisis", cid, "El servicio es gratuito y compartido. Vuelve mañana o usa tu propia clave.", undefined, { "retry-after": "3600" });
+    const day = await dailyAllowed(env, ip, "ext", perIpLimit(env), Number(env.GLOBAL_DAILY_LIMIT ?? 0) || 0);
+    if (!day.allowed) {
+      return day.reason === "global"
+        ? problem(429, "global_quota_exceeded", "La herramienta ha llegado a su límite de análisis de hoy", cid, "VerificaIA es gratuita y tiene un número limitado de análisis al día para todo el mundo. Vuelve mañana.", undefined, { "retry-after": "3600" })
+        : problem(429, "quota_exceeded", "Has alcanzado el límite diario de análisis", cid, "El servicio es gratuito y compartido. Vuelve mañana.", undefined, { "retry-after": "3600" });
     }
     const body = await readJson(request, cid);
     if (body instanceof Response) return body;
@@ -360,7 +393,10 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
         ? problem(413, "payload_too_large", "El texto supera el límite", cid, "Máximo 20.000 caracteres.", zodErrors(parsed.error))
         : problem(422, "validation_failed", "La petición no es válida", cid, undefined, zodErrors(parsed.error));
     }
-    return json(await extract(parsed.data, buildDeps(env, request)), 200, cid);
+    const ext = await extract(parsed.data, buildDeps(env));
+    const res = json(ext, 200, cid);
+    outcomes.set(res, { outcome: ext.versions.llm.split(/[^A-Za-z0-9_.-]/)[0], count: ext.claims.length });
+    return res;
   }
 
   if (path === "/api/v1/articles/fetch") {
@@ -369,7 +405,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     if (!(await burstAllowed(env, `art:${ip}`))) {
       return problem(429, "too_many_requests", "Demasiadas noticias seguidas", cid, "Espera un minuto antes de volver a intentarlo.", undefined, { "retry-after": "60" });
     }
-    if (!allowRequest(`art:${ip}`, 2 * (Number(env.DAILY_LIMIT_PER_IP ?? 10) || 10))) {
+    if (!(await dailyAllowed(env, ip, "art", 2 * perIpLimit(env))).allowed) {
       return problem(429, "quota_exceeded", "Has alcanzado el límite diario de enlaces", cid, "Vuelve mañana o pega el texto directamente.", undefined, { "retry-after": "3600" });
     }
     const body = await readJson(request, cid);
@@ -398,7 +434,10 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     if (!(await burstAllowed(env, `ass:${ip}`, env.ASSESS_LIMITER))) {
       return problem(429, "too_many_requests", "Demasiadas comprobaciones seguidas", cid, "Espera un minuto antes de volver a intentarlo.", undefined, { "retry-after": "60" });
     }
-    return json(await assess(parsed.data, buildDeps(env, request)), 200, cid);
+    const as = await assess(parsed.data, buildDeps(env));
+    const res = json(as, 200, cid);
+    outcomes.set(res, { outcome: `${as.final.verdict.key}${as.final.verdict.basis ? "" : ".sin_base"}`, count: as.evidence.length });
+    return res;
   }
 
   return problem(404, "not_found", "Recurso no encontrado", cid);

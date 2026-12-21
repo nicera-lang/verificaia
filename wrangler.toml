@@ -23,7 +23,14 @@ LLM_MODEL_JUDGE = "mistral-large-latest"
 AI_MODEL_READER = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 AI_MODEL_JUDGE = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 MAX_CLAIMS = "8"
-DAILY_LIMIT_PER_IP = "30"
+# Análisis al día por persona (IP). Se sube a 60 mientras se hace la evaluación
+# por lotes de 50 casos; después puede volver a 30.
+DAILY_LIMIT_PER_IP = "60"
+# Tope de análisis al día para TODA la herramienta. "0" = sin tope.
+# Con el plan gratuito, la IA se queda sin cuota hacia los 50 análisis diarios
+# (estimación) y la herramienta sigue funcionando sin IA. Si se pasa al plan de
+# pago, conviene poner aquí un tope (p. ej., "300") para no gastar de más.
+GLOBAL_DAILY_LIMIT = "0"
 # Dónde se reciben los informes de error de la gente (p. ej., formulario o
 # https://github.com/USUARIO/verificaia/issues/new). Vacío: solo se copia el informe.
 REPORT_URL = "https://github.com/nicera-lang/verificaia/issues/new"
@@ -34,6 +41,24 @@ CONTACT_EMAIL = "nicera@unex.es"
 # Si se agota la cuota del día, la herramienta sigue funcionando sin IA.
 [ai]
 binding = "AI"
+
+# Contador diario común a todas las instancias (Durable Object con SQLite,
+# disponible en el plan gratuito). Guarda solo resúmenes de IP con una sal que
+# cambia cada día; se borran al día siguiente. Si se quita, se usa el contador
+# en memoria (aproximado).
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "DailyLimits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyLimits"]
+
+# Métricas agregadas sin contenido (Workers Analytics Engine, plan gratuito):
+# ruta, código de respuesta, duración, tipo de error y veredicto. Nunca textos ni IP.
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "verificaia_metricas"
 
 # Límite de ráfagas por IP (anti-abuso). Aproximado y por centro de datos de
 # Cloudflare; se suma al límite diario de DAILY_LIMIT_PER_IP y a Turnstile.

@@ -23,12 +23,13 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logotipo de VerificaIA: una lupa con una marca de verificación.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/styles.css?v=2.6.0">
-  <script type="module" src="/app.js?v=2.6.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=2.8.0">
+  <script type="module" src="/app.js?v=2.8.0"></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaIA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
-  <script src="/a11y.js?v=2.6.0"></script>
+  <script src="/a11y.js?v=2.8.0"></script>
+  <script src="/i18n.js?v=2.8.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -37,10 +38,10 @@
       <a class="brand" href="/" aria-label="VerificaIA, inicio"><img src="/icons/logo.svg" alt="" width="32" height="32"><span>Verifica<span class="brand-accent">IA</span></span></a>
       <nav aria-label="Principal">
         <ul class="nav">
-          <li><a href="#analizar">Analizar</a></li>
-          <li><a href="/aprende.html">Aprende</a></li>
-          <li><a href="#historial">Historial</a></li>
-          <li><a href="/metodo.html">Cómo funciona</a></li>
+          <li><a href="#analizar" data-i18n="nav.analyze">Analizar</a></li>
+          <li><a href="/aprende.html" data-i18n="nav.learn">Aprende</a></li>
+          <li><a href="#historial" data-i18n="nav.history">Historial</a></li>
+          <li><a href="/metodo.html" data-i18n="nav.method">Cómo funciona</a></li>
         </ul>
       </nav>
     </div>
@@ -53,8 +54,9 @@
     </p>
 
     <section id="analizar" aria-labelledby="h-analizar">
-      <h1 id="h-analizar">Comprueba una afirmación</h1>
-      <p class="lead">
+      <h1 id="h-analizar" data-i18n="h1">Comprueba una afirmación</h1>
+      <p id="i18n-note" class="hint" hidden></p>
+      <p class="lead" data-i18n="lead">
         Pega un texto, un enlace, un PDF o una captura. VerificaIA separa las afirmaciones, busca si ya fueron desmentidas
         y las compara con estadísticas oficiales. <strong>Es una ayuda, no un juez:</strong> revisa siempre las fuentes.
       </p>
@@ -62,12 +64,12 @@
 
       <form id="form" class="card" novalidate>
         <fieldset class="field">
-          <legend>¿Qué quieres analizar?</legend>
+          <legend data-i18n="legend">¿Qué quieres analizar?</legend>
           <div class="choice-row segmented">
-            <label class="seg"><input type="radio" name="input-type" value="text" checked><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Texto</span></label>
-            <label class="seg"><input type="radio" name="input-type" value="url"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Enlace a una noticia</span></label>
-            <label class="seg"><input type="radio" name="input-type" value="pdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg><span>Documento PDF</span></label>
-            <label class="seg"><input type="radio" name="input-type" value="image"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Captura o imagen</span></label>
+            <label class="seg"><input type="radio" name="input-type" value="text" checked><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="seg.text">Texto</span></label>
+            <label class="seg"><input type="radio" name="input-type" value="url"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span data-i18n="seg.url">Enlace a una noticia</span></label>
+            <label class="seg"><input type="radio" name="input-type" value="pdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg><span data-i18n="seg.pdf">Documento PDF</span></label>
+            <label class="seg"><input type="radio" name="input-type" value="image"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span data-i18n="seg.image">Captura o imagen</span></label>
           </div>
         </fieldset>
 
@@ -112,21 +114,21 @@
         </div>
 
         <div class="field">
-          <label for="text">Texto a analizar</label>
+          <label for="text" data-i18n="text.label">Texto a analizar</label>
           <textarea id="text" name="text" rows="8" maxlength="20000" aria-describedby="text-hint text-count" required></textarea>
-          <p id="text-hint" class="hint">Entre 20 y 20.000 caracteres. Se analizan como máximo 8 afirmaciones. Puedes pegarlo en español o en otro idioma (inglés, portugués, francés, catalán, italiano, alemán…): las afirmaciones se traducen al español para comprobarlas.</p>
+          <p id="text-hint" class="hint" data-i18n="text.hint">Entre 20 y 20.000 caracteres. Se analizan como máximo 8 afirmaciones. Puedes pegarlo en español o en otro idioma (inglés, portugués, francés, catalán, italiano, alemán…): las afirmaciones se traducen al español para comprobarlas.</p>
           <p id="text-count" class="hint" aria-live="polite">0 de 20.000 caracteres</p>
           <div class="examples" role="group" aria-labelledby="examples-label">
-            <p id="examples-label" class="examples-label">¿No sabes por dónde empezar? Prueba un ejemplo:</p>
-            <button class="chip" type="button" data-example="stat">Un dato del paro</button>
-            <button class="chip" type="button" data-example="hoax">Un bulo de salud</button>
-            <button class="chip" type="button" data-example="opinion">Una opinión</button>
+            <p id="examples-label" class="examples-label" data-i18n="examples">¿No sabes por dónde empezar? Prueba un ejemplo:</p>
+            <button class="chip" type="button" data-example="stat" data-i18n="ex.stat">Un dato del paro</button>
+            <button class="chip" type="button" data-example="hoax" data-i18n="ex.hoax">Un bulo de salud</button>
+            <button class="chip" type="button" data-example="opinion" data-i18n="ex.opinion">Una opinión</button>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="field">
-            <label for="country">País al que se refiere</label>
+            <label for="country" data-i18n="country">País al que se refiere</label>
             <select id="country" name="country">
               <option value="ES" selected>España</option>
               <option value="PT">Portugal</option>
@@ -136,43 +138,38 @@
             </select>
           </div>
           <div class="field">
-            <label for="refdate">Fecha del contenido (opcional)</label>
+            <label for="refdate" data-i18n="refdate">Fecha del contenido (opcional)</label>
             <input id="refdate" name="refdate" type="date" aria-describedby="refdate-hint">
-            <p id="refdate-hint" class="hint">Ayuda a saber si un dato estaba al día cuando se publicó.</p>
+            <p id="refdate-hint" class="hint" data-i18n="refdate.hint">Ayuda a saber si un dato estaba al día cuando se publicó.</p>
           </div>
         </div>
 
         <div class="field">
           <label class="check">
             <input id="ack" type="checkbox" required>
-            Entiendo que el texto se enviará para analizarlo y que no debo incluir datos personales de nadie
-            (nombres de particulares, teléfonos, direcciones, salud…).
+            <span data-i18n="ack">Entiendo que el texto se enviará para analizarlo y que no debo incluir datos personales de nadie
+            (nombres de particulares, teléfonos, direcciones, salud…).</span>
           </label>
         </div>
 
-        <details class="field byok">
-          <summary>Usar mi propia clave de Mistral (opcional)</summary>
-          <p class="hint">Evita esperas cuando el servicio gratuito está saturado. La clave se envía solo para este análisis y no se guarda en el servidor.</p>
-          <label for="userkey">Clave de API de Mistral</label>
-          <input id="userkey" type="password" autocomplete="off" spellcheck="false">
-          <label class="check"><input id="remember-key" type="checkbox"> Recordarla en este dispositivo</label>
-        </details>
 
         <div id="turnstile" class="field"></div>
         <div id="form-error" class="notice notice-error" role="alert" hidden></div>
-        <button id="submit" class="btn btn-primary btn-lg" type="submit">Analizar</button>
+        <button id="submit" class="btn btn-primary btn-lg" type="submit" data-i18n="submit">Analizar</button>
       </form>
     </section>
 
     <section id="progress" aria-labelledby="h-progress" hidden>
       <h2 id="h-progress">Analizando…</h2>
       <ol id="steps" class="steps"></ol>
+      <div class="progress-wrap"><progress id="progress-bar" max="1" value="0" aria-labelledby="progress-text"></progress>
+        <p id="progress-text" class="hint">Suele tardar entre 10 y 40 segundos, según la longitud del texto.</p></div>
       <p id="progress-live" class="visually-hidden" role="status" aria-live="polite"></p>
     </section>
 
     <section id="results" aria-labelledby="h-results" hidden tabindex="-1">
       <div class="results-head">
-        <h2 id="h-results">Resultado</h2>
+        <h2 id="h-results" data-i18n="results">Resultado</h2>
         <div class="results-tools no-print">
           <label class="check easy-switch"><input id="easy-toggle" type="checkbox"> Lectura fácil</label>
           <button id="btn-new" class="btn btn-primary" type="button">Analizar otro texto</button>
@@ -185,19 +182,32 @@
       <ol id="claims" class="claims"></ol>
       <div class="actions actions-grid no-print">
         <a id="btn-informe" class="btn btn-primary" href="/informe" hidden>Ver informe de verificación</a>
-        <button id="btn-share" class="btn btn-primary" type="button">Compartir resultado</button>
         <button id="btn-print" class="btn" type="button">Imprimir o guardar PDF</button>
         <button id="btn-export" class="btn" type="button">Descargar datos (JSON)</button>
         <button id="btn-report" class="btn" type="button">Reportar un error</button>
         <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
       </div>
-      <p class="hint no-print">El «informe de verificación» reúne resultados, nivel de certeza justificado, evidencias con enlaces, contradicciones y limitaciones; se crea en tu navegador y puedes imprimirlo o descargarlo. «Compartir resultado» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
-      <p id="share-status" class="hint no-print" role="status" aria-live="polite"></p>
+      <p class="hint no-print">El «informe de verificación» reúne resultados, nivel de certeza justificado, evidencias con enlaces, contradicciones y limitaciones; se crea en tu navegador y puedes imprimirlo o descargarlo. «Compartir» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
+      <section id="share-box" class="share-box no-print" aria-labelledby="h-share">
+        <h3 id="h-share" data-i18n="share">Compartir el resultado</h3>
+        <p class="hint">Se comparte un resumen (afirmaciones, resultado y fuentes), nunca el texto completo. La imagen y el enlace llevan el nombre de VerificaIA y de su autor. Al usar WhatsApp, X, Telegram, Facebook o Instagram, ese servicio recibe el resumen.</p>
+        <div class="share-buttons" role="group" aria-label="Compartir en">
+          <button id="btn-share" class="btn btn-primary" type="button">Compartir…</button>
+          <a id="share-whatsapp" class="btn btn-social social-whatsapp" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">WhatsApp<span class="visually-hidden"> (se abre en otra pestaña)</span></a>
+          <a id="share-x" class="btn btn-social social-x" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">X<span class="visually-hidden"> (antes Twitter; se abre en otra pestaña)</span></a>
+          <a id="share-telegram" class="btn btn-social social-telegram" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Telegram<span class="visually-hidden"> (se abre en otra pestaña)</span></a>
+          <a id="share-facebook" class="btn btn-social social-facebook" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Facebook<span class="visually-hidden"> (se abre en otra pestaña)</span></a>
+          <button id="share-instagram" class="btn btn-social social-instagram" type="button">Instagram (imagen)</button>
+          <button id="share-image" class="btn" type="button">Descargar imagen</button>
+          <button id="share-copy" class="btn" type="button">Copiar enlace</button>
+        </div>
+        <p id="share-status" class="hint" role="status" aria-live="polite"></p>
+      </section>
       <p class="hint">Versiones: <span id="versions"></span></p>
     </section>
 
     <section id="historial" aria-labelledby="h-historial" class="no-print">
-      <h2 id="h-historial">Tu historial</h2>
+      <h2 id="h-historial" data-i18n="history">Tu historial</h2>
       <p class="hint">Se guarda solo en este navegador: no se envía a ningún servidor y ninguna otra persona puede verlo. Puedes borrar cada análisis o todo el historial cuando quieras.</p>
       <div class="field">
         <label for="history-search">Buscar en tu historial</label>
@@ -228,6 +238,7 @@
 
   <footer class="site-footer no-print">
     <div class="wrap">
+    <p class="author-line">VerificaIA es un proyecto personal e independiente de <strong>Nicolás Cendrero Ramos</strong>, sin financiación ni respaldo institucional.</p>
       <p>VerificaIA es software libre (AGPL-3.0). No es un sistema de decisión: ayuda a personas a verificar.</p>
       <ul class="footer-links">
         <li><a href="/metodo.html">Método, fuentes y límites</a></li>
@@ -236,7 +247,9 @@
         <li><a href="/aviso-legal.html">Aviso legal</a></li>
         <li><a href="/accesibilidad.html">Accesibilidad</a></li>
         <li><a href="/correcciones.html">Correcciones</a></li>
-      </ul>
+            <li><a href="/calidad.html">Calidad y cumplimiento</a></li>
+      <li><a href="/estado.html">Estado del servicio</a></li>
+    </ul>
     </div>
   </footer>
 </body>

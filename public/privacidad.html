@@ -11,8 +11,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0f5f73">
   <link rel="canonical" href="https://verificaia.nicera.workers.dev/privacidad">
-  <link rel="stylesheet" href="/styles.css?v=2.6.0">
-  <script src="/a11y.js?v=2.6.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=2.8.0">
+  <script src="/a11y.js?v=2.8.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -31,7 +31,7 @@
   </header>
   <main id="main" class="wrap legal">
     <h1>Política de privacidad</h1>
-    <p class="hint">Última actualización: 18 de diciembre de 2026</p>
+    <p class="hint">Última actualización: 21 de diciembre de 2026</p>
     <p><strong>En resumen:</strong> VerificaIA funciona sin cuenta y sin cookies de seguimiento. Tus archivos no salen de tu dispositivo. El texto que analizas se envía a servicios externos para analizarlo y no se guarda en nuestros servidores. Tu historial se guarda solo en tu navegador.</p>
 
     <h2>Responsable del tratamiento</h2>
@@ -43,10 +43,9 @@
       <thead><tr><th scope="col">Dato</th><th scope="col">Finalidad</th><th scope="col">Base jurídica</th><th scope="col">Conservación</th></tr></thead>
       <tbody>
         <tr><th scope="row">Texto que pegas o que se extrae de un enlace, PDF o imagen (el archivo no se sube, pero el texto extraído sí se envía al pulsar «Analizar»)</th><td>Analizar las afirmaciones que pides comprobar</td><td>Prestación del servicio que solicitas (art. 6.1.b RGPD)</td><td>No se guarda en nuestros servidores; solo dura lo que tarda el análisis</td></tr>
-        <tr><th scope="row">Dirección IP</th><td>Seguridad y límites de uso para evitar abusos</td><td>Interés legítimo (art. 6.1.f RGPD)</td><td>Contadores de uso: los de Cloudflare duran un minuto y los nuestros, en memoria, un día como máximo. No se escribe en nuestros registros</td></tr>
+        <tr><th scope="row">Dirección IP</th><td>Seguridad y límites de uso para evitar abusos</td><td>Interés legítimo (art. 6.1.f RGPD)</td><td>Contadores de uso: los de ráfaga duran un minuto; el contador diario guarda solo un resumen irreversible de la IP (hash SHA-256 con un valor aleatorio que cambia cada día) y se borra al día siguiente. La IP no se escribe en nuestros registros ni en las métricas</td></tr>
         <tr><th scope="row">Imágenes que eliges para analizar</th><td>Leer su texto y analizar su procedencia (metadatos, credenciales de contenido, nivel de error)</td><td>Prestación del servicio que solicitas (art. 6.1.b RGPD)</td><td>Se analizan solo en tu dispositivo: la imagen no se envía a ningún servidor. Si la imagen contiene ubicación GPS, VerificaIA no la muestra ni la guarda</td></tr>
         <tr><th scope="row">Historial de análisis</th><td>Que puedas volver a consultar tus análisis</td><td>Lo guardas tú en tu dispositivo</td><td>Hasta que lo borres desde la propia herramienta. Los informes de verificación se crean a partir de este historial, también en tu navegador</td></tr>
-        <tr><th scope="row">Tu clave de API (si decides usarla)</th><td>Analizar con tu propia cuenta de Mistral</td><td>Tu decisión</td><td>Solo en tu navegador si marcas «recordar»; no se guarda en el servidor</td></tr>
       </tbody>
     </table>
     <p><strong>No incluyas datos personales de nadie</strong> (nombres de particulares, teléfonos, direcciones, salud…) en los textos que analices.</p>
@@ -54,7 +53,7 @@
     <h2>A quién se comunican los datos</h2>
     <ul>
       <li><strong>Cloudflare, Inc.</strong>: alojamiento, protección anti-bots (Turnstile) y análisis del texto con inteligencia artificial (Workers AI). Encargado del tratamiento. Cloudflare declara que no usa el contenido procesado por Workers AI para entrenar modelos (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/">uso de datos de Workers AI</a>). Trata los datos en centros de Europa y de EE. UU.; las transferencias a EE. UU. se amparan en su certificación en el Marco de Privacidad de Datos UE-EE. UU. (<a href="https://www.cloudflare.com/trust-hub/gdpr/">información de Cloudflare</a>).</li>
-      <li><strong>Mistral AI</strong> (Francia): solo si usas tu propia clave de Mistral, o como respaldo si la IA de Cloudflare no está disponible.</li>
+      <li><strong>Mistral AI</strong> (Francia): solo como respaldo si la IA de Cloudflare no está disponible y la persona responsable lo ha configurado.</li>
       <li><strong>Google</strong> (API Google Fact Check Tools): recibe solo la afirmación normalizada, sus palabras clave y, si no encuentra nada, una traducción breve al inglés, para buscar verificaciones previas.</li>
       <li><strong>Eurostat, INE, PubMed (NCBI), OpenAlex y Europe PMC (EMBL-EBI)</strong>: reciben consultas sobre indicadores o temas científicos (en el caso de PubMed, OpenAlex y Europe PMC, unas pocas palabras clave en inglés), sin datos personales.</li>
       <li><strong>GDELT Project</strong> (búsqueda de prensa mundial) y <strong>Wikipedia</strong> (Fundación Wikimedia): reciben unas pocas palabras clave de la afirmación (por ejemplo, «delfines Guadiana Ayamonte») para buscar noticias y contexto. Por eso es importante no incluir nombres de particulares en los textos.</li>
@@ -72,12 +71,15 @@
     <p>VerificaIA no toma decisiones sobre personas ni las evalúa. Analiza afirmaciones y muestra evidencias para que una persona decida.</p>
   </main>
   <footer class="site-footer"><div class="wrap">
+    <p class="author-line">VerificaIA es un proyecto personal e independiente de <strong>Nicolás Cendrero Ramos</strong>, sin financiación ni respaldo institucional.</p>
     <ul class="footer-links">
       <li><a href="/">Volver a VerificaIA</a></li>
       <li><a href="/privacidad.html">Privacidad</a></li>
       <li><a href="/aviso-legal.html">Aviso legal</a></li>
       <li><a href="/accesibilidad.html">Accesibilidad</a></li>
       <li><a href="/correcciones.html">Correcciones</a></li>
+          <li><a href="/calidad.html">Calidad y cumplimiento</a></li>
+      <li><a href="/estado.html">Estado del servicio</a></li>
     </ul>
   </div></footer>
 </body>

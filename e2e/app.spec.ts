@@ -36,7 +36,7 @@ test("ejemplo → análisis → resultado arriba → nuevo análisis", async ({ 
   await expect(page.getByLabel("Texto a analizar")).toHaveValue(/vacunas/);
   await page.getByLabel(/Entiendo que el texto se enviará/).check();
   await page.getByRole("button", { name: "Analizar", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Resultado" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Resultado", exact: true })).toBeVisible({ timeout: 30_000 });
   // El formulario se pliega y el resumen muestra contadores.
   await expect(page.locator("#form")).toBeHidden();
   await expect(page.locator(".summary-title")).toContainText(/afirmaci(ón|ones) analizada/);
@@ -55,7 +55,7 @@ test("historial: se guarda, se busca y se borra", async ({ page }) => {
     await page.getByRole("button", { name: ex }).click();
     await page.getByLabel(/Entiendo que el texto se enviará/).check();
     await page.getByRole("button", { name: "Analizar", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Resultado" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Resultado", exact: true })).toBeVisible({ timeout: 30_000 });
     // Espera a que termine y se guarde antes de empezar el siguiente análisis.
     await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
     await expect(page.getByRole("link", { name: "Ver informe de verificación" })).toBeVisible();
@@ -107,7 +107,7 @@ test("v2: compartir crea un enlace que abre un resumen sin servidor", async ({ p
   await page.getByLabel(/Entiendo que el texto se enviará/).check();
   await page.getByRole("button", { name: "Analizar", exact: true }).click();
   await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-  await page.getByRole("button", { name: "Compartir resultado" }).click();
+  await page.getByRole("button", { name: "Compartir…" }).click();
   await expect(page.locator("#share-status")).toContainText("Enlace copiado", { timeout: 10_000 });
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   const url = copied.match(/https?:\/\/\S+/)![0];
@@ -215,7 +215,7 @@ test("v2.3: procedencia de imagen (metadatos, IA declarada, edición y ELA) sin 
   await expect(box).toContainText("Los metadatos declaran contenido de IA");
   await expect(box).toContainText("Editada con un programa");
   await expect(box).toContainText("Canon EOS R6");
-  await box.getByText("Ver el análisis del nivel de error (ELA)").click();
+  await box.getByText("Ver el análisis del nivel de error (ELA, experimental)").click();
   await expect(box.locator("canvas.ela-canvas")).toBeVisible({ timeout: 15_000 });
   expect(requests.filter((u) => !u.includes("/api/"))).toEqual([]);
   expect(requests.filter((u) => u.includes("/api/"))).toEqual([]);
@@ -286,4 +286,52 @@ test("v2.5: un texto en inglés se analiza y se avisa de la traducción", async 
   await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await expect(page.locator("#summary")).toContainText("está en inglés");
   await expect(page.locator("#claims blockquote[lang='en']").first()).toBeVisible();
+});
+
+test("v2.7: compartir en WhatsApp, X, Telegram, Facebook e Instagram con el nombre de la herramienta y del autor", async ({ page }) => {
+  await page.evaluate(() => { (navigator as unknown as { share?: unknown }).share = undefined; });
+  await page.getByRole("button", { name: "Un bulo de salud" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const wa = page.locator("#share-whatsapp");
+  await expect(wa).not.toHaveAttribute("aria-disabled", "true");
+  const href = decodeURIComponent((await wa.getAttribute("href"))!);
+  expect(href).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  expect(href).toContain("Nicolás Cendrero Ramos");
+  expect(href).toContain("/resultado.html#d=");
+  expect(await page.locator("#share-x").getAttribute("href")).toMatch(/^https:\/\/x\.com\/intent\/post\?text=/);
+  expect(await page.locator("#share-telegram").getAttribute("href")).toMatch(/^https:\/\/t\.me\/share\/url/);
+  expect(await page.locator("#share-facebook").getAttribute("href")).toMatch(/^https:\/\/www\.facebook\.com\/sharer/);
+  await page.getByRole("button", { name: "Instagram (imagen)" }).click();
+  await expect(page.locator("#share-status a[download='verificaia-instagram.png']")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".trust-line")).toContainText("Nicolás Cendrero Ramos");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.7: interfaz en otros idiomas (inglés) y veredicto traducido", async ({ page }) => {
+  await page.getByLabel("Idioma").selectOption("en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check a claim");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.getByRole("button", { name: "A health hoax" }).click();
+  await page.locator("#ack").check();
+  await page.locator("#submit").click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await expect(page.locator(".verdict-word").first()).toHaveText(/Hoax|False|Misleading|Not verified|True|Not verifiable/);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check a claim");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.7: páginas de calidad y estado del servicio", async ({ page }) => {
+  await page.goto("/calidad.html");
+  for (const h of ["Accesibilidad", "Velocidad", "Fiabilidad y funcionamiento", "Seguridad", "Privacidad", "Cumplimiento"]) {
+    await expect(page.getByRole("heading", { level: 2, name: h, exact: true })).toBeVisible();
+  }
+  expect(await axeViolations(page)).toEqual([]);
+  await page.goto("/estado.html");
+  await expect(page.locator("#status-box")).toContainText(/Modo demostración|Funciona con IA real/, { timeout: 10_000 });
+  expect(await axeViolations(page)).toEqual([]);
+  await page.goto("/aviso-legal.html");
+  await expect(page.getByText(/No es un proyecto de la Universidad de Extremadura/)).toBeVisible();
 });

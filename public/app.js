@@ -88,8 +88,6 @@ const STANCE_TEXT = { supports: "La apoya", contradicts: "La contradice", neutra
 /* ---------- API ---------- */
 async function api(path, body) {
   const headers = { "content-type": "application/json" };
-  const key = $("userkey").value.trim();
-  if (key) headers["x-mistral-key"] = key;
   const res = await fetch(`${API}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -150,6 +148,17 @@ function markStep(i, state, label) {
   $("progress-live").textContent = `${li.firstChild.textContent}: ${li.querySelector(".state").textContent}`;
 }
 
+/** Barra de espera visible con afirmaciones hechas y tiempo estimado restante. */
+function showProgressBar(done, total, secondsLeft) {
+  const bar = $("progress-bar");
+  if (!bar) return;
+  bar.max = Math.max(total, 1);
+  bar.value = done;
+  $("progress-text").textContent = total
+    ? `${done} de ${total} afirmaciones comprobadas${secondsLeft === null ? " · calculando el tiempo…" : secondsLeft > 0 ? ` · quedan unos ${secondsLeft} s` : ""}`
+    : "";
+}
+
 /* ---------- análisis ---------- */
 let current = null;
 /** Comprobaciones simultáneas: equilibrio entre rapidez y límites del proveedor de IA. */
@@ -184,8 +193,6 @@ async function runAnalysis(evt) {
     errorBox.focus?.();
     return;
   }
-  if ($("remember-key").checked && $("userkey").value.trim()) localStorage.setItem("verificaia.key", $("userkey").value.trim());
-  if (!$("remember-key").checked) localStorage.removeItem("verificaia.key");
 
   const country = $("country").value;
   const reference_date = $("refdate").value || undefined;
@@ -219,6 +226,8 @@ async function runAnalysis(evt) {
     renderResults(current, { focus: true });
     const claims = ex.claims;
     let done = 0;
+    const t0 = performance.now();
+    showProgressBar(0, claims.length, null);
     await runPool(claims, ASSESS_CONCURRENCY, async (claim) => {
       let result;
       try {
@@ -230,6 +239,8 @@ async function runAnalysis(evt) {
       current.assessments.push(result);
       done++;
       $("progress-live").textContent = `Comprobada ${done} de ${claims.length}`;
+      const perClaim = (performance.now() - t0) / done;
+      showProgressBar(done, claims.length, Math.round((perClaim * (claims.length - done)) / ASSESS_CONCURRENCY / 1000));
       renderResults(current, { focus: false });
     });
     current.pending = false;
@@ -317,6 +328,7 @@ function renderResults(a, { focus = true } = {}) {
     vSummary ? null : el("ul", { class: "tally" }, Object.entries(tally).filter(([, v]) => v > 0).map(([k, v]) =>
       el("li", { class: `tally-item tone-${k}` }, icon(k === "doubt" ? "warn" : k), el("span", { class: "tally-n", text: String(v) }), " ", TONE_LABEL[k][v === 1 ? 0 : 1]))),
   ];
+  if (!a.pending) summaryParts.push(trustLine(a));
   const hc = a.extraction.headline_check;
   if (hc && hc.verdict !== "not_evaluable") {
     const tone = hc.verdict === "faithful" ? "ok" : "warn";
@@ -334,7 +346,7 @@ function renderResults(a, { focus = true } = {}) {
   summaryParts.push(readingGuide());
   $("summary").replaceChildren(...summaryParts);
   $("summary").setAttribute("aria-busy", a.pending ? "true" : "false");
-  $("btn-share").disabled = !!a.pending;
+  if (a.pending) { for (const id of ["btn-share", "share-instagram", "share-image", "share-copy"]) if ($(id)) $(id).disabled = true; } else updateShareLinks();
   // El informe se genera desde el historial: solo cuando el análisis está terminado y guardado.
   $("btn-informe").hidden = !!a.pending;
   $("btn-informe").href = `/informe?id=${encodeURIComponent(a.id)}`;
@@ -396,19 +408,37 @@ function plausibilityBox(p) {
     p.databases?.length ? el("p", { class: "hint", text: `Bases académicas consultadas: ${p.databases.join(", ")}.` }) : null);
 }
 
+/** Señales de confianza: quién está detrás, qué se consultó y cuándo, método y correcciones. */
+function trustLine(a) {
+  const services = new Set();
+  let failed = 0;
+  for (const as of a.assessments) {
+    for (const c of [...(as.engines?.documentary?.checks ?? []), ...(as.engines?.common_sense?.checks ?? [])]) {
+      if (c.status === "con_resultados" || c.status === "sin_resultados") services.add(c.service.replace(/\s*\(.*\)$/, ""));
+      if (c.status === "error" || c.status === "limite") failed++;
+    }
+  }
+  const when = new Date(a.created_at).toLocaleString("es-ES", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return el("ul", { class: "trust-line", "aria-label": "Datos de este análisis" },
+    el("li", {}, el("strong", { text: "Quién está detrás: " }), "proyecto personal y gratuito de Nicolás Cendrero Ramos"),
+    el("li", {}, el("strong", { text: "Consultado: " }), services.size ? `${plural(services.size, "fuente o servicio", "fuentes o servicios")} el ${when}` : `el ${when}`,
+      failed ? ` (${plural(failed, "consulta no respondió", "consultas no respondieron")})` : ""),
+    el("li", {}, el("a", { href: "/metodo.html", text: "Cómo funciona" }), " · ", el("a", { href: "/correcciones.html", text: "Política de correcciones" }), " · ", el("a", { href: "/calidad.html", text: "Calidad y cumplimiento" })));
+}
+
 /** Resumen con las palabras del veredicto: «1 Bulo · 2 No verificado». */
 function verdictSummary(a) {
   if (a.pending || !a.assessments.length || a.assessments.some((x) => !x.final)) return null;
   const counts = new Map();
   for (const as of a.assessments) {
-    const v = verdictOf(as.final);
+    const v = window.VerificaIAi18n?.verdict(verdictOf(as.final)) ?? verdictOf(as.final);
     const c = counts.get(v.word) ?? { v, n: 0 };
     c.n++;
     counts.set(v.word, c);
   }
   const items = [...counts.values()].sort((x, y) => (x.v.scale ?? 9) - (y.v.scale ?? 9));
   return el("div", { class: "verdict-summary" },
-    el("p", { class: "headline" }, "Resultado: ",
+    el("p", { class: "headline" }, `${tr("summary", "Resultado:")} `,
       ...items.flatMap((it, i) => [i ? " · " : "", el("strong", { class: `vs-${it.v.tone}`, text: a.assessments.length > 1 ? `${it.n} ${it.v.word}` : it.v.word })])),
     items.some((it) => it.v.key === "no_verificado")
       ? el("p", { class: "hint", text: "«No verificado» no significa falso: significa que no se han encontrado pruebas suficientes. No lo compartas hasta comprobarlo." }) : null);
@@ -647,13 +677,33 @@ function verdictScale(v) {
       el("span", { class: "step-label", text: s }))));
 }
 
-function verdictCard(v, n, total, extra) {
+const tr = (k, fb) => window.VerificaIAi18n?.t(k, fb) ?? fb;
+
+/** «Desmentido por Maldita.es el 3 de diciembre de 2026 · Abrir la fuente». */
+function basisDate(d) {
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
+  const dt = new Date(`${d}T12:00:00Z`);
+  return Number.isNaN(dt.getTime()) ? "" : ` el ${dt.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`;
+}
+function basisLine(v) {
+  if (v.basis?.url) {
+    return el("p", { class: "verdict-basis" }, el("strong", { text: `${v.basis.text}${basisDate(v.basis.date)}` }), " · ", extLink(v.basis.url, "Abrir la fuente"));
+  }
+  const firm = ["bulo", "falso", "verdadero", "enganoso", "parcialmente_cierto", "mayoritariamente_cierto"];
+  return firm.includes(v.key) && v.basis === null
+    ? el("p", { class: "verdict-basis hint", text: "Sin una fuente enlazable que lo sostenga por sí sola: tómalo como provisional y revisa las fuentes de abajo." })
+    : null;
+}
+
+function verdictCard(v0, n, total, extra) {
+  const v = window.VerificaIAi18n?.verdict(v0) ?? v0;
   return el("div", { class: `verdict-card verdict-${v.tone}`, role: "group", "aria-label": `Resultado de la afirmación ${n} de ${total}: ${v.word}` },
     el("div", { class: "verdict-main" }, icon(TONE_ICON[v.tone] ?? "neutral"),
       el("div", {},
         el("p", { class: "verdict-kicker", text: total > 1 ? `Afirmación ${n} de ${total}` : "Resultado" }),
         el("h3", { class: "verdict-word" }, v.word, v.provisional && v.key !== "no_verificado" ? el("span", { class: "provisional", text: "provisional" }) : null, extra),
         el("p", { class: "verdict-sentence" }, ...richSentence(v.sentence)),
+        basisLine(v0),
         el("p", { class: "verdict-advice" }, el("span", { "aria-hidden": "true", text: "→ " }), v.advice))),
     verdictScale(v));
 }
@@ -666,17 +716,17 @@ function whyBox(as) {
   const similar = (as.evidence ?? []).filter((e) => e.engine === "documental" && e.correspondence === "afirmacion_similar" && (e.stance === "supports" || e.stance === "contradicts")).slice(0, 2);
   const ref = [];
   return el("div", { class: "why-box" },
-    el("h4", { text: "¿Por qué?" }),
+    el("h4", { text: tr("why", "¿Por qué?") }),
     el("ul", {}, why.map((x) => el("li", { text: x }))),
     key.length || ref.length ? el("div", {},
-      el("h4", { text: "Fuentes clave" }),
+      el("h4", { text: tr("keysources", "Fuentes clave") }),
       el("ul", { class: "key-sources" },
         key.map((e) => el("li", {}, el("strong", { text: e.source_name }), e.rating ? ` dice: «${e.rating}». ` : e.quote ? `: «${e.quote}» ` : ". ", extLink(e.url, "Abrir la fuente"))),
         ref.map((r) => el("li", {}, el("strong", { text: r.source_name }), `: «${r.quote}» `, extLink(r.url, "Abrir la fuente"))))) : null,
     as.verifier_links?.length ? el("div", {},
       similar.length ? el("p", { class: "hint" }, el("strong", { text: "Contenido parecido, no idéntico: " }),
         similar.map((e) => e.source_name).join(", "), " analiza una afirmación o un contenido distinto. Sirve de contexto, pero no demuestra lo que has pegado.") : null,
-      el("h4", { text: "Compruébalo tú" }),
+      el("h4", { text: tr("checkyourself", "Compruébalo tú") }),
       el("ul", { class: "inline-links" }, as.verifier_links.map((l) => el("li", {}, extLink(l.url, `Buscar en ${l.name}`))))) : null);
 }
 
@@ -696,7 +746,7 @@ function renderClaim(c, as, n, total) {
     as.sensitive_domain ? el("p", { class: "meta tone-warn", text: `Tema sensible (${as.sensitive_domain}): resultado provisional; consúltalo con profesionales.` }) : null,
     whyBox(as),
     el("details", { class: "more full-analysis" },
-      el("summary", { text: "Ver el análisis completo (sentido común, fuentes y conclusión)" }),
+      el("summary", { text: tr("full", "Ver el análisis completo (sentido común, fuentes y conclusión)") }),
       el("div", { class: "engines" }, panelCommonSense(as.engines.common_sense), panelDocumentary(as.engines.documentary, as), panelJoint(j, as))),
     el("details", { class: "more" }, el("summary", { text: "Tabla de trazabilidad de evidencias" }), traceTable(c, as)),
     learnBox(as.learn),
@@ -1158,8 +1208,8 @@ async function runForensics(file) {
 
     const ela = r.format === "jpeg"
       ? el("details", { class: "more" },
-          el("summary", { text: "Ver el análisis del nivel de error (ELA)" }),
-          el("p", { class: "hint", text: "Se vuelve a guardar la imagen y se resaltan las diferencias. Si una zona brilla mucho más que otras parecidas, pudo pegarse o retocarse. Pero los bordes, los textos y los detalles finos también brillan, y una imagen guardada muchas veces se ve uniforme: úsalo solo como pista, nunca como prueba." }),
+          el("summary", { text: "Ver el análisis del nivel de error (ELA, experimental)" }),
+          el("p", { class: "hint", text: "Se vuelve a guardar la imagen y se resaltan las diferencias. Si una zona brilla mucho más que otras parecidas, pudo pegarse o retocarse. Pero los bordes, los textos y los detalles finos también brillan, y una imagen guardada muchas veces se ve uniforme: úsalo solo como pista, nunca como prueba. Es una función experimental: no interviene en el resultado de VerificaIA." }),
           el("div", { id: "ela-slot" }, el("p", { class: "hint", text: "Abre este apartado para calcularlo." })))
       : el("p", { class: "hint", text: "El análisis del nivel de error (ELA) solo es útil con fotos JPG." });
 
@@ -1250,6 +1300,12 @@ function init() {
   $("image").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) { runForensics(f); runOcr(f); } });
   $("btn-export").addEventListener("click", () => current && exportJson(current));
   $("btn-share").addEventListener("click", shareResult);
+  $("share-instagram").addEventListener("click", shareInstagram);
+  $("share-image").addEventListener("click", downloadCard);
+  $("share-copy").addEventListener("click", copyShareLink);
+  for (const id of ["share-whatsapp", "share-x", "share-telegram", "share-facebook"]) {
+    $(id).addEventListener("click", (e) => { if ($(id).getAttribute("aria-disabled") === "true") e.preventDefault(); });
+  }
   $("easy-toggle").checked = localStorage.getItem("verificaia.easy") === "1";
   document.body.classList.toggle("easy", $("easy-toggle").checked);
   $("easy-toggle").addEventListener("change", (e) => {
@@ -1257,6 +1313,7 @@ function init() {
     try { localStorage.setItem("verificaia.easy", e.target.checked ? "1" : "0"); } catch { /* sin almacenamiento */ }
   });
   receiveSharedContent();
+  document.addEventListener("verificaia:lang", () => { if (current && !$("results").hidden) renderResults(current, { focus: false }); });
   $("btn-print").addEventListener("click", () => window.print());
   $("btn-delete").addEventListener("click", async () => {
     if (!current) return;
@@ -1289,8 +1346,8 @@ function init() {
   });
   // Al imprimir se abren todos los detalles para que salgan en el PDF.
   window.addEventListener("beforeprint", () => document.querySelectorAll("details.more, details.panel-more").forEach((d) => (d.open = true)));
-  const savedKey = localStorage.getItem("verificaia.key");
-  if (savedKey) { $("userkey").value = savedKey; $("remember-key").checked = true; }
+  // La opción de clave propia se retiró en la 2.8: se borra cualquier clave guardada antes.
+  try { localStorage.removeItem("verificaia.key"); } catch { /* almacenamiento no disponible */ }
   fetch(`${API}/config`).then((r) => r.json()).then((c) => {
     config = c;
     $("demo-banner").hidden = c.mode !== "demo";
@@ -1306,73 +1363,172 @@ function init() {
 init();
 
 
-/* ---------- compartir el resultado ---------- */
+/* ---------- compartir el resultado (v2.7: WhatsApp, X, Telegram, Facebook, Instagram) ---------- */
+const AUTHOR = "Nicolás Cendrero Ramos";
+const BRAND_LINE = `VerificaIA · herramienta creada por ${AUTHOR}`;
+let sharePrepared = null; // { id, url, text, summary }
+
+/** Prepara el enlace y el texto (sin red: todo va en el fragmento #d=…). */
+async function prepareShare() {
+  if (!current || current.pending) return null;
+  if (sharePrepared?.id === current.id) return sharePrepared;
+  const summary = summarize(current);
+  const code = await encodeSummary(summary);
+  const url = `${location.origin}/resultado.html#d=${code}`;
+  const text = `${headlineFromSummary(summary)} Compruébalo con las fuentes en VerificaIA (de ${AUTHOR}):`;
+  sharePrepared = { id: current.id, url, text, summary };
+  return sharePrepared;
+}
+
+/** Pone los enlaces de cada red cuando el resultado está listo (antes del clic, para que no los bloquee el navegador). */
+async function updateShareLinks() {
+  const links = {
+    "share-whatsapp": (p) => `https://wa.me/?text=${encodeURIComponent(`${p.text} ${p.url}`)}`,
+    "share-x": (p) => `https://x.com/intent/post?text=${encodeURIComponent(p.text)}&url=${encodeURIComponent(p.url)}`,
+    "share-telegram": (p) => `https://t.me/share/url?url=${encodeURIComponent(p.url)}&text=${encodeURIComponent(p.text)}`,
+    "share-facebook": (p) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(p.url)}`,
+  };
+  const p = await prepareShare().catch(() => null);
+  for (const [id, make] of Object.entries(links)) {
+    const a = $(id);
+    if (!a) continue;
+    if (p) { a.href = make(p); a.removeAttribute("aria-disabled"); } else { a.href = "#"; a.setAttribute("aria-disabled", "true"); }
+  }
+  for (const id of ["btn-share", "share-instagram", "share-image", "share-copy"]) if ($(id)) $(id).disabled = !p;
+}
+
 async function shareResult() {
-  if (!current || current.pending) return;
   const status = $("share-status");
   status.textContent = "Preparando…";
   try {
-    const summary = summarize(current);
-    const code = await encodeSummary(summary);
-    const url = `${location.origin}/resultado.html#d=${code}`;
-    const title = "Resultado de VerificaIA";
-    const text = `${headlineFromSummary(summary)} Fuentes y detalles:`;
-    const card = await drawCard(summary);
+    const p = await prepareShare();
+    if (!p) return;
+    const card = await drawCard(p.summary, "landscape");
     const file = card ? new File([card], "verificaia-resultado.png", { type: "image/png" }) : null;
     if (navigator.share) {
-      const data = { title, text, url };
+      const data = { title: "Resultado de VerificaIA", text: p.text, url: p.url };
       if (file && navigator.canShare?.({ files: [file] })) data.files = [file];
       await navigator.share(data);
       status.textContent = "Compartido.";
       return;
     }
-    await navigator.clipboard.writeText(`${text} ${url}`);
+    await navigator.clipboard.writeText(`${p.text} ${p.url}`);
     status.replaceChildren("Enlace copiado al portapapeles. ", file ? downloadLink(file) : "");
   } catch (e) {
     if (e?.name === "AbortError") { status.textContent = ""; return; }
-    status.textContent = "No se pudo compartir automáticamente. Usa «Imprimir o guardar PDF».";
+    status.textContent = "No se pudo compartir automáticamente. Usa los botones de cada red o «Copiar enlace».";
   }
 }
-function downloadLink(file) {
-  const a = el("a", { href: URL.createObjectURL(file), download: file.name, text: "Descargar la tarjeta (imagen)" });
-  return a;
-}
-function headlineFromSummary(s) {
-  const bad = s.c.filter((c) => TONE[c.l] === "bad").length;
-  const ok = s.c.filter((c) => TONE[c.l] === "ok").length;
-  if (bad) return `VerificaIA: ${bad} de ${s.c.length} afirmaciones son falsas según las fuentes.`;
-  if (ok === s.c.length && ok) return "VerificaIA: las fuentes confirman lo comprobado.";
-  return "VerificaIA: no hay pruebas suficientes para confirmarlo ni desmentirlo.";
+
+/** Instagram no permite compartir enlaces desde la web: se prepara una imagen vertical (1080×1350). */
+async function shareInstagram() {
+  const status = $("share-status");
+  const p = await prepareShare();
+  if (!p) return;
+  const card = await drawCard(p.summary, "portrait");
+  if (!card) { status.textContent = "Tu navegador no ha podido crear la imagen."; return; }
+  const file = new File([card], "verificaia-instagram.png", { type: "image/png" });
+  try {
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Resultado de VerificaIA", text: `${p.text} ${p.url}` });
+      status.textContent = "Elige Instagram en el menú para publicarla en tu perfil o en una historia.";
+      return;
+    }
+  } catch (e) {
+    if (e?.name === "AbortError") { status.textContent = ""; return; }
+  }
+  await navigator.clipboard?.writeText(`${p.text} ${p.url}`).catch(() => {});
+  status.replaceChildren("Imagen lista para Instagram: descárgala y súbela desde la app. El enlace se ha copiado para que lo pegues en el texto o en una historia. ", downloadLink(file));
 }
 
-/** Tarjeta-imagen 1200×630 para compartir en mensajería. */
-async function drawCard(s) {
+async function downloadCard() {
+  const p = await prepareShare();
+  if (!p) return;
+  const card = await drawCard(p.summary, "landscape");
+  if (!card) return;
+  $("share-status").replaceChildren("Imagen lista. ", downloadLink(new File([card], "verificaia-resultado.png", { type: "image/png" })));
+}
+
+async function copyShareLink() {
+  const p = await prepareShare();
+  if (!p) return;
   try {
-    const W = 1200, H = 630;
+    await navigator.clipboard.writeText(`${p.text} ${p.url}`);
+    $("share-status").textContent = "Enlace copiado al portapapeles.";
+  } catch {
+    $("share-status").replaceChildren("Copia este enlace: ", el("a", { href: p.url, text: "enlace del resultado" }));
+  }
+}
+
+function downloadLink(file) {
+  return el("a", { href: URL.createObjectURL(file), download: file.name, text: `Descargar la imagen (${file.name})` });
+}
+const SUMMARY_FALLBACK_WORD = { refuted: "Bulo", misleading: "Engañoso", outdated: "Engañoso", supported: "Verdadero", disputed: "En disputa", opinion: "Opinión", prediction: "Predicción", satire: "Humor", unverifiable: "No verificable" };
+const wordOf = (c) => c.w ?? SUMMARY_FALLBACK_WORD[c.l] ?? "No verificado";
+function headlineFromSummary(s) {
+  const words = s.c.map(wordOf);
+  const uniq = [...new Set(words)];
+  if (s.c.length === 1) return `VerificaIA: «${words[0]}».`;
+  return `VerificaIA: ${uniq.map((w) => `${words.filter((x) => x === w).length} «${w}»`).join(", ")}.`;
+}
+
+/** Colores de la tarjeta por palabra del veredicto (contraste ≥ 4,5:1 con texto blanco). */
+const CARD_COLOR = { Bulo: "#b42318", Falso: "#b42318", Engañoso: "#8a5300", "Parcialmente cierto": "#8a5300", "Mayoritariamente cierto": "#8a5300", "En disputa": "#8a5300", Verdadero: "#1a7f37", "No verificado": "#4b5563", "No verificable": "#4b5563", Opinión: "#0f5f73", Predicción: "#0f5f73", Humor: "#0f5f73" };
+
+/** Tarjeta-imagen: «landscape» 1200×630 (WhatsApp, X, Facebook) o «portrait» 1080×1350 (Instagram). */
+async function drawCard(s, format = "landscape") {
+  try {
+    const portrait = format === "portrait";
+    const W = portrait ? 1080 : 1200, H = portrait ? 1350 : 630, M = portrait ? 80 : 60;
     const canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext("2d");
     if (!g) return null;
-    g.fillStyle = "#0f5f73"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#ffffff"; g.font = "700 44px system-ui, sans-serif"; g.fillText("VerificaIA", 60, 90);
-    g.font = "700 40px system-ui, sans-serif";
-    let y = wrap(g, headlineFromSummary(s).replace(/^VerificaIA: /, ""), 60, 170, W - 120, 50, 2);
-    const colors = { ok: "#9be7b0", bad: "#ffb4a8", warn: "#ffd98a", neutral: "#d7eef5" };
-    g.font = "400 30px system-ui, sans-serif";
-    for (const c of s.c.slice(0, 3)) {
-      y += 30;
-      g.fillStyle = colors[TONE[c.l] ?? "neutral"];
-      g.font = "700 28px system-ui, sans-serif";
-      g.fillText(PLAIN_BY_LABEL[c.l] ?? "", 60, y);
-      g.fillStyle = "#ffffff"; g.font = "400 28px system-ui, sans-serif";
-      y = wrap(g, `«${c.t}»`, 60, y + 38, W - 120, 36, 2);
+    g.fillStyle = "#0b4a5a"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0f5f73"; g.fillRect(0, 0, W, portrait ? 190 : 130);
+    // Marca: lupa con marca de verificación.
+    const lx = M + 30, ly = portrait ? 95 : 65;
+    g.strokeStyle = "#ffffff"; g.lineWidth = 8; g.lineCap = "round";
+    g.beginPath(); g.arc(lx, ly, 26, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(lx + 19, ly + 19); g.lineTo(lx + 40, ly + 40); g.stroke();
+    g.beginPath(); g.moveTo(lx - 11, ly); g.lineTo(lx - 2, ly + 9); g.lineTo(lx + 13, ly - 9); g.stroke();
+    g.fillStyle = "#ffffff"; g.font = `800 ${portrait ? 60 : 48}px system-ui, sans-serif`; g.fillText("VerificaIA", M + 85, ly + 18);
+    let y = portrait ? 300 : 200;
+    g.font = `700 ${portrait ? 46 : 36}px system-ui, sans-serif`;
+    y = wrap(g, s.c.length === 1 ? "Resultado de la comprobación" : `Resultado: ${s.c.length} afirmaciones comprobadas`, M, y, W - 2 * M, 50, 1);
+    const max = portrait ? 4 : 2;
+    for (const c of s.c.slice(0, max)) {
+      const word = wordOf(c);
+      y += portrait ? 100 : 56;
+      g.font = `800 ${portrait ? 44 : 34}px system-ui, sans-serif`;
+      const pw = g.measureText(word).width + 40, ph = portrait ? 66 : 52;
+      g.fillStyle = CARD_COLOR[word] ?? "#4b5563";
+      roundRect(g, M, y - ph + 14, pw, ph, 14); g.fill();
+      g.fillStyle = "#ffffff"; g.fillText(word, M + 20, y);
+      g.font = `400 ${portrait ? 38 : 28}px system-ui, sans-serif`; g.fillStyle = "#eaf6f9";
+      y = wrap(g, `«${c.t}»`, M, y + (portrait ? 62 : 44), W - 2 * M, portrait ? 48 : 36, portrait ? 3 : 2);
     }
-    g.fillStyle = "#d7eef5"; g.font = "400 24px system-ui, sans-serif";
-    g.fillText(`Comprueba las fuentes en ${location.host}`, 60, H - 40);
+    if (s.c.length > max) { y += 40; g.font = "400 28px system-ui, sans-serif"; g.fillText(`y ${s.c.length - max} más en el enlace`, M, y); }
+    // Pie con el nombre de la herramienta y del autor.
+    g.fillStyle = "#08343f"; g.fillRect(0, H - (portrait ? 170 : 110), W, portrait ? 170 : 110);
+    g.fillStyle = "#ffffff";
+    fitFont(g, BRAND_LINE, W - 2 * M, portrait ? 34 : 26, 700);
+    g.fillText(BRAND_LINE, M, H - (portrait ? 105 : 64));
+    g.fillStyle = "#cde8ef"; g.font = `400 ${portrait ? 30 : 22}px system-ui, sans-serif`;
+    g.fillText(`Comprueba las fuentes en ${location.host}`, M, H - (portrait ? 55 : 28));
     return await new Promise((r) => canvas.toBlob(r, "image/png"));
   } catch {
     return null;
   }
+}
+/** Reduce el tamaño de letra hasta que el texto quepa en una línea. */
+function fitFont(g, text, maxW, size, weight) {
+  let s = size;
+  do { g.font = `${weight} ${s}px system-ui, sans-serif`; s -= 1; } while (g.measureText(text).width > maxW && s > 14);
+}
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 function wrap(g, text, x, y, maxW, lineH, maxLines) {
   const words = text.split(/\s+/);

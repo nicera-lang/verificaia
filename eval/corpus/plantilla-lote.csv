@@ -1,0 +1,3 @@
+lote;id;tipo;texto;idioma;fecha_contenido;fuente_referencia;etiqueta_anotador_1;etiqueta_anotador_2;etiqueta_acordada;veredicto_verificaia;base_mostrada;segundos;observaciones
+1;L1-001;desmentido;(pega aquí el texto tal como circula);es;2026-11-30;https://maldita.es/…;bulo;bulo;bulo;;;;
+1;L1-002;verdadero;(texto);es;;https://www.ine.es/…;verdadero;verdadero;verdadero;;;;

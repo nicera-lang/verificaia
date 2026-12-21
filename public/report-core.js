@@ -279,6 +279,7 @@ export function reportBody(m) {
     if (it.error) { h.push(`<p>No se pudo comprobar: ${esc(it.error)}</p></article>`); continue; }
     h.push(`<p class="report-result tone-${it.tone}"><strong><span aria-hidden="true">${MARK[it.tone]}</span> Resultado: ${esc(it.result)}</strong></p>`);
     if (it.verdict?.sentence) h.push(`<p class="report-verdict">${esc(it.verdict.sentence).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>`);
+    if (it.verdict?.basis?.url && /^https?:\/\//.test(it.verdict.basis.url)) h.push(`<p class="report-basis"><strong>${esc(it.verdict.basis.text)}${it.verdict.basis.date ? ` (${esc(it.verdict.basis.date)})` : ""}:</strong> <a href="${esc(it.verdict.basis.url)}" rel="noopener noreferrer">${esc(it.verdict.basis.url)}</a></p>`);
     if (it.advice) h.push(`<p><strong>Qué hacer:</strong> ${esc(it.advice)}</p>`);
     if (it.explanation) h.push(`<p><strong>Explicación:</strong> ${esc(it.explanation)}</p>`);
 

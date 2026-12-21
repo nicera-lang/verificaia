@@ -17,9 +17,7 @@ export const ExtractRequest = z
     text: z.string().min(20, "El texto es demasiado corto").max(MAX_TEXT_CHARS, "El texto supera 20.000 caracteres"),
     country: country.default("ES"),
     reference_date: isoDate.optional(),
-    personal_data_ack: z.literal(true, {
-      errorMap: () => ({ message: "Debes confirmar el aviso sobre datos personales" }),
-    }),
+    personal_data_ack: z.literal(true, { error: "Debes confirmar el aviso sobre datos personales" }),
     /** Token de Cloudflare Turnstile (obligatorio solo si el servidor lo tiene activado). */
     turnstile_token: z.string().max(4096).optional(),
     /** Titular de la noticia, si se conoce, para comprobar si representa el contenido. */

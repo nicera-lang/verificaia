@@ -1,5 +1,40 @@
 # Cambios
 
+## 2.8.0 — 2026-12-21
+
+Primera fase del plan hacia la V3 («Base sólida»), según la auditoría integral del 21/12/2026.
+
+### Añadido
+- **Límite diario común a todas las instancias** (Durable Object con SQLite, plan gratuito): cuenta los análisis por persona con un resumen SHA-256 de la IP y un valor aleatorio que cambia cada día; la IP no se guarda y todo se borra al día siguiente. Tope global opcional para toda la herramienta (`GLOBAL_DAILY_LIMIT`, desactivado por defecto). Si el contador común falla, se usa el de memoria.
+- **Métricas sin contenido** (Workers Analytics Engine, plan gratuito): ruta, código de respuesta, duración, tipo de error, modo, veredicto y número de afirmaciones o fuentes. Nunca textos, enlaces ni IP.
+- **Veredicto con su base:** los resultados firmes («Bulo», «Falso», «Engañoso», «Verdadero»…) muestran la fuente que los sostiene, su fecha y un enlace («Desmentido por Maldita.es el 3 de diciembre de 2026»). Sin fuente enlazable, el resultado pasa a provisional. También en el informe.
+- **Verificadores reconocidos** en «Calidad y cumplimiento», con fecha de revisión (21/12/2026) contra el registro del EFCSN; pendiente el de la IFCN.
+- **Corpus de evaluación** (`eval/corpus/`): plantilla para 300 casos en lotes de 50, guía de etiquetado a ciegas por dos personas y `scripts/metricas-corpus.mjs` (kappa de Cohen, falsos «Bulo», abstención, veredictos firmes sin base).
+- **CI:** escaneo de secretos (gitleaks) y auditoría de dependencias de producción (`npm audit`, gravedad alta).
+- Caché compartida (Cache API) para respuestas de fuentes públicas; según Cloudflare, solo tiene efecto con dominio propio.
+
+### Cambiado
+- `zod` 3 → 4.6.7: corrige una vulnerabilidad de consumo de memoria (GHSA-mrhx-c7xc-m3w5). El riesgo en VerificaIA era bajo (listas acotadas y cuerpo máximo de 64 KB), pero `npm audit` la marcaba como alta.
+- Límite por persona: 60 análisis al día mientras dura la evaluación por lotes (antes 30).
+- El análisis del nivel de error (ELA) se presenta como **experimental** y se indica que no interviene en el resultado.
+
+### Retirado
+- **Clave propia de Mistral:** ya no se puede introducir ni guardar en el navegador; se borra cualquier clave guardada antes y el servidor ignora la cabecera `x-mistral-key`.
+
+## 2.7.0 — 2026-12-21
+
+### Añadido
+- **Compartir en redes:** botones para WhatsApp, X, Telegram y Facebook (enlace con el resumen), Instagram (imagen vertical 1080×1350 para publicación o historia), imagen horizontal y copiar enlace. La imagen, el texto y la vista previa llevan el nombre de VerificaIA y de su autor, Nicolás Cendrero Ramos. El enlace compartido incluye la palabra del veredicto.
+- **Interfaz en català, galego, euskara e inglés** (pantalla principal y veredicto; el análisis detallado sigue en castellano). Traducciones pendientes de revisión por hablantes nativos.
+- **Señales de confianza** en cada resultado: quién está detrás, cuántas fuentes se consultaron y cuándo, enlaces al método, a la política de correcciones y a «Calidad y cumplimiento».
+- **Espera visible:** barra de progreso con afirmaciones hechas y tiempo estimado.
+- Páginas nuevas: **Calidad y cumplimiento** (accesibilidad, velocidad, fiabilidad y funcionamiento, seguridad, privacidad y cumplimiento) y **Estado del servicio**.
+- `SECURITY.md` (aviso privado de vulnerabilidades y rotación de claves) y `docs/eipd-borrador.md` (borrador de evaluación de impacto).
+
+### Cambiado
+- Proyecto personal e independiente: el aviso legal indica expresamente que no es un proyecto de la Universidad de Extremadura ni de ninguna institución; todas las páginas lo recogen en el pie.
+- Diseño: cabecera fija en pantallas grandes, títulos más grandes, tarjetas con relieve suave, foco visible reforzado e imagen de vista previa nueva.
+
 ## 2.6.0 — 2026-12-19
 
 Auditoría correctiva a partir de los 15 resultados de la batería del 19/12/2026 (copiados sin modificar en `eval/regresion-2026-12-19/originales`).

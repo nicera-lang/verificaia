@@ -43,12 +43,15 @@ import { newsKeywords, searchNews } from "../connectors/gdelt";
 import { decideFactcheck, overlap, ratingNuance } from "./factcheck-match";
 import { detectLanguage, type LanguageGuess } from "./language";
 import { enforceConsistency } from "./consistency";
-import { plainVerdict, type PlainVerdict, type VerdictInput } from "./verdict";
+import { FIRM_KEYS, plainVerdict, withBasis, type PlainVerdict, type VerdictInput } from "./verdict";
+
+/** Preferencia de fuentes para la base del veredicto: verificadores y datos oficiales primero. */
+const BASIS_ORDER: Record<Evidence["kind"], number> = { factcheck: 0, statistic: 1, scientific: 2, reference: 3, news: 4 };
 import { searchWikipedia } from "../connectors/wikipedia";
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations, type Observation } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "2.6.0";
+export const PIPELINE_VERSION = "2.8.0";
 
 export interface Deps {
   llm: Llm;
@@ -748,6 +751,21 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
       ? ratingNuance(readings.find((r) => isStrong(r) && r.evidence.kind === "factcheck" && ratingNuance(r.evidence.rating))?.evidence.rating)
       : null,
   });
+  // Base del veredicto: la fuente más sólida en el sentido del veredicto, con enlace.
+  const strongFor = (stance: "supports" | "contradicts") => readings
+    .filter((r) => isStrong(r) && r.stance === stance)
+    .sort((a, b) => BASIS_ORDER[a.evidence.kind] - BASIS_ORDER[b.evidence.kind]);
+  const backingEvidence = m1.paperReadings.filter((r) => backingIds.has(r.evidence.id)).map((r) => r.evidence);
+  const basisSource = plain.key === "verdadero"
+    ? strongFor("supports")[0]?.evidence
+    : plain.key === "bulo" || plain.key === "falso"
+      ? strongFor("contradicts")[0]?.evidence ?? (refutedBy === "science" ? backingEvidence[0] : undefined)
+        ?? readings.find((r) => r.stance === "contradicts" && r.evidence.kind !== "news")?.evidence
+      : FIRM_KEYS.has(plain.key)
+        ? readings.find((r) => isStrong(r) && r.evidence.kind === "factcheck")?.evidence ?? strongFor("contradicts")[0]?.evidence ?? strongFor("supports")[0]?.evidence
+        : undefined;
+  const verdictWithBasis = withBasis(plain, basisSource ?? null);
+
   const confidenceNote = "Grado de confianza cualitativo (alto, medio o bajo): no es una probabilidad de veracidad. Todavía no está calibrado con casos revisados por verificadores profesionales; los valores numéricos internos de la IA no se muestran como probabilidades.";
 
   return {
@@ -765,7 +783,7 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
       technical: TECHNICAL_NAME[joint.label],
       plain: joint.title,
       agreement_text: joint.engines_text,
-      verdict: plain,
+      verdict: verdictWithBasis,
     },
     rules: { ...rules, policy_version: POLICY_VERSION },
     llm: { ...llm, model: deps.llm.name },
