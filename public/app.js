@@ -959,6 +959,9 @@ function formatDate(s) {
 /* ---------- acciones ---------- */
 function exportJson(a) {
   const out = {
+    // Marca legible por máquinas (Reglamento (UE) 2024/1689, art. 50): contenido generado con IA.
+    generado_con_ia: true,
+    generador: "VER-ÍA (IA y reglas fijas), https://verificaia.nicera.workers.dev",
     nota_sobre_confianza: "Los campos «confidence» numéricos son valores internos que declara la IA o el sistema de reglas; no son probabilidades de veracidad ni están calibrados. El grado de confianza que se comunica es el cualitativo de «final.confidence» (alta, media o baja) y su justificación en «final.confidence_basis».",
     ...a,
   };
@@ -1518,7 +1521,7 @@ async function prepareShare() {
   const summary = summarize(current);
   const code = await encodeSummary(summary);
   const url = `${location.origin}/resultado.html#d=${code}`;
-  const text = `${headlineFromSummary(summary)} Compruébalo con las fuentes en VER-ÍA (de ${AUTHOR}):`;
+  const text = `${headlineFromSummary(summary)} (Resultado automático con IA.) Compruébalo con las fuentes en VER-ÍA (de ${AUTHOR}):`;
   sharePrepared = { id: current.id, url, text, summary };
   return sharePrepared;
 }
@@ -1667,7 +1670,7 @@ async function drawCard(s, format = "landscape") {
     fitFont(g, BRAND_LINE, W - 2 * M, portrait ? 34 : 26, 700);
     g.fillText(BRAND_LINE, M, H - (portrait ? 105 : 64));
     g.fillStyle = "#cfe9e3"; g.font = `400 ${portrait ? 30 : 22}px system-ui, sans-serif`;
-    g.fillText(`Comprueba las fuentes en ${location.host}`, M, H - (portrait ? 55 : 28));
+    g.fillText(`Resultado automático con IA · comprueba las fuentes en ${location.host}`, M, H - (portrait ? 55 : 28));
     return await new Promise((r) => canvas.toBlob(r, "image/png"));
   } catch {
     return null;

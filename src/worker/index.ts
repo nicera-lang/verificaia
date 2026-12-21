@@ -82,6 +82,8 @@ const SECURITY_HEADERS: Record<string, string> = {
   "strict-transport-security": "max-age=63072000; includeSubDomains",
 };
 
+const AI_MARK = { "x-ai-generated": "true" };
+
 function json(body: unknown, status: number, correlationId: string, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -406,7 +408,8 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
         : problem(422, "validation_failed", "La petición no es válida", cid, undefined, zodErrors(parsed.error));
     }
     const ext = await extract(parsed.data, buildDeps(env));
-    const res = json(ext, 200, cid);
+    // Marca legible por máquinas de contenido generado con IA (Reglamento (UE) 2024/1689, art. 50).
+    const res = json(ext, 200, cid, AI_MARK);
     outcomes.set(res, { outcome: ext.versions.llm.split(/[^A-Za-z0-9_.-]/)[0], count: ext.claims.length });
     return res;
   }
@@ -447,7 +450,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
       return problem(429, "too_many_requests", "Demasiadas comprobaciones seguidas", cid, "Espera un minuto antes de volver a intentarlo.", undefined, { "retry-after": "60" });
     }
     const as = await assess(parsed.data, buildDeps(env));
-    const res = json(as, 200, cid);
+    const res = json(as, 200, cid, AI_MARK);
     outcomes.set(res, { outcome: `${as.final.verdict.key}${as.final.verdict.basis ? "" : ".sin_base"}`, count: as.evidence.length });
     return res;
   }

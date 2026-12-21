@@ -395,5 +395,5 @@ blockquote{margin:.5rem 0;padding:.4rem .8rem;border-left:4px solid #007565;back
 
 /** Documento HTML independiente para descargar (sin scripts). */
 export function reportDocument(m) {
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Informe de verificación · VER-ÍA · ${esc(fmtDate(m.created_at))}</title><style>${STANDALONE_CSS}</style></head><body><main>${reportBody(m)}</main></body></html>`;
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="generator" content="VER-ÍA (contenido generado con IA y comprobado con reglas fijas)"><meta name="ai-generated" content="true"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Informe de verificación · VER-ÍA · ${esc(fmtDate(m.created_at))}</title><style>${STANDALONE_CSS}</style></head><body><main>${reportBody(m)}</main></body></html>`;
 }

@@ -1,5 +1,18 @@
 # Cambios
 
+## 2.11.1 — 2026-12-21
+
+Cumplimiento normativo (apartado I de la auditoría). Solo cambian textos y marcas; el análisis es el mismo.
+
+### Añadido
+- **Edad mínima y uso con menores** en la política de privacidad y el aviso legal: uso autónomo desde los 14 años (art. 7 LOPDGDD); en centros educativos decide el centro; el modo aula no trata datos del alumnado.
+- **Transparencia sobre la IA** (Reglamento (UE) 2024/1689, art. 50, aplicable desde el 2/08/2026): sección en el aviso legal; marca legible por máquinas (cabecera `x-ai-generated` en la API, campo `generado_con_ia` en el JSON descargado y `<meta name="ai-generated">` en los informes) e indicación «Resultado automático con IA» en lo que se comparte.
+- **EIPD versión 1.0** (`docs/eipd.md`), enlazada desde la política de privacidad; pendiente de revisión externa y de firma.
+
+### Corregido
+- La política de privacidad aún mencionaba la clave propia (retirada en la 2.8). Ahora incluye las métricas agregadas, el modo aula, las transferencias a EE. UU. (Cloudflare y Google, Marco de Privacidad UE-EE. UU.) y que Workers AI no conserva ni usa los textos para entrenar.
+- Bases jurídicas coherentes entre la política de privacidad y la EIPD.
+
 ## 2.11.0 — 2026-12-21
 
 La herramienta pasa a llamarse **VER-ÍA** («Mira más allá del bulo»).

@@ -35,3 +35,11 @@ describe("2.9 · modelo de reserva de Workers AI", () => {
     expect(models.some((m) => m.includes("gemma"))).toBe(false);
   });
 });
+
+describe("2.11.1 · marca de contenido generado con IA", () => {
+  it("las respuestas del análisis llevan la cabecera x-ai-generated", async () => {
+    const e: Env = { ASSETS: {} as Fetcher, MODE: "demo", DAILY_LIMIT_PER_IP: "50" };
+    const r = await handleApi(new Request("https://x.test/api/v1/claims/extract", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.30" }, body }), e);
+    expect(r.headers.get("x-ai-generated")).toBe("true");
+  });
+});
