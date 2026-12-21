@@ -335,3 +335,42 @@ test("v2.7: páginas de calidad y estado del servicio", async ({ page }) => {
   await page.goto("/aviso-legal.html");
   await expect(page.getByText(/No es un proyecto de la Universidad de Extremadura/)).toBeVisible();
 });
+
+test("v2.10: modo aula — predice, comprueba y reflexiona sin guardar datos", async ({ page }) => {
+  await page.goto("/?aula=1");
+  await expect(page.getByLabel(/Modo aula/)).toBeChecked();
+  await page.getByRole("button", { name: "Un bulo de salud" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  // Paso 1: votación antes de ver nada.
+  await expect(page.getByRole("heading", { name: "¿Qué creéis que es?" })).toBeVisible();
+  await expect(page.locator("#results")).toBeHidden();
+  await page.getByRole("button", { name: "Añadir un voto a «Es falso o un bulo»" }).click();
+  await page.getByRole("button", { name: "Añadir un voto a «Es falso o un bulo»" }).click();
+  await page.getByRole("button", { name: "Añadir un voto a «Es verdadero»" }).click();
+  await expect(page.locator("#aula-n-falso")).toHaveText("2");
+  expect(await axeViolations(page)).toEqual([]);
+  // Paso 2 y 3.
+  await page.getByRole("button", { name: "Paso 2 · Comprobar ahora" }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "¿Acertamos?" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#aula-reflect")).toContainText(/de 3 votos coinciden/);
+  await page.getByLabel(/Qué pista os hizo dudar/).fill("No decía la fuente");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar el resumen de la clase" }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^verificaia-aula-.*\.txt$/);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("v2.10: opciones avanzadas plegadas y análisis cancelable", async ({ page }) => {
+  await expect(page.getByLabel("País al que se refiere")).toBeHidden();
+  await page.getByText("Más opciones: país y fecha del contenido").click();
+  await expect(page.getByLabel("País al que se refiere")).toBeVisible();
+  // Se retrasa la respuesta del servidor para poder cancelar.
+  await page.route("**/api/v1/claims/extract", async (route) => { await new Promise((r) => setTimeout(r, 3_000)); await route.continue().catch(() => {}); });
+  await page.getByRole("button", { name: "Un dato del paro" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await page.getByRole("button", { name: "Cancelar el análisis" }).click();
+  await expect(page.locator("#form-error")).toContainText("Análisis cancelado");
+  await expect(page.getByLabel("Texto a analizar")).toHaveValue(/paro/);
+});

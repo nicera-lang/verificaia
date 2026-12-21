@@ -86,9 +86,12 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const STANCE_TEXT = { supports: "La apoya", contradicts: "La contradice", neutral: "No se pronuncia", insufficient: "No permite saberlo" };
 
 /* ---------- API ---------- */
+/** Permite cancelar el análisis en curso. */
+let analysisAbort = null;
+
 async function api(path, body) {
   const headers = { "content-type": "application/json" };
-  const res = await fetch(`${API}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+  const res = await fetch(`${API}${path}`, { method: "POST", headers, body: JSON.stringify(body), signal: analysisAbort?.signal });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = data.detail ? `${data.title}. ${data.detail}` : data.title || `Error ${res.status}`;
@@ -194,8 +197,19 @@ async function runAnalysis(evt) {
     return;
   }
 
+  // Modo aula: primero la clase vota (Predice); el análisis empieza con «Comprobar ahora».
+  if (aula.on && !aula.ready) {
+    showPredict(text);
+    return;
+  }
+  aula.ready = false;
+  $("aula-reflect").hidden = true;
+
   const country = $("country").value;
   const reference_date = $("refdate").value || undefined;
+  analysisAbort = new AbortController();
+  const slowTimer = setTimeout(() => { $("progress-slow").hidden = false; }, 30_000);
+  $("progress-slow").hidden = true;
   $("submit").disabled = true;
   $("results").hidden = true;
   $("progress").hidden = false;
@@ -234,6 +248,7 @@ async function runAnalysis(evt) {
         const context = art ? { published_at: art.published_at ?? null, modified_at: art.modified_at ?? null } : undefined;
         result = await api("/claims/assess", { claim, country, reference_date, context });
       } catch (e) {
+        if (analysisAbort?.signal.aborted) throw e;
         result = { claim_id: claim.id, error: e.message };
       }
       current.assessments.push(result);
@@ -257,12 +272,122 @@ async function runAnalysis(evt) {
     $("progress-live").textContent = `Análisis terminado. Resultado: ${current?.assessments?.map((x) => verdictOf(x.final).word).join(", ") ?? ""}.`;
     renderHistory();
   } catch (e) {
-    errorBox.textContent = `No se pudo completar el análisis. ${e.message}`;
-    errorBox.hidden = false;
     $("progress").hidden = true;
+    if (analysisAbort?.signal.aborted) {
+      // Cancelado por la persona: se vuelve al formulario con el texto intacto.
+      current = null;
+      $("results").hidden = true;
+      showForm(true);
+      errorBox.textContent = "Análisis cancelado. Tu texto sigue en el cuadro.";
+      errorBox.hidden = false;
+      $("text").focus();
+    } else {
+      if ($("form").hidden) showForm(true);
+      errorBox.textContent = `No se pudo completar el análisis. ${e.message}`;
+      errorBox.hidden = false;
+    }
   } finally {
+    clearTimeout(slowTimer);
+    $("progress-slow").hidden = true;
+    analysisAbort = null;
     $("submit").disabled = false;
+    if (aula.on && current && !current.pending) renderReflect(current);
   }
+}
+
+/* ---------- modo aula: Predice → Comprueba → Reflexiona ---------- */
+/** Opciones de voto: pocas y comprensibles; se comparan con el veredicto de VerificaIA. */
+const AULA_OPTIONS = [
+  { id: "falso", label: "Es falso o un bulo", keys: ["bulo", "falso"] },
+  { id: "matiz", label: "Es engañoso o solo en parte cierto", keys: ["enganoso", "parcialmente_cierto", "mayoritariamente_cierto"] },
+  { id: "verdadero", label: "Es verdadero", keys: ["verdadero"] },
+  { id: "nosabe", label: "No se puede saber o no es un dato", keys: ["no_verificado", "no_verificable", "en_disputa", "opinion", "prediccion", "humor"] },
+];
+const aula = { on: false, ready: false, votes: {}, text: "" };
+
+function showPredict(text) {
+  aula.text = text;
+  aula.votes = Object.fromEntries(AULA_OPTIONS.map((o) => [o.id, 0]));
+  $("aula-text").textContent = text.length > 600 ? `${text.slice(0, 600)}…` : text;
+  $("aula-votes").replaceChildren(...AULA_OPTIONS.map((o) => {
+    const count = el("output", { class: "aula-count", id: `aula-n-${o.id}`, "aria-live": "polite", text: "0" });
+    const change = (d) => {
+      aula.votes[o.id] = Math.max(0, aula.votes[o.id] + d);
+      count.textContent = String(aula.votes[o.id]);
+    };
+    const minus = el("button", { class: "btn aula-btn", type: "button", "aria-label": `Quitar un voto a «${o.label}»`, text: "−" });
+    const plus = el("button", { class: "btn aula-btn", type: "button", "aria-label": `Añadir un voto a «${o.label}»`, text: "+" });
+    minus.addEventListener("click", () => change(-1));
+    plus.addEventListener("click", () => change(1));
+    return el("div", { class: "aula-vote" }, el("span", { class: "aula-label", text: o.label }), minus, count, plus);
+  }));
+  showForm(false);
+  $("results").hidden = true;
+  const box = $("aula-predict");
+  box.hidden = false;
+  box.scrollIntoView({ block: "start" });
+  box.focus({ preventScroll: true });
+}
+
+/** Veredicto principal: el de la primera afirmación con resultado. */
+function mainVerdict(a) {
+  const as = a.assessments.find((x) => x.final);
+  return as ? verdictOf(as.final) : null;
+}
+
+function renderReflect(a) {
+  const box = $("aula-reflect");
+  const v = mainVerdict(a);
+  if (!v) { box.hidden = true; return; }
+  const total = Object.values(aula.votes).reduce((x, y) => x + y, 0);
+  const right = AULA_OPTIONS.find((o) => o.keys.includes(v.key));
+  const hits = right ? aula.votes[right.id] ?? 0 : 0;
+  const q1 = el("textarea", { id: "aula-r1", rows: "2" });
+  const q2 = el("textarea", { id: "aula-r2", rows: "2" });
+  const download = el("button", { class: "btn btn-primary", type: "button", text: "Descargar el resumen de la clase" });
+  download.addEventListener("click", () => downloadAulaSummary(a, v, q1.value, q2.value));
+  box.replaceChildren(
+    el("p", { class: "aula-step", text: "Paso 3 de 3 · Reflexiona" }),
+    el("h2", { id: "h-aula-reflect", text: "¿Acertamos?" }),
+    el("p", {}, "VerificaIA concluye: ", el("strong", { text: v.word }), right ? ` (en la votación: «${right.label}»).` : "."),
+    total ? el("p", {}, `${hits} de ${total} ${total === 1 ? "voto coincide" : "votos coinciden"} con el resultado (${Math.round((100 * hits) / total)}\u00a0%).`) : el("p", { class: "hint", text: "No se registraron votos." }),
+    total ? el("ul", { class: "aula-results" }, AULA_OPTIONS.map((o) => el("li", { class: o === right ? "aula-right" : "" }, `${o.label}: ${aula.votes[o.id] ?? 0}`, o === right ? el("strong", { text: " ← resultado" }) : null))) : null,
+    v.basis?.url ? el("p", {}, "Fuente principal: ", extLink(v.basis.url, v.basis.text)) : el("p", { class: "hint", text: "No hay una fuente que lo resuelva por sí sola: revisad juntos las fuentes de cada afirmación." }),
+    el("div", { class: "field" }, el("label", { for: "aula-r1", text: "1. ¿Qué pista os hizo dudar (o confiar) antes de comprobarlo?" }), q1),
+    el("div", { class: "field" }, el("label", { for: "aula-r2", text: "2. ¿Qué fuente consultaríais la próxima vez antes de compartir algo así?" }), q2),
+    el("p", { class: "hint", text: "Las respuestas no se envían ni se guardan: solo quedan en el resumen que descargues." }),
+    download);
+  box.hidden = false;
+}
+
+function downloadAulaSummary(a, v, r1, r2) {
+  const lines = [
+    "VerificaIA · Resumen de la sesión en el aula",
+    `Fecha: ${new Date().toLocaleDateString("es-ES")}`,
+    "",
+    "Texto analizado:",
+    aula.text,
+    "",
+    "Votación de la clase (paso 1, Predice):",
+    ...AULA_OPTIONS.map((o) => `- ${o.label}: ${aula.votes[o.id] ?? 0}`),
+    "",
+    `Resultado de VerificaIA (paso 2, Comprueba): ${v.word}`,
+    v.basis?.url ? `Fuente principal: ${v.basis.text} — ${v.basis.url}` : "Sin una fuente que lo resuelva por sí sola.",
+    ...a.assessments.filter((x) => x.final).map((x, i) => `Afirmación ${i + 1}: ${verdictOf(x.final).word}`),
+    "",
+    "Reflexión (paso 3):",
+    `1. ¿Qué pista os hizo dudar (o confiar)? ${r1 || "(sin respuesta)"}`,
+    `2. ¿Qué fuente consultaríais la próxima vez? ${r2 || "(sin respuesta)"}`,
+    "",
+    "Herramienta: VerificaIA, de Nicolás Cendrero Ramos — https://verificaia.nicera.workers.dev",
+    "Es una ayuda, no un juez: revisad siempre las fuentes.",
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const link = el("a", { href: URL.createObjectURL(blob), download: `verificaia-aula-${new Date().toISOString().slice(0, 10)}.txt` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5_000);
 }
 
 /** Titular: el de la noticia leída o, en un texto pegado, una primera línea corta seguida de más texto. */
@@ -344,7 +469,8 @@ function renderResults(a, { focus = true } = {}) {
   }
   if (lim.length) summaryParts.push(el("p", { class: "hint" }, el("strong", { text: "Limitaciones: " }), lim.join(" ")));
   summaryParts.push(readingGuide());
-  $("summary").replaceChildren(...summaryParts);
+  // Sin huecos: un elemento vacío (null) no debe aparecer como texto «null».
+  $("summary").replaceChildren(...summaryParts.filter(Boolean));
   $("summary").setAttribute("aria-busy", a.pending ? "true" : "false");
   if (a.pending) { for (const id of ["btn-share", "share-instagram", "share-image", "share-copy"]) if ($(id)) $(id).disabled = true; } else updateShareLinks();
   // El informe se genera desde el historial: solo cuando el análisis está terminado y guardado.
@@ -1267,6 +1393,22 @@ function updateCount() {
 }
 function init() {
   $("form").addEventListener("submit", runAnalysis);
+  // Modo aula: casilla o enlace con ?aula=1 (para compartirlo con el alumnado o en la pizarra digital).
+  const aulaBox = $("aula-toggle");
+  aula.on = new URLSearchParams(location.search).get("aula") === "1";
+  aulaBox.checked = aula.on;
+  aulaBox.addEventListener("change", () => { aula.on = aulaBox.checked; aula.ready = false; });
+  $("aula-go").addEventListener("click", () => {
+    $("aula-predict").hidden = true;
+    aula.ready = true;
+    $("form").requestSubmit();
+  });
+  $("aula-back").addEventListener("click", () => {
+    $("aula-predict").hidden = true;
+    showForm(true);
+    $("text").focus();
+  });
+  $("btn-cancel").addEventListener("click", () => analysisAbort?.abort());
   $("text").addEventListener("input", updateCount);
   for (const r of document.querySelectorAll('input[name="input-type"]')) {
     r.addEventListener("change", () => {
@@ -1292,6 +1434,7 @@ function init() {
   $("btn-new").addEventListener("click", () => {
     showForm(true);
     $("results").hidden = true;
+    $("aula-reflect").hidden = true;
     $("analizar").scrollIntoView({ block: "start" });
     $("text").focus();
   });

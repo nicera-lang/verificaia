@@ -1,5 +1,22 @@
 # Cambios
 
+## 2.10.0 — 2026-12-21
+
+Tercera fase del plan hacia la V3: interfaz más sencilla y modo aula.
+
+### Añadido
+- **Modo aula (Predice → Comprueba → Reflexiona):** casilla en el formulario o enlace `/?aula=1`. La clase vota antes de ver el resultado (falso, engañoso, verdadero o no se puede saber) con contadores «+» y «−»; después se comprueba y se comparan los votos con el resultado y su fuente; al final, dos preguntas de reflexión y un resumen descargable (.txt). No se envía ni se guarda ningún dato del alumnado. Enlazado desde «Aprende» y «Materiales para docentes».
+- **Cancelar el análisis** en cualquier momento (el texto se conserva) y aviso si tarda más de 30 segundos.
+
+### Cambiado
+- **Portada en dos niveles:** país y fecha del contenido pasan a «Más opciones», plegado.
+- **Resultado en capas:** el resumen y los botones de compartir van primero; después cada afirmación con su veredicto, su base y el «¿Por qué?»; el análisis completo y los datos técnicos siguen plegados.
+- **Cabecera más compacta** en ordenador (idioma y accesibilidad en una fila, fondo opaco) y los bloques ya no quedan tapados por ella al desplazarse.
+
+### Corregido
+- Aparecía la palabra «null» bajo el número de afirmaciones analizadas.
+- Si fallaba el análisis después de mostrar resultados parciales, el mensaje de error quedaba oculto.
+
 ## 2.9.0 — 2026-12-21
 
 Decisión de modelo con datos: comparación de 3 modelos en 12 casos del banco (`eval/informe-modelos-2026-12-21.md`).

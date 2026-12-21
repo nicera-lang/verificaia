@@ -23,13 +23,13 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logotipo de VerificaIA: una lupa con una marca de verificación.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/styles.css?v=2.8.0">
-  <script type="module" src="/app.js?v=2.8.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=2.10.0">
+  <script type="module" src="/app.js?v=2.10.0"></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaIA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
-  <script src="/a11y.js?v=2.8.0"></script>
-  <script src="/i18n.js?v=2.8.0"></script>
+  <script src="/a11y.js?v=2.10.0"></script>
+  <script src="/i18n.js?v=2.10.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -63,6 +63,9 @@
       <p class="hint">¿Quieres aprender a detectar bulos por tu cuenta o enseñarlo en clase? Visita <a href="/aprende.html">Aprende a verificar</a>.</p>
 
       <form id="form" class="card" novalidate>
+        <div class="field aula-switch">
+          <label class="check"><input id="aula-toggle" type="checkbox"> <span><strong>Modo aula:</strong> votad antes de ver el resultado (Predice → Comprueba → Reflexiona). No se guarda ningún dato del alumnado.</span></label>
+        </div>
         <fieldset class="field">
           <legend data-i18n="legend">¿Qué quieres analizar?</legend>
           <div class="choice-row segmented">
@@ -126,6 +129,8 @@
           </div>
         </div>
 
+        <details class="advanced field">
+          <summary>Más opciones: país y fecha del contenido</summary>
         <div class="grid-2">
           <div class="field">
             <label for="country" data-i18n="country">País al que se refiere</label>
@@ -143,6 +148,7 @@
             <p id="refdate-hint" class="hint" data-i18n="refdate.hint">Ayuda a saber si un dato estaba al día cuando se publicó.</p>
           </div>
         </div>
+        </details>
 
         <div class="field">
           <label class="check">
@@ -159,11 +165,25 @@
       </form>
     </section>
 
+    <section id="aula-predict" class="card aula" aria-labelledby="h-aula-predict" hidden tabindex="-1">
+      <p class="aula-step">Paso 1 de 3 · Predice</p>
+      <h2 id="h-aula-predict">¿Qué creéis que es?</h2>
+      <blockquote id="aula-text"></blockquote>
+      <p class="hint">Antes de votar, pensad: <strong>¿quién lo dice?, ¿qué pruebas da?, ¿qué dicen otras fuentes?</strong> Contad las manos levantadas y anotadlas con «+» y «−».</p>
+      <div id="aula-votes" class="aula-votes" role="group" aria-label="Votos de la clase"></div>
+      <div class="actions">
+        <button id="aula-go" class="btn btn-primary btn-lg" type="button">Paso 2 · Comprobar ahora</button>
+        <button id="aula-back" class="btn" type="button">Volver al texto</button>
+      </div>
+    </section>
+
     <section id="progress" aria-labelledby="h-progress" hidden>
       <h2 id="h-progress">Analizando…</h2>
       <ol id="steps" class="steps"></ol>
       <div class="progress-wrap"><progress id="progress-bar" max="1" value="0" aria-labelledby="progress-text"></progress>
         <p id="progress-text" class="hint">Suele tardar entre 10 y 40 segundos, según la longitud del texto.</p></div>
+      <p id="progress-slow" class="hint" hidden>Está tardando más de lo normal: algunas fuentes oficiales tardan en responder. Puedes esperar o cancelar.</p>
+      <button id="btn-cancel" class="btn" type="button">Cancelar el análisis</button>
       <p id="progress-live" class="visually-hidden" role="status" aria-live="polite"></p>
     </section>
 
@@ -177,17 +197,6 @@
       </div>
       <p class="ai-notice"><span aria-hidden="true">ⓘ</span> Resultado generado automáticamente con inteligencia artificial y reglas fijas. Puede contener errores: revisa las fuentes. <a href="/correcciones.html">¿Has visto un error?</a></p>
       <div id="summary" class="summary"></div>
-      <div id="source-info"></div>
-      <div id="prior-checks"></div>
-      <ol id="claims" class="claims"></ol>
-      <div class="actions actions-grid no-print">
-        <a id="btn-informe" class="btn btn-primary" href="/informe" hidden>Ver informe de verificación</a>
-        <button id="btn-print" class="btn" type="button">Imprimir o guardar PDF</button>
-        <button id="btn-export" class="btn" type="button">Descargar datos (JSON)</button>
-        <button id="btn-report" class="btn" type="button">Reportar un error</button>
-        <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
-      </div>
-      <p class="hint no-print">El «informe de verificación» reúne resultados, nivel de certeza justificado, evidencias con enlaces, contradicciones y limitaciones; se crea en tu navegador y puedes imprimirlo o descargarlo. «Compartir» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
       <section id="share-box" class="share-box no-print" aria-labelledby="h-share">
         <h3 id="h-share" data-i18n="share">Compartir el resultado</h3>
         <p class="hint">Se comparte un resumen (afirmaciones, resultado y fuentes), nunca el texto completo. La imagen y el enlace llevan el nombre de VerificaIA y de su autor. Al usar WhatsApp, X, Telegram, Facebook o Instagram, ese servicio recibe el resumen.</p>
@@ -203,6 +212,18 @@
         </div>
         <p id="share-status" class="hint" role="status" aria-live="polite"></p>
       </section>
+      <div id="source-info"></div>
+      <div id="prior-checks"></div>
+      <ol id="claims" class="claims"></ol>
+      <section id="aula-reflect" class="card aula" aria-labelledby="h-aula-reflect" hidden></section>
+      <div class="actions actions-grid no-print">
+        <a id="btn-informe" class="btn btn-primary" href="/informe" hidden>Ver informe de verificación</a>
+        <button id="btn-print" class="btn" type="button">Imprimir o guardar PDF</button>
+        <button id="btn-export" class="btn" type="button">Descargar datos (JSON)</button>
+        <button id="btn-report" class="btn" type="button">Reportar un error</button>
+        <button id="btn-delete" class="btn btn-danger" type="button">Borrar este análisis</button>
+      </div>
+      <p class="hint no-print">El «informe de verificación» reúne resultados, nivel de certeza justificado, evidencias con enlaces, contradicciones y limitaciones; se crea en tu navegador y puedes imprimirlo o descargarlo. «Compartir» crea un enlace con las afirmaciones, el resultado y las fuentes (no el texto completo). El enlace no se guarda en VerificaIA: lo verá quien lo reciba.</p>
       <p class="hint">Versiones: <span id="versions"></span></p>
     </section>
 
