@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accesibilidad · VER-ÍA</title>
+  <meta name="description" content="Declaración de accesibilidad de VER-ÍA: nivel de cumplimiento, limitaciones y contacto.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#102640">
+  <link rel="canonical" href="https://verificaia.nicera.workers.dev/accesibilidad">
+  <link rel="stylesheet" href="/styles.css?v=2.14.0">
+  <script src="/a11y.js?v=2.14.0"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="Ver-ía, inicio"><img class="logo-on-light" src="/icons/veria-logo.svg" alt="" width="143" height="40"><img class="logo-on-dark" src="/icons/veria-logo-oscuro.svg" alt="" width="143" height="40"></a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="/#analizar">Analizar</a></li>
+          <li><a href="/aprende.html">Aprende</a></li>
+          <li><a href="/#historial">Historial</a></li>
+          <li><a href="/metodo.html">Cómo funciona</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap legal">
+    <h1>Declaración de accesibilidad</h1>
+    <p>Nicolás Cendrero Ramos se compromete a hacer accesible VER-ÍA conforme a las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.2 de nivel AA y a la norma EN 301 549.</p>
+
+    <h2>Situación de cumplimiento</h2>
+    <p>Este sitio es <strong>parcialmente conforme</strong> con WCAG 2.2 AA mientras no se complete la revisión manual descrita abajo.</p>
+    <ul>
+      <li>Se han superado las comprobaciones automáticas (axe-core) de las reglas WCAG 2.0, 2.1 y 2.2 de niveles A y AA en todas las páginas.</li>
+      <li>Pruebas ampliadas automatizadas (22/12/2026): uso completo solo con teclado (saltar al contenido, escribir, aceptar y analizar), sin desplazamiento horizontal a 320 px en todas las páginas y en el resultado, zoom al 200 %, movimiento reducido, tamaño mínimo de 24 × 24 px en los controles (WCAG 2.2, 2.5.8), orden de los títulos y revisión de lo que anuncia un lector de pantalla en el resultado (todos los botones, enlaces e imágenes tienen nombre).</li>
+      <li>Corregido en esa revisión: dos tablas anchas (rúbrica y tratamientos de datos) obligaban a desplazar la página a 320 px; ahora se desplazan dentro de su propio recuadro, accesible con teclado.</li>
+      <li>Pendiente: prueba con personas usuarias de lectores de pantalla reales (NVDA, VoiceOver y TalkBack).</li>
+    </ul>
+
+    <h2>Contenido que puede no ser accesible</h2>
+    <ul>
+      <li>El texto obtenido por reconocimiento óptico (OCR) de imágenes y PDF escaneados puede contener errores; la herramienta te pide revisarlo antes de analizar.</li>
+      <li>La verificación anti-bots (Cloudflare Turnstile), si está activada, es un servicio de terceros.</li>
+      <li>Las páginas enlazadas de terceros (verificadores, organismos, revistas) no dependen de nosotros.</li>
+    </ul>
+
+    <h2>Medidas que facilitan la accesibilidad</h2>
+    <ul>
+      <li>Uso completo con teclado, foco visible y enlace para saltar al contenido.</li>
+      <li>Los resultados se indican con icono, palabra y color; nunca solo con color.</li>
+      <li>Lenguaje claro y versión de lectura fácil del método.</li>
+      <li>Respeto de la preferencia de movimiento reducido y del modo oscuro del sistema.</li>
+      <li>Funciona al 200 % de zoom y en pantallas de 320 px de ancho.</li>
+      <li>«Escuchar el resultado»: lectura en voz alta del resultado, con la voz de tu propio dispositivo (el texto no sale de él).</li>
+    </ul>
+
+    <h2>Preparación de esta declaración</h2>
+    <p>Declaración preparada el 11 de diciembre de 2026 mediante autoevaluación y revisada el 22 de diciembre de 2026 con pruebas ampliadas. Se revisará al menos una vez al año.</p>
+
+    <h2>Observaciones y contacto</h2>
+    <p>Si encuentras una barrera de accesibilidad o necesitas la información en otro formato, escribe a <a href="mailto:nicera@unex.es">nicera@unex.es</a>. Responderemos en un plazo máximo de 20 días hábiles.</p>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+    <p class="author-line">VER-ÍA es un proyecto personal e independiente de <strong>Nicolás Cendrero Ramos</strong>, sin financiación ni respaldo institucional.</p>
+    <ul class="footer-links">
+      <li><a href="/">Volver a VER-ÍA</a></li>
+      <li><a href="/privacidad.html">Privacidad</a></li>
+      <li><a href="/aviso-legal.html">Aviso legal</a></li>
+      <li><a href="/accesibilidad.html">Accesibilidad</a></li>
+      <li><a href="/correcciones.html">Correcciones</a></li>
+          <li><a href="/calidad.html">Calidad y cumplimiento</a></li>
+      <li><a href="/estado.html">Estado del servicio</a></li>
+    </ul>
+  </div></footer>
+</body>
+</html>
