@@ -1,0 +1,114 @@
+# Configuración de Cloudflare Workers para VerificaIA.
+# Un solo Worker sirve la web estática (carpeta public/) y la API (/api/v1/*).
+name = "verificaia"
+main = "src/worker/index.ts"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Las rutas /api/* las atiende el Worker; el resto, los archivos estáticos.
+run_worker_first = ["/api/*"]
+# Página propia para direcciones que no existen (public/404.html, estado 404).
+not_found_handling = "404-page"
+
+[vars]
+# "demo" funciona sin claves (respuestas simuladas, claramente marcadas en la interfaz).
+# "live" usa Mistral y la API de Google Fact Check (requiere secretos, ver README).
+MODE = "live"
+LLM_MODEL_READER = "mistral-small-latest"
+LLM_MODEL_JUDGE = "mistral-large-latest"
+# Modelos de Workers AI. El de 8B da unos 40 análisis/día gratis (estimación);
+# @cf/meta/llama-3.3-70b-instruct-fp8-fast es mejor pero gasta unas 5 veces más.
+AI_MODEL_READER = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+AI_MODEL_JUDGE = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+# Reserva si el modelo principal falla o Cloudflare lo retira (comparación del
+# 21/12/2026: mismo acierto, más lento). "none" la desactiva.
+AI_MODEL_FALLBACK = "@cf/google/gemma-4-26b-a4b-it"
+MAX_CLAIMS = "8"
+# Análisis al día por persona (IP). Durante la evaluación por lotes: 60.
+# AL LANZAR LA VERSIÓN PÚBLICA, cámbialo a "20".
+# Para pasar un lote de 50 casos en un día, cámbialo aquí a "60" (editando este
+# archivo en GitHub), y vuelve a "20" al terminar. Un cambio hecho solo en el
+# panel de Cloudflare se pierde en el siguiente despliegue.
+DAILY_LIMIT_PER_IP = "60"
+# Tope de análisis al día para TODA la herramienta. "0" = sin tope.
+# Medido el 21/12/2026: 31–50 neuronas por caso; la cuota gratuita de Workers AI
+# (10.000 neuronas/día) da para unas 160–320 verificaciones. Con 200 se queda
+# por debajo con margen: al llegar, la web dice amablemente «vuelve mañana».
+GLOBAL_DAILY_LIMIT = "200"
+# Dónde se reciben los informes de error de la gente (p. ej., formulario o
+# https://github.com/USUARIO/verificaia/issues/new). Vacío: solo se copia el informe.
+REPORT_URL = "https://github.com/nicera-lang/verificaia/issues/new"
+CONTACT_EMAIL = "nicera@unex.es"
+# Cuestionario de opinión (Google Forms, Tally…). Vacío: no se muestra el enlace.
+# Debe empezar por https://. Se cambia aquí (editando este archivo en GitHub).
+FEEDBACK_URL = ""
+
+# IA de Cloudflare (Workers AI): gratis hasta una cuota diaria y sin claves.
+# Cloudflare declara que no entrena modelos con el contenido procesado.
+# Si se agota la cuota del día, la herramienta sigue funcionando sin IA.
+[ai]
+binding = "AI"
+
+# Contador diario común a todas las instancias (Durable Object con SQLite,
+# disponible en el plan gratuito). Guarda solo resúmenes de IP con una sal que
+# cambia cada día; se borran al día siguiente. Si se quita, se usa el contador
+# en memoria (aproximado).
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "DailyLimits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyLimits"]
+
+# Métricas agregadas sin contenido (Workers Analytics Engine, plan gratuito):
+# ruta, código de respuesta, duración, tipo de error y veredicto. Nunca textos ni IP.
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "verificaia_metricas"
+
+# Límite de ráfagas por IP (anti-abuso). Aproximado y por centro de datos de
+# Cloudflare; se suma al límite diario de DAILY_LIMIT_PER_IP y a Turnstile.
+# Requiere Wrangler 4.36 o posterior. Si el despliegue falla por esta sección,
+# bórrala: el resto de la herramienta funciona sin ella.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7311"
+
+  [ratelimits.simple]
+  limit = 15
+  period = 60
+
+# Comprobaciones por IP (cada análisis hace una por afirmación, hasta 8).
+[[ratelimits]]
+name = "ASSESS_LIMITER"
+namespace_id = "7312"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+# Registros de errores en Cloudflare (Workers Logs). No se registran los
+# textos analizados: el código solo anota la ruta y un código de error.
+# Las trazas automáticas de cada petición (que incluyen cabeceras) se desactivan.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+invocation_logs = false
+
+# Secretos (no se escriben aquí; se crean con `npx wrangler secret put NOMBRE`):
+#   MISTRAL_API_KEY      clave de la API de Mistral (plan gratuito con exclusión del entrenamiento)
+#   FACTCHECK_API_KEY    clave de Google Fact Check Tools API
+#   TURNSTILE_SITE_KEY   clave de sitio de Turnstile (pública; se guarda como
+#                        Secret en el panel para que GitHub no la borre)
+#   TURNSTILE_SECRET_KEY clave secreta de Turnstile
+#   Turnstile solo se activa si existen las dos.
+#   OPENALEX_API_KEY     clave gratuita de OpenAlex (búsqueda académica); sin ella
+#                        el presupuesto diario de búsquedas es muy pequeño
+#   DIAG_TOKEN           token largo y aleatorio para el diagnóstico (?check=…);
+#                        el mismo valor como secreto del repositorio para la vigilancia diaria
+#   NCBI_API_KEY         opcional: sube el límite de PubMed de 3 a 10 peticiones/s
