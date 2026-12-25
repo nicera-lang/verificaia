@@ -112,3 +112,55 @@ invocation_logs = false
 #   DIAG_TOKEN           token largo y aleatorio para el diagnóstico (?check=…);
 #                        el mismo valor como secreto del repositorio para la vigilancia diaria
 #   NCBI_API_KEY         opcional: sube el límite de PubMed de 3 a 10 peticiones/s
+
+# ---------------------------------------------------------------------------
+# Vistas previas de ramas (Worker Previews). Cada rama que no es main se publica
+# en su propia dirección, aislada de producción. Las vistas previas NO heredan la
+# configuración de producción: estos valores son solo para ellas.
+# Los secretos (FACTCHECK_API_KEY, OPENALEX_API_KEY…) se ponen aparte en el panel
+# de Cloudflare, en la vista previa (Settings → Runtime variables and secrets).
+[previews.vars]
+MODE = "live"
+LLM_MODEL_READER = "mistral-small-latest"
+LLM_MODEL_JUDGE = "mistral-large-latest"
+AI_MODEL_READER = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+AI_MODEL_JUDGE = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+AI_MODEL_FALLBACK = "@cf/google/gemma-4-26b-a4b-it"
+MAX_CLAIMS = "8"
+DAILY_LIMIT_PER_IP = "60"
+# La cuota gratuita de Workers AI es de toda la cuenta: la vista previa se queda
+# con un tope menor para no dejar sin IA a la versión pública.
+GLOBAL_DAILY_LIMIT = "100"
+REPORT_URL = "https://github.com/nicera-lang/verificaia/issues/new"
+CONTACT_EMAIL = "nicera@unex.es"
+FEEDBACK_URL = ""
+
+[previews.ai]
+binding = "AI"
+
+# Cada vista previa recibe su propio almacén del contador diario.
+[[previews.durable_objects.bindings]]
+name = "LIMITS"
+class_name = "DailyLimits"
+
+# Métricas de las vistas previas en un conjunto aparte (no se mezclan con producción).
+[[previews.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "verificaia_metricas_previa"
+
+# Límites de ráfagas con espacios de nombres propios.
+[[previews.ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7411"
+
+  [previews.ratelimits.simple]
+  limit = 15
+  period = 60
+
+[[previews.ratelimits]]
+name = "ASSESS_LIMITER"
+namespace_id = "7412"
+
+  [previews.ratelimits.simple]
+  limit = 60
+  period = 60
