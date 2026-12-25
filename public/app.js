@@ -1,6 +1,9 @@
 // VER-ÍA – interfaz. Sin dependencias; todo el texto se inserta con textContent.
 import { encodeSummary, summarize } from "./share-codec.js";
 import { analyzeImageBytes } from "./image-forensics.js";
+import { newsHintsFor } from "./news-client.js";
+import { globalAssessment, keyOfWord } from "./global-verdict.js";
+import { temporalMismatch } from "./temporal.js";
 const API = "/api/v1";
 const MAX_CHARS = 20000;
 const $ = (id) => document.getElementById(id);
@@ -204,6 +207,7 @@ async function runAnalysis(evt) {
   }
   aula.ready = false;
   $("aula-reflect").hidden = true;
+  $("delete-status").replaceChildren();
 
   const country = $("country").value;
   const reference_date = $("refdate").value || undefined;
@@ -246,7 +250,10 @@ async function runAnalysis(evt) {
       let result;
       try {
         const context = art ? { published_at: art.published_at ?? null, modified_at: art.modified_at ?? null } : undefined;
-        result = await api("/claims/assess", { claim, country, reference_date, context });
+        // Prensa (GDELT) consultada desde este navegador; si falla, la consulta el servidor.
+        //    (En modo demostración el servidor no busca prensa: no se consulta.)
+        const news_hint = ex.versions?.mode === "live" ? await newsHintsFor(claim, { signal: analysisAbort?.signal }) : null;
+        result = await api("/claims/assess", { claim, country, reference_date, context, ...(news_hint ? { news_hint } : {}) });
       } catch (e) {
         if (analysisAbort?.signal.aborted) throw e;
         result = { claim_id: claim.id, error: e.message };
@@ -293,6 +300,19 @@ async function runAnalysis(evt) {
     $("submit").disabled = false;
     if (aula.on && current && !current.pending) renderReflect(current);
   }
+}
+
+/** Vacía el formulario (texto, enlace, archivos y fecha) sin tocar el historial ni las preferencias. */
+function clearInputs() {
+  $("text").value = "";
+  $("url").value = "";
+  $("refdate").value = "";
+  for (const id of ["pdf", "image"]) { try { $(id).value = ""; } catch { /* sin archivo */ } }
+  $("source-info").replaceChildren();
+  $("url-detected").hidden = true;
+  $("text").dispatchEvent(new Event("input"));
+  const radio = document.querySelector('input[name="input-type"][value="text"]');
+  if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event("change")); }
 }
 
 /* ---------- modo aula: Predice → Comprueba → Reflexiona ---------- */
@@ -403,7 +423,9 @@ function showForm(show) {
   $("form").hidden = !show;
   $("analizar").classList.toggle("collapsed", !show);
 }
+let feedbackReady = false;
 function renderResults(a, { focus = true } = {}) {
+  $("feedback-box").hidden = !feedbackReady || !!a.pending;
   if (!a.pending) $("progress").hidden = true;
   showForm(false);
   const results = $("results");
@@ -454,6 +476,7 @@ function renderResults(a, { focus = true } = {}) {
       el("li", { class: `tally-item tone-${k}` }, icon(k === "doubt" ? "warn" : k), el("span", { class: "tally-n", text: String(v) }), " ", TONE_LABEL[k][v === 1 ? 0 : 1]))),
   ];
   if (!a.pending) summaryParts.push(trustLine(a));
+  if (!a.pending && a.assessments.some((x) => x.final)) summaryParts.push(listenButton(a));
   const hc = a.extraction.headline_check;
   if (hc && hc.verdict !== "not_evaluable") {
     const tone = hc.verdict === "faithful" ? "ok" : "warn";
@@ -553,21 +576,104 @@ function trustLine(a) {
 }
 
 /** Resumen con las palabras del veredicto: «1 Bulo · 2 No verificado». */
+/* ---------- Valoración global del texto ----------
+ * Un texto (noticia, mensaje, publicación) puede contener varias afirmaciones
+ * con resultados distintos. La valoración global resume el conjunto: basta con
+ * un bulo o un dato falso para que el texto presente desinformación. Se usa el
+ * sentido de la Comisión Europea («información verificablemente falsa o
+ * engañosa»); VER-ÍA no juzga la intención de quien lo escribe o lo comparte.
+ */
+/** Valoración del texto completo; si el enlace es de un verificador, se dice que es una verificación (3.1). */
+function textAssessment(a, keys) {
+  const art = a.input?.article;
+  if (art?.is_factcheck_site) {
+    return { key: "pagina_verificacion", tone: "info", word: "Es una verificación publicada",
+      why: `Esta página es de un verificador${art.site_name ? ` (${art.site_name})` : ""}. Las afirmaciones marcadas como «Bulo» o «Falso» suelen ser el bulo que la página desmiente, no lo que el verificador sostiene.`,
+      advice: "Para comprobar un bulo, pega el mensaje o la publicación que te ha llegado." };
+  }
+  return globalAssessment(keys);
+}
+
 function verdictSummary(a) {
   if (a.pending || !a.assessments.length || a.assessments.some((x) => !x.final)) return null;
-  const counts = new Map();
-  for (const as of a.assessments) {
-    const v = window.VerificaIAi18n?.verdict(verdictOf(as.final)) ?? verdictOf(as.final);
-    const c = counts.get(v.word) ?? { v, n: 0 };
-    c.n++;
-    counts.set(v.word, c);
-  }
-  const items = [...counts.values()].sort((x, y) => (x.v.scale ?? 9) - (y.v.scale ?? 9));
-  return el("div", { class: "verdict-summary" },
-    el("p", { class: "headline" }, `${tr("summary", "Resultado:")} `,
-      ...items.flatMap((it, i) => [i ? " · " : "", el("strong", { class: `vs-${it.v.tone}`, text: a.assessments.length > 1 ? `${it.n} ${it.v.word}` : it.v.word })])),
-    items.some((it) => it.v.key === "no_verificado")
+  const rows = a.assessments.map((as, i) => {
+    const raw = verdictOf(as.final);
+    const v = window.VerificaIAi18n?.verdict(raw) ?? raw;
+    const claim = a.extraction.claims.find((c) => c.id === as.claim_id);
+    return { n: i + 1, key: raw.key, v, text: claim?.claim_text ?? "" };
+  });
+  const g = textAssessment(a, rows.map((r) => r.key));
+  const total = rows.length;
+  const short = (t) => (t.length > 110 ? `${t.slice(0, 107)}…` : t);
+  return el("div", { class: `verdict-summary global global-${g.tone}`, "data-global": g.key },
+    el("p", { class: "headline" }, `${tr("summary.global", "Valoración del texto:")} `, el("strong", { class: `vs-${g.tone}`, text: tr(`g.${g.key}`, g.word) })),
+    el("p", { class: "global-why", text: g.why }),
+    el("p", { class: "global-advice" }, el("span", { "aria-hidden": "true", text: "→ " }), g.advice),
+    total > 1
+      ? el("div", { class: "claim-breakdown" },
+        el("p", { class: "breakdown-title", text: `El texto contiene ${total} afirmaciones comprobadas por separado:` }),
+        el("ol", {}, rows.map((r) => el("li", {},
+          el("a", { href: `#afirmacion-${r.n}` }, el("strong", { class: `vs-${r.v.tone}`, text: r.v.word }), ` — «${short(r.text)}»`)))))
+      : null,
+    el("details", { class: "global-help" },
+      el("summary", { text: "¿Qué significa esta valoración?" }),
+      el("p", {}, "VER-ÍA separa el texto en ", el("strong", { text: "afirmaciones" }), ": cada dato o hecho que se puede comprobar por separado. Cada una tiene su propio resultado (Bulo, Falso, Engañoso, Verdadero, No verificado…), con sus fuentes, más abajo."),
+      el("p", {}, "La ", el("strong", { text: "valoración del texto" }), " resume el conjunto: si al menos una afirmación es un bulo o un dato falso, el texto ", el("strong", { text: "contiene desinformación" }), ", aunque el resto sea cierto, porque mezclar datos ciertos con uno falso hace más creíble el engaño."),
+      el("p", {}, "Usamos «desinformación» como la Comisión Europea: información verificablemente falsa o engañosa. Quien la difunde a propósito para engañar desinforma; quien la comparte creyendo que es cierta difunde, sin querer, ", el("em", { text: "información errónea" }), ". VER-ÍA no puede saber la intención de nadie: evalúa el contenido, no a las personas."),
+      el("p", {}, el("a", { href: "/aprende.html#desinformacion", text: "Más sobre desinformación, bulos e información errónea" }))),
+    rows.some((r) => r.key === "no_verificado")
       ? el("p", { class: "hint", text: "«No verificado» no significa falso: significa que no se han encontrado pruebas suficientes. No lo compartas hasta comprobarlo." }) : null);
+}
+
+/* ---------- «Escuchar el resultado» (voz del propio navegador; nada sale del dispositivo) ---------- */
+const VOICE_LANG = { es: "es-ES", ca: "ca-ES", gl: "gl-ES", eu: "eu-ES", en: "en-GB" };
+const plainText = (t) => String(t ?? "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/VER-ÍA/g, "Ver-ía").replace(/\s+/g, " ").trim();
+
+/** Texto que se lee: para cada afirmación, qué dice, el resultado, por qué, en qué se apoya y qué hacer. */
+function spokenResult(a) {
+  const parts = ["Resultado de Ver-ía."];
+  const finals = a.assessments.filter((x) => x.final);
+  if (finals.length) {
+    const g = textAssessment(a, finals.map((x) => verdictOf(x.final).key));
+    parts.push(`Valoración del texto: ${g.word}. ${g.why}`);
+  }
+  finals.forEach((as, i) => {
+    const claim = a.extraction.claims.find((c) => c.id === as.claim_id);
+    const v = window.VerificaIAi18n?.verdict(verdictOf(as.final)) ?? verdictOf(as.final);
+    if (finals.length > 1) parts.push(`Afirmación ${i + 1}.`);
+    if (claim) parts.push(`Dice: ${plainText(claim.claim_text)}.`);
+    parts.push(`Resultado: ${plainText(v.word)}.`, plainText(v.sentence));
+    const basis = verdictOf(as.final).basis;
+    if (basis?.text) parts.push(`${plainText(basis.text)}${basisDate(basis.date)}.`);
+    if (v.advice) parts.push(plainText(v.advice));
+  });
+  parts.push("Es una ayuda, no un juez: revisa siempre las fuentes.");
+  return parts.join(" ").replace(/\.\./g, ".");
+}
+
+function listenButton(a) {
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return null;
+  const label = tr("listen", "Escuchar el resultado");
+  const btn = el("button", { class: "btn btn-listen", type: "button", "aria-pressed": "false" },
+    el("span", { "aria-hidden": "true", text: "🔊 " }), el("span", { class: "listen-label", text: label }));
+  const reset = () => { btn.setAttribute("aria-pressed", "false"); btn.querySelector(".listen-label").textContent = label; };
+  btn.addEventListener("click", () => {
+    const synth = window.speechSynthesis;
+    if (synth.speaking) { synth.cancel(); reset(); return; }
+    const u = new SpeechSynthesisUtterance(spokenResult(a));
+    const lang = VOICE_LANG[document.documentElement.lang] ?? "es-ES";
+    u.lang = lang;
+    const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith(lang.slice(0, 2)));
+    if (voice) u.voice = voice;
+    u.rate = 0.95;
+    u.onend = reset;
+    u.onerror = reset;
+    synth.cancel();
+    synth.speak(u);
+    btn.setAttribute("aria-pressed", "true");
+    btn.querySelector(".listen-label").textContent = tr("listen.stop", "Parar la lectura");
+  });
+  return el("p", { class: "listen no-print" }, btn);
 }
 
 /** Frase de resultado principal, en lenguaje claro. */
@@ -657,11 +763,12 @@ const RELATION_LABEL = { coincidencia: "coincidencia", coincidencia_parcial: "co
 const CONFIDENCE_LEVEL = { alta: "alto", media: "medio", baja: "bajo" };
 const PERTINENCE_TEXT = {
   demuestra: "Respalda directamente", contradice: "Contradice directamente", contexto: "Aporta contexto",
+  respaldo_provisional: "Respaldo provisional (no es una verificación primaria)",
   relacionada_insuficiente: "Relacionada, pero no la demuestra", irrelevante: "Irrelevante (no se usa)",
 };
 const CORRESPONDENCE_TEXT = {
   misma_afirmacion: "Trata la misma afirmación", afirmacion_similar: "Afirmación parecida, no idéntica: no prueba el contenido exacto",
-  contenido_relacionado: "Contenido relacionado (mismo tema)", contexto: "Contexto general", irrelevante: "No trata de esta afirmación",
+  contenido_relacionado: "Contenido relacionado (mismo tema)", otro_hecho: "Otro hecho (cambia fecha, lugar, protagonista, cifra o sentido)", contexto: "Contexto general", irrelevante: "No trata de esta afirmación",
 };
 const EV_TYPE = { directa: "Evidencia directa", indirecta: "Evidencia indirecta", contexto: "Contexto complementario", no_comprobada: "No comprobada" };
 const list = (items, cls) => (items?.length ? el("ul", { class: cls ?? "" }, items.map((x) => el("li", { text: x }))) : null);
@@ -758,7 +865,7 @@ function traceTable(c, as) {
       el("td", {}, el("strong", { text: PERTINENCE_TEXT[e.pertinence] ?? "—" }), el("br"), el("span", { class: "hint", text: CORRESPONDENCE_TEXT[e.correspondence] ?? "" }),
         e.claim_part ? el("p", { class: "hint" }, "Parte de la afirmación: «", e.claim_part, "»") : null),
       el("td", {}, el("strong", { text: EV_TYPE[e.evidence_type] ?? "—" }), el("br"), e.role ?? STANCE_TEXT[e.stance],
-        el("br"), el("span", { class: "hint", text: `Calidad ${e.quality ?? "—"}${e.reliability?.level === "dudosa" ? " · fuente dudosa" : ""}` }),
+        el("br"), el("span", { class: "hint", text: `Calidad ${e.quality ?? "—"}${e.reliability?.level === "dudosa" ? " · fuente dudosa" : e.reliability?.level === "no_evaluada" ? " · fuente no evaluada" : ""}` }),
         e.quality_reasons?.length ? el("details", { class: "info-tip" }, el("summary", {}, el("span", { "aria-hidden": "true", text: "ⓘ" }), el("span", { class: "visually-hidden", text: "Por qué" })), list(e.quality_reasons)) : null))))));
 }
 
@@ -811,9 +918,19 @@ function basisDate(d) {
   const dt = new Date(`${d}T12:00:00Z`);
   return Number.isNaN(dt.getTime()) ? "" : ` el ${dt.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`;
 }
+/**
+ * Posible desajuste temporal (informe de auditoría, apartado H): la fuente es
+ * bastante anterior a la fecha del contenido. No cambia el resultado; avisa de
+ * que conviene comprobar que la fuente habla del mismo hecho (los bulos se
+ * reciclan, pero también puede tratarse de otro suceso).
+ */
 function basisLine(v) {
   if (v.basis?.url) {
-    return el("p", { class: "verdict-basis" }, el("strong", { text: `${v.basis.text}${basisDate(v.basis.date)}` }), " · ", extLink(v.basis.url, "Abrir la fuente"));
+    const gap = temporalMismatch(v.basis.date, current?.input?.reference_date);
+    return el("div", {},
+      el("p", { class: "verdict-basis" }, el("strong", { text: `${v.basis.text}${basisDate(v.basis.date)}` }), " · ", extLink(v.basis.url, "Abrir la fuente")),
+      gap ? el("p", { class: "verdict-basis hint temporal-gap" }, el("strong", { text: "Posible desajuste temporal: " }),
+        `la fuente es ${gap >= 730 ? `unos ${Math.round(gap / 365)} años` : "más de un año"} anterior a la fecha del contenido. Comprueba que hable del mismo hecho: los bulos se reciclan, pero también puede ser otro suceso.`) : null);
   }
   const firm = ["bulo", "falso", "verdadero", "enganoso", "parcialmente_cierto", "mayoritariamente_cierto"];
   return firm.includes(v.key) && v.basis === null
@@ -838,16 +955,23 @@ function verdictCard(v0, n, total, extra) {
 function whyBox(as) {
   const j = as.engines.joint;
   const why = (j.argument ?? []).slice(0, 2);
-  const key = (as.evidence ?? []).filter((e) => e.engine === "documental" && (e.pertinence ? (e.pertinence === "demuestra" || e.pertinence === "contradice") : ((e.stance === "supports" || e.stance === "contradicts") && e.evidence_type !== "no_comprobada"))).slice(0, 3);
+  const key = (as.evidence ?? []).filter((e) => e.engine === "documental" && (e.pertinence ? (e.pertinence === "demuestra" || e.pertinence === "contradice" || e.pertinence === "respaldo_provisional") : ((e.stance === "supports" || e.stance === "contradicts") && e.evidence_type !== "no_comprobada"))).slice(0, 3);
+  const x3 = as.explain3;
   const similar = (as.evidence ?? []).filter((e) => e.engine === "documental" && e.correspondence === "afirmacion_similar" && (e.stance === "supports" || e.stance === "contradicts")).slice(0, 2);
   const ref = [];
   return el("div", { class: "why-box" },
     el("h4", { text: tr("why", "¿Por qué?") }),
-    el("ul", {}, why.map((x) => el("li", { text: x }))),
+    // 3.3: tres preguntas fijas; el argumento detallado queda en «análisis completo».
+    x3 ? el("dl", { class: "explain3" },
+      el("dt", { text: tr("x3.checked", "Qué se ha podido comprobar") }), el("dd", { text: x3.checked }),
+      el("dt", { text: tr("x3.evidence", "Qué lo sostiene") }), el("dd", { text: x3.evidence }),
+      el("dt", { text: tr("x3.unproven", "Qué sigue sin demostrarse") }), el("dd", { text: x3.unproven }),
+      x3.why ? el("dt", { text: tr("x3.why", "Por qué este resultado") }) : null, x3.why ? el("dd", { text: x3.why }) : null)
+      : el("ul", {}, why.map((x) => el("li", { text: x }))),
     key.length || ref.length ? el("div", {},
       el("h4", { text: tr("keysources", "Fuentes clave") }),
       el("ul", { class: "key-sources" },
-        key.map((e) => el("li", {}, el("strong", { text: e.source_name }), e.rating ? ` dice: «${e.rating}». ` : e.quote ? `: «${e.quote}» ` : ". ", extLink(e.url, "Abrir la fuente"))),
+        key.map((e) => el("li", {}, el("strong", { text: e.source_name }), e.pertinence === "respaldo_provisional" ? " (respaldo provisional, no es una verificación primaria)" : "", e.rating ? ` dice: «${e.rating}». ` : e.quote ? `: «${e.quote}» ` : ". ", extLink(e.url, "Abrir la fuente"))),
         ref.map((r) => el("li", {}, el("strong", { text: r.source_name }), `: «${r.quote}» `, extLink(r.url, "Abrir la fuente"))))) : null,
     as.verifier_links?.length ? el("div", {},
       similar.length ? el("p", { class: "hint" }, el("strong", { text: "Contenido parecido, no idéntico: " }),
@@ -863,7 +987,7 @@ function renderClaim(c, as, n, total) {
   const v = verdictOf(f);
   const lang = current?.extraction?.language;
   const foreign = lang && lang.confident && lang.code !== "es";
-  return el("li", { class: "claim" },
+  return el("li", { class: "claim", id: `afirmacion-${n}`, tabindex: "-1" },
     verdictCard(v, n, total, f.doubtful ? el("span", { class: "badge-doubtful", text: "fuente dudosa" }) : null),
     el("blockquote", foreign ? { lang: lang.code } : {}, c.claim_text),
     foreign && c.normalized_claim && c.normalized_claim !== c.claim_text
@@ -871,6 +995,7 @@ function renderClaim(c, as, n, total) {
     el("p", { class: "easy-read", text: EASY_TEXT[f.label] ?? "" }),
     as.sensitive_domain ? el("p", { class: "meta tone-warn", text: `Tema sensible (${as.sensitive_domain}): resultado provisional; consúltalo con profesionales.` }) : null,
     whyBox(as),
+    triangulationBox(as.triangulation),
     el("details", { class: "more full-analysis" },
       el("summary", { text: tr("full", "Ver el análisis completo (sentido común, fuentes y conclusión)") }),
       el("div", { class: "engines" }, panelCommonSense(as.engines.common_sense), panelDocumentary(as.engines.documentary, as), panelJoint(j, as))),
@@ -884,6 +1009,29 @@ function renderClaim(c, as, n, total) {
       as.evidence.some((e) => e.kind === "statistic") ? el("div", {}, el("h4", { text: "Series estadísticas" }), ...as.evidence.filter((e) => e.kind === "statistic").map((e) => seriesTable(e))) : null,
       el("p", { class: "hint", text: f.confidence_note })),
   );
+}
+
+/* ---------- Triangulación (3.2): qué dice cada tipo de fuente ---------- */
+const TRI_STATUS = { con_resultados: "consultada", sin_resultados: "sin resultados", error: "no respondió", no_consultada: "no aplica" };
+function triangulationBox(t) {
+  if (!t?.families) return null;
+  const said = (f) => f.supports && f.contradicts ? "unas apoyan y otras contradicen"
+    : f.supports ? `apoya${f.supports > 1 ? "n" : ""}` : f.contradicts ? `contradice${f.contradicts > 1 ? "n" : ""}`
+    : f.status === "con_resultados" ? "no se pronuncia" : "—";
+  const tone = (f) => f.supports && f.contradicts ? "warn" : f.contradicts ? "bad" : f.supports ? "ok" : "neutral";
+  return el("details", { class: "more triangulation", open: t.direction === "dividida" ? "" : null },
+    el("summary", { text: tr("tri.title", "Contraste entre fuentes (triangulación)") }),
+    el("p", { class: `tri-summary tri-${t.direction}`, text: t.summary }),
+    el("div", { class: "table-scroll", role: "region", tabindex: "0", "aria-label": "Tabla: qué dice cada tipo de fuente" },
+      el("table", { class: "tri-table" },
+        el("caption", { class: "visually-hidden", text: "Qué dice cada tipo de fuente consultado" }),
+        el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Tipo de fuente" }), el("th", { scope: "col", text: "Búsqueda" }), el("th", { scope: "col", text: "Qué dice" }), el("th", { scope: "col", text: "Fuentes" }))),
+        el("tbody", {}, t.families.map((f) => el("tr", {},
+          el("th", { scope: "row", text: f.label }),
+          el("td", { text: TRI_STATUS[f.status] ?? f.status }),
+          el("td", { class: `tone-${tone(f)}`, text: said(f) }),
+          el("td", { text: f.sources.length ? `${f.sources.join(", ")}${f.independent > 1 ? ` (${f.independent} independientes)` : ""}` : "—" })))))),
+    el("p", { class: "hint", text: "Una conclusión es más sólida cuando varios tipos de fuente independientes coinciden. Si solo se pronuncia uno, o si se contradicen, el resultado es provisional." }));
 }
 
 function renderClaimLegacy(c, as, n, total) {
@@ -928,9 +1076,10 @@ function renderClaimLegacy(c, as, n, total) {
       as.evidence.length ? el("div", {}, el("h4", { text: "Evidencias" }),
         el("ul", { class: "evidence" }, as.evidence.map((e) => el("li", {},
           el("strong", { text: e.source_name }), e.kind === "scientific" && e.pub_types?.length ? ` (${studyType(e.pub_types)})` : "",
-          e.reliability?.level === "dudosa" ? el("span", { class: "badge-doubtful", text: "dudosa" }) : null,
+          e.reliability?.level === "dudosa" ? el("span", { class: "badge-doubtful", text: "dudosa" })
+            : e.reliability?.level === "no_evaluada" ? el("span", { class: "badge-unrated", text: "no evaluada" }) : null,
           " — ", STANCE_TEXT[e.stance] ?? e.stance, ". ",
-          e.reliability?.level === "dudosa" ? el("span", { class: "hint", text: `${e.reliability.reasons.join(" ")} ` }) : null,
+          e.reliability?.level === "dudosa" || e.reliability?.level === "no_evaluada" ? el("span", { class: "hint", text: `${e.reliability.reasons.join(" ")} ` }) : null,
           e.quote && e.kind !== "statistic" ? el("q", { text: e.quote }) : null, " ",
           e.published_at ? `(${formatDate(e.published_at)}) ` : "", extLink(e.url, e.kind === "statistic" ? "Datos" : e.kind === "scientific" ? "Ver el artículo científico" : "Artículo"))))) : null,
       as.verifier_links.length ? el("div", {}, el("h4", { text: "Buscar en verificadores" }),
@@ -962,6 +1111,12 @@ function exportJson(a) {
     // Marca legible por máquinas (Reglamento (UE) 2024/1689, art. 50): contenido generado con IA.
     generado_con_ia: true,
     generador: "VER-ÍA (IA y reglas fijas), https://verificaia.nicera.workers.dev",
+    valoracion_texto: (() => {
+      const f = (a.assessments ?? []).filter((x) => x.final);
+      if (!f.length) return null;
+      const g = textAssessment(a, f.map((x) => verdictOf(x.final).key));
+      return { clave: g.key, texto: g.word, motivo: g.why, criterio: "Si al menos una afirmación es bulo o falsa, el texto contiene desinformación (sin juzgar la intención)." };
+    })(),
     nota_sobre_confianza: "Los campos «confidence» numéricos son valores internos que declara la IA o el sistema de reglas; no son probabilidades de veracidad ni están calibrados. El grado de confianza que se comunica es el cualitativo de «final.confidence» (alta, media o baja) y su justificación en «final.confidence_basis».",
     ...a,
   };
@@ -1223,7 +1378,9 @@ async function runOcr(file) {
     await worker.terminate();
     $("text").value = data.text.trim().slice(0, MAX_CHARS);
     updateCount();
-    status.textContent = `Texto reconocido (confianza del lector: ${Math.round(data.confidence)} de 100). Revísalo y corrígelo antes de analizar.`;
+    // 3.4: la cifra del lector de texto no está calibrada; se da un nivel cualitativo.
+    const ocr = data.confidence >= 85 ? "alta" : data.confidence >= 60 ? "media" : "baja";
+    status.textContent = `Texto reconocido (calidad de lectura ${ocr}, según el propio lector; no es una medida calibrada). Revísalo y corrígelo antes de analizar.`;
     $("text").focus();
   } catch {
     status.textContent = "No se pudo leer la imagen en este dispositivo. Copia el texto a mano.";
@@ -1390,6 +1547,10 @@ const EXAMPLES = {
   stat: "La tasa de paro juvenil en España fue del 28,7 % en 2023, la más alta de la Unión Europea.",
   hoax: "Las vacunas contra la COVID-19 contienen chips 5G para controlar a la población.",
   opinion: "El nuevo horario de los colegios es un desastre y nadie debería aceptarlo.",
+  // Bulos y timos que circulan cada Navidad (ejemplos para probar; el resultado lo da el análisis).
+  loteria: "Jugar todos los años el mismo número de la Lotería de Navidad aumenta las probabilidades de que te toque el Gordo.",
+  paquete: "Correos está enviando SMS para que pagues 1,99 € de aduanas y así poder recibir tu paquete de Navidad.",
+  frio: "Salir a la calle con el pelo mojado en invierno provoca resfriados.",
 };
 function updateCount() {
   $("text-count").textContent = `${$("text").value.length.toLocaleString("es-ES")} de 20.000 caracteres`;
@@ -1434,7 +1595,25 @@ function init() {
       $("text").focus();
     });
   }
+  // Un solo campo para empezar: si se pega solo un enlace en el cuadro de texto, se pasa a «Enlace».
+  $("text").addEventListener("paste", () => setTimeout(() => {
+    const v = $("text").value.trim();
+    if (!/^https?:\/\/\S+$/.test(v) || v.length > 2048) return;
+    const radio = document.querySelector('input[name="input-type"][value="url"]');
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change"));
+    $("url").value = v;
+    $("text").value = "";
+    updateCount();
+    $("url").focus();
+    $("url-detected").hidden = false;
+  }, 0));
   $("btn-new").addEventListener("click", () => {
+    try { window.speechSynthesis?.cancel(); } catch { /* sin voz */ }
+    // 3.1: un análisis nuevo empieza con el formulario vacío (texto, enlace, archivos y fecha).
+    clearInputs();
+    currentArticle = null;
+    $("delete-status").replaceChildren();
     showForm(true);
     $("results").hidden = true;
     $("aula-reflect").hidden = true;
@@ -1463,12 +1642,33 @@ function init() {
   $("btn-print").addEventListener("click", () => window.print());
   $("btn-delete").addEventListener("click", async () => {
     if (!current) return;
-    await deleteAnalysis(current.id);
+    const removed = current;
+    const fields = { text: $("text").value, url: $("url").value, refdate: $("refdate").value };
+    await deleteAnalysis(removed.id);
+    try { window.speechSynthesis?.cancel(); } catch { /* sin voz */ }
     current = null;
+    // Se borra este análisis y todo lo que lo enlaza (el enlace analizado, el enlace para
+    // compartir y la noticia), pero no el resto del historial ni tus preferencias.
+    clearInputs();
+    history.replaceState(null, "", location.pathname + (aula.on ? "?aula=1" : ""));
     $("results").hidden = true;
+    $("aula-reflect").hidden = true;
     showForm(true);
     renderHistory();
-    $("h-analizar").focus?.();
+    const undo = el("button", { class: "btn btn-small", type: "button", text: "Deshacer" });
+    undo.addEventListener("click", async () => {
+      await saveAnalysis(removed);
+      $("text").value = fields.text;
+      $("url").value = fields.url;
+      $("refdate").value = fields.refdate;
+      $("text").dispatchEvent(new Event("input"));
+      current = removed;
+      renderResults(removed);
+      renderHistory();
+      $("delete-status").replaceChildren();
+    });
+    $("delete-status").replaceChildren(el("span", { text: "Análisis borrado de tu historial. El formulario está vacío para que añadas un texto o un enlace nuevo. " }), undo);
+    $("text").focus();
   });
   $("btn-clear-history").addEventListener("click", async () => {
     if (!window.confirm("¿Borrar todo tu historial de este navegador? No se puede deshacer.")) return;
@@ -1498,6 +1698,13 @@ function init() {
     config = c;
     $("demo-banner").hidden = c.mode !== "demo";
     if (c.turnstile_site_key) setupTurnstile(c.turnstile_site_key);
+    const fb = safeUrl(c.feedback_url);
+    if (fb && fb.startsWith("https://")) {
+      for (const id of ["beta-feedback", "feedback-link"]) $(id).href = fb;
+      $("beta-feedback").hidden = false;
+      feedbackReady = true;
+      if (current && !$("results").hidden) $("feedback-box").hidden = false;
+    }
     if (c.report_url) {
       $("report-link").replaceChildren("Después, pégalo aquí: ", extLink(c.report_url, "formulario de informes de error"));
       $("report-link").hidden = false;
@@ -1615,7 +1822,8 @@ function headlineFromSummary(s) {
   const words = s.c.map(wordOf);
   const uniq = [...new Set(words)];
   if (s.c.length === 1) return `VER-ÍA: «${words[0]}».`;
-  return `VER-ÍA: ${uniq.map((w) => `${words.filter((x) => x === w).length} «${w}»`).join(", ")}.`;
+  const g = globalAssessment(words.map(keyOfWord));
+  return `VER-ÍA: «${g.word}» (${uniq.map((w) => `${words.filter((x) => x === w).length} «${w}»`).join(", ")}).`;
 }
 
 /** Colores de la tarjeta por palabra del veredicto (contraste ≥ 4,5:1 con texto blanco). */
@@ -1650,7 +1858,7 @@ async function drawCard(s, format = "landscape") {
     g.fillStyle = "#ffffff";
     let y = portrait ? 300 : 200;
     g.font = `700 ${portrait ? 46 : 36}px system-ui, sans-serif`;
-    y = wrap(g, s.c.length === 1 ? "Resultado de la comprobación" : `Resultado: ${s.c.length} afirmaciones comprobadas`, M, y, W - 2 * M, 50, 1);
+    y = wrap(g, s.c.length === 1 ? "Resultado de la comprobación" : `Valoración del texto: ${globalAssessment(s.c.map((c) => keyOfWord(wordOf(c)))).word} (${s.c.length} afirmaciones)`, M, y, W - 2 * M, 50, 2);
     const max = portrait ? 4 : 2;
     for (const c of s.c.slice(0, max)) {
       const word = wordOf(c);

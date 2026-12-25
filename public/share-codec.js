@@ -4,6 +4,7 @@ const LABELS = ["supported", "refuted", "misleading", "unproven", "disputed", "o
 const MAX_CLAIMS = 8;
 const MAX_TEXT = 220;
 const MAX_SOURCES = 3;
+const TRI_DIRECTIONS = ["apoya", "contradice", "dividida", "ninguna"];
 /** Palabras del veredicto que se pueden compartir (v2.7). */
 export const VERDICT_WORDS = ["Bulo", "Falso", "Engañoso", "Parcialmente cierto", "Mayoritariamente cierto", "No verificado", "No verificable", "Verdadero", "En disputa", "Opinión", "Predicción", "Humor"];
 
@@ -37,12 +38,15 @@ export function summarize(analysis) {
     c: (analysis.extraction?.claims ?? []).slice(0, MAX_CLAIMS).map((c) => {
       const a = byId.get(c.id);
       const sources = (a?.evidence ?? [])
-        .filter((e) => (e.stance === "supports" || e.stance === "contradicts" || e.kind === "statistic") && e.reliability?.level !== "dudosa")
+        .filter((e) => (e.stance === "supports" || e.stance === "contradicts" || e.kind === "statistic") && e.reliability?.level !== "dudosa" && e.reliability?.level !== "no_evaluada")
         .slice(0, MAX_SOURCES)
         .map((e) => ({ n: String(e.source_name).slice(0, 80), u: safeHttp(e.url) }))
         .filter((s) => s.u);
       const w = a?.final?.verdict?.word;
-      return { t: String(c.claim_text).slice(0, MAX_TEXT), l: a?.final?.label ?? "insufficient", f: a?.final?.doubtful ? "d" : a?.final?.provisional ? "p" : "", s: sources, ...(VERDICT_WORDS.includes(w) ? { w } : {}) };
+      const tri = a?.triangulation;
+      return { t: String(c.claim_text).slice(0, MAX_TEXT), l: a?.final?.label ?? "insufficient", f: a?.final?.doubtful ? "d" : a?.final?.provisional ? "p" : "", s: sources, ...(VERDICT_WORDS.includes(w) ? { w } : {}),
+        // 3.3: triangulación resumida (sentido y número de tipos de fuente que coinciden).
+        ...(tri && TRI_DIRECTIONS.includes(tri.direction) ? { g: tri.direction, k: Math.min(5, (tri.agreeing ?? []).length) } : {}) };
     }),
   };
 }
@@ -69,6 +73,8 @@ export async function decodeSummary(code) {
         l: LABELS.includes(c?.l) ? c.l : "insufficient",
         f: c?.f === "d" || c?.f === "p" ? c.f : "",
         w: VERDICT_WORDS.includes(c?.w) ? c.w : null,
+        g: TRI_DIRECTIONS.includes(c?.g) ? c.g : null,
+        k: Number.isInteger(c?.k) && c.k >= 0 && c.k <= 5 ? c.k : 0,
         s: (Array.isArray(c?.s) ? c.s : []).slice(0, MAX_SOURCES)
           .map((s) => ({ n: String(s?.n ?? "").slice(0, 80), u: safeHttp(String(s?.u ?? "")) }))
           .filter((s) => s.u && s.n),

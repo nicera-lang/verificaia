@@ -11,8 +11,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#102640">
   <link rel="canonical" href="https://verificaia.nicera.workers.dev/metodo">
-  <link rel="stylesheet" href="/styles.css?v=2.11.0">
-  <script src="/a11y.js?v=2.11.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=3.4.0">
+  <script src="/a11y.js?v=3.4.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -62,7 +62,14 @@
         Junto al resultado verás la evolución reciente del dato.</li>
       <li><strong>Salud.</strong> Si la afirmación trata de salud, se buscan artículos en PubMed. Solo cuentan los metaanálisis, las revisiones sistemáticas, los ensayos controlados y las guías; los artículos retractados se muestran, pero no cuentan.</li>
       <li><strong>Sentido común y ciencia.</strong> La IA comprueba si la afirmación choca con conocimientos científicos básicos (por ejemplo, que a una persona le salgan alas y vuele). Si es así, busca en <a href="https://openalex.org/">OpenAlex</a>, un catálogo abierto de más de 250 millones de trabajos académicos de todas las disciplinas, artículos que respalden ese principio (si OpenAlex no responde, se consulta <a href="https://europepmc.org/">Europe PMC</a>, gratuito y centrado en ciencias de la vida), y exige una cita literal de su resumen. Solo se da como falsa si es claramente imposible, la seguridad es alta, hay al menos un artículo fiable que lo respalda con cita comprobada y ninguna fuente sólida apoya la afirmación. Lo «muy improbable» nunca se da como falso: se muestra como aviso. No se aplica a opiniones, política, economía ni a juicios sobre personas, porque ahí el «sentido común» puede esconder prejuicios.</li>
-      <li><strong>Fuentes dudosas.</strong> Cada fuente se clasifica como fiable o dudosa con reglas fijas, no con la IA. Es dudosa una verificación publicada por una web que no está entre los verificadores profesionales reconocidos, sin fecha o sin conclusión; un artículo científico retractado o que solo es un caso aislado, una carta, un editorial o un preprint; o una fuente sin conexión segura (https). Una fuente dudosa se muestra con la etiqueta «dudosa», nunca cuenta como prueba y, si el resultado no es firme, se indica «fuente dudosa» en lugar de «provisional». La etiqueta se refiere a ese documento concreto, no a personas ni a medios en general.</li>
+      <li><strong>La afirmación se respeta tal como está escrita.</strong> Si la reformulación automática pierde una negación o cambia una cifra, una fecha, un lugar o el grado de certeza, se usa la frase original. Una pregunta no se analiza como si fuera una afirmación, y las afirmaciones repetidas con otras palabras se unen.</li>
+      <li><strong>Fiabilidad de cada fuente (tres niveles).</strong> Cada fuente se clasifica con reglas fijas, no con la IA: <em>fiable</em> (hay motivos concretos para confiar: verificador de los registros EFCSN o IFCN, organismo estadístico oficial, base académica indexada), <em>no evaluada</em> (VER-ÍA no la conoce o le faltan datos, como la fecha o la conclusión; no es una acusación) o <em>dudosa</em> (hay un motivo concreto en contra: sin conexión segura o un artículo retractado). Solo una fuente fiable puede ser prueba; una no evaluada o dudosa se muestra, pero nunca decide el resultado. La etiqueta se refiere a ese documento concreto, no a personas ni a medios en general.</li>
+      <li><strong>Calidad del estudio, aparte.</strong> Que un artículo esté indexado no significa que pruebe algo: un caso aislado, una carta o un preprint solo cuentan como señal. Además, el diseño debe servir para lo que se afirma: un ensayo clínico mide la eficacia de algo, pero no con qué frecuencia ocurre un problema en la población.</li>
+      <li><strong>Misma proposición, no solo mismo tema.</strong> Una verificación publicada solo es prueba directa si revisa exactamente lo mismo: igual sentido (también con dobles negaciones), igual cifra y unidad (porcentaje frente a puntos), igual fecha, igual lugar, iguales condiciones y el mismo grado de certeza («puede causar» no es «causa»). Si difiere en algo, se muestra como contexto y se explica la diferencia.</li>
+      <li><strong>Cinco niveles de coincidencia.</strong> Entre la afirmación y lo que trata cada fuente: <em>exacta</em> (la misma afirmación), <em>sustancial</em> (el mismo hecho con diferencias menores), <em>parcial</em> (una parte, u otro alcance o grado de certeza: «algunos» frente a «todos», «puede» frente a «ha ocurrido», «fue visto» frente a «está confirmado»), <em>temática</em> (el mismo tema) y <em>otro hecho</em> (cambia el protagonista, el lugar, la fecha, la cifra o el sentido). Solo las dos primeras pueden respaldar o desmentir; las demás son contexto.</li>
+      <li><strong>Lo general no prueba lo concreto.</strong> Un artículo científico o una enciclopedia explican fenómenos generales; no verifican que un acontecimiento concreto haya ocurrido en un lugar y un momento. Y que algo sea científicamente posible no lo hace cierto.</li>
+      <li><strong>Sin resultados no es lo mismo que fallida.</strong> Si una fuente no responde, se dice que la búsqueda ha fallado; si responde y no hay nada aplicable, que no hay resultados. Ninguna de las dos indica que la afirmación sea falsa.</li>
+      <li><strong>Datos oficiales comparables.</strong> Antes de comparar una cifra, VER-ÍA comprueba que el dato oficial mide lo mismo: el mismo territorio (una comunidad autónoma no es todo el país), la misma población (mujeres, un grupo de edad), el mismo indicador (el paro registrado no es la tasa de paro de la EPA; el precio de los alimentos no es el IPC general) y la misma frecuencia (un mes no se compara con una media anual). Si no coincide, el dato se marca como no comparable y solo se muestra como contexto.</li>
       <li><strong>Temas sensibles.</strong> En salud, elecciones y derecho, el resultado es siempre provisional y se recomienda consultar a profesionales y fuentes oficiales.</li>
       <li><strong>PDF e imágenes.</strong> Se leen en tu dispositivo, sin subirlos a ningún servidor. Los metadatos de un PDF (autoría, fechas) se muestran como indicio, no como prueba.</li>
       <li><strong>Enlaces.</strong> Si pegas una noticia, se lee su texto, su medio, su autoría y sus fechas de publicación y actualización. Se respetan los muros de pago y las normas del sitio (robots.txt).</li>
@@ -72,13 +79,29 @@
     <h2>Fuentes de esta versión</h2>
     <ul>
       <li>Eurostat: tasa de paro (15–74 y 15–24 años), inflación IPCA media anual, población a 1 de enero, crecimiento real del PIB, deuda y déficit públicos (% del PIB), abandono temprano de la educación (18–24 años), población de 25 a 34 años con estudios superiores, tasa de riesgo de pobreza, variación anual del precio de la vivienda (no incluye el alquiler) y población con nacionalidad extranjera (no mide la inmigración irregular ni a quienes ya tienen la nacionalidad española).</li>
-      <li>INE: IPC, variación anual (dato mensual).</li>
+      <li>INE: IPC (base 2025) e inflación subyacente, variación anual mensual; tasa de paro de la EPA (total y menores de 25 años), trimestral; población residente a 1 de enero, abril, julio y octubre (Estadística Continua de Población).</li>
+      <li>Eurostat, series mensuales y trimestrales: tasa de paro mensual desestacionalizada y crecimiento del PIB trimestral (respecto al trimestre anterior y al mismo trimestre del año anterior). Si una afirmación habla de un mes o de un trimestre, se compara con esa serie y no con la media anual. El paro registrado (SEPE) todavía no está incluido.</li>
       <li>Verificaciones publicadas con el formato ClaimReview, a través de la API Google Fact Check Tools (los mismos datos que muestra Google Fact Check Explorer), con enlace directo a la búsqueda en Fact Check Explorer, y enlaces de búsqueda en Newtral, Maldita.es y EFE Verifica.</li>
       <li>PubMed (Biblioteca Nacional de Medicina de EE. UU.), para afirmaciones de salud.</li>
       <li>OpenAlex y, como reserva, Europe PMC, para comprobar principios científicos básicos («sentido común»).</li>
       <li>GDELT (prensa mundial en más de 65 idiomas; solo titulares, sin descargar los artículos) para hechos nuevos o poco habituales, y Wikipedia en español como contexto complementario.</li>
     </ul>
     <p>Si el tema de una afirmación no está cubierto, el resultado será «No tenemos datos suficientes»: es una abstención honesta, no un juicio.</p>
+
+    <h2 id="triangulacion">Triangulación: varias fuentes, varios tipos</h2>
+    <p>Cada afirmación se busca a la vez en <strong>cinco tipos de fuente independientes</strong>: verificadores profesionales (la base de Google Fact Check y, además, una búsqueda directa de titulares en Maldita.es, Newtral, EFE Verifica, Verificat, AFP Factual, Full Fact, Polígrafo y Chequeado), datos oficiales (INE, Eurostat), literatura científica (PubMed, OpenAlex, Europe PMC), prensa (GDELT) y obras de referencia (Wikipedia). El resultado muestra una tabla con lo que dice cada tipo de fuente.</p>
+    <ul>
+      <li>Si <strong>varios tipos coinciden</strong>, la conclusión es más sólida.</li>
+      <li>Si <strong>solo se pronuncia uno</strong>, se indica y conviene contrastarlo.</li>
+      <li>Si <strong>se contradicen</strong>, el resultado es siempre provisional y se explica qué dice cada uno.</li>
+      <li>Un resultado que solo se apoya en el <strong>titular</strong> de una verificación (no en su conclusión publicada) es provisional.</li>
+      <li><strong>Repetirse no es verificar:</strong> varias noticias cuentan como un solo origen si son del mismo medio (también sus subdominios), si las firma la misma agencia (EFE, Europa Press, AFP, Reuters…), si reproducen la misma nota de prensa o si copian la misma entradilla. Solo cuentan aparte las informaciones propias de medios distintos.</li>
+      <li>En la tabla solo cuentan las fuentes fiables que tratan la misma proposición; las demás se ven en el análisis completo como contexto.</li>
+    </ul>
+    <p>No se convierte en un porcentaje de verdad: es una descripción de las pruebas encontradas, para que puedas revisarlas.</p>
+
+    <h2 id="tres-preguntas">Cada resultado responde a cuatro preguntas</h2>
+    <p>Debajo de cada resultado, el apartado «¿Por qué?» responde siempre a lo mismo: <strong>qué se ha podido comprobar</strong> (qué parte de la afirmación), <strong>qué lo sostiene</strong> (qué fuente y con qué papel: prueba directa, respaldo provisional o solo contexto), <strong>qué sigue sin demostrarse</strong> y <strong>por qué</strong> se da ese resultado. Si varias fuentes comparten origen, se dice. La confianza se expresa en niveles (alta, media, baja), nunca como un porcentaje, porque todavía no está calibrada con casos revisados por profesionales; un resultado provisional nunca tiene confianza alta. Así no se presenta el contexto como respaldo, una coincidencia parcial como total ni un resultado provisional como seguro.</p>
 
     <h2>Tres motores: sentido común, verificación y conclusión conjunta</h2>
     <p>Cada afirmación se analiza con dos motores independientes que trabajan a la vez y no ven el resultado del otro, y un tercero que los compara. Los tres resultados se muestran siempre, en paneles separados.</p>
@@ -120,7 +143,8 @@
     </dl>
     <h3>Verificaciones publicadas</h3>
     <p>Si un verificador ya ha revisado la misma afirmación (con un alto número de palabras en común y sin que una frase niegue lo que la otra afirma) y su conclusión es inequívoca («Falso», «Engañoso», «Verdadero»…), VER-ÍA usa esa conclusión directamente y enlaza el desmentido. Las verificaciones se buscan con la frase completa, con sus palabras clave en cualquier idioma y, si no aparece nada, en inglés.</p>
-    <h3>Cómo se decide (versión 2.6)</h3>
+    <h3>Cómo se decide</h3>
+    <p class="hint">Reglas vigentes: política <code>rules-2026.12-v8</code>, versión 3.4.0. El esquema de reglas se introdujo en la 2.6 y se ha ido ajustando (ver el CHANGELOG).</p>
     <ul>
       <li><strong>El sentido común orienta, pero no demuestra.</strong> El Motor 1 valora si algo es plausible; solo las fuentes (Motor 2) pueden confirmarlo o desmentirlo.</li>
       <li><strong>Conocimiento establecido.</strong> Un dato general (no un suceso con fecha o lugar) puede confirmarse o desmentirse, de forma provisional, si una obra de referencia o un artículo científico lo recoge expresamente con una cita literal comprobada, aunque ningún verificador lo haya revisado. No se aplica a temas de salud, elecciones o derecho.</li>

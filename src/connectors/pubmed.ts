@@ -86,7 +86,12 @@ export async function searchPubMed(englishQuery: string, fetchImpl: FetchLike, o
 /* Temas sensibles                                                     */
 /* ------------------------------------------------------------------ */
 
-const HEALTH = ["vacuna", "virus", "covid", "cáncer", "cancer", "enfermedad", "medicamento", "fármaco", "tratamiento", "salud", "infección", "dieta", "nutrición", "autismo", "síntoma", "pandemia", "epidemia", "antibiótico", "diabetes", "corazón", "cura ", "curar", "tóxico", "embarazo"];
+const HEALTH = ["vacuna", "virus", "covid", "cáncer", "cancer", "enfermedad", "medicamento", "fármaco", "tratamiento", "salud", "infección", "dieta", "nutrición", "autismo", "síntoma", "pandemia", "epidemia", "antibiótico", "diabetes", "corazón", "cura ", "curar", "tóxico", "embarazo",
+  // 3.1: temas de salud que antes no se detectaban (colesterol, digestión, «detox», ADN…).
+  "colesterol", "estómago", "digesti", "intestin", "toxina", "detox", "alcalin", "adn", "arn ", "arn mensajero", "genétic",
+  "mamograf", "mascarilla", "donante", "leucemia", "tumor", "alergia", "obesidad", "caloría", "vitamina", "suplemento",
+  "homeopat", "remedio", "fertilidad", "hormona", "inmun", "cerebro", "demencia", "alzhéimer", "alzheimer", "hantavirus", "nipah", "vih",
+  "fruta", "alimento", "aditivo", "radiación", "ondas", "5g", "wifi", "médic", "hospital", "fármac", "efectos secundarios"];
 const ELECTORAL = ["elecciones", "electoral", "votos", "votación", "voto por correo", "urnas", "papeletas", "censo electoral", "pucherazo", "escrutinio"];
 const LEGAL = ["es ilegal", "es legal", "ley obliga", "multa de", "delito", "boe", "código penal", "sanción de"];
 

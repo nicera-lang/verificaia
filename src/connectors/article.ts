@@ -6,6 +6,7 @@
  * - Extrae texto, título, medio, autoría, fecha de publicación y de
  *   actualización, y URL canónica. Nunca ejecuta JavaScript de la página.
  */
+import { isKnownFactcheckerUrl } from "../core/reliability";
 import { robotsAllows, validatePublicUrl } from "../core/url";
 import { sanitizeText } from "../core/sanitize";
 import { ConnectorError, fetchWithTimeout, type FetchLike } from "./common";
@@ -27,6 +28,8 @@ export interface Article {
   text: string;
   text_truncated: boolean;
   limitations: string[];
+  /** La página es de un verificador profesional conocido (es una verificación, no el bulo). */
+  is_factcheck_site?: boolean;
 }
 
 export class ArticleError extends Error {
@@ -105,7 +108,10 @@ export async function fetchArticle(rawUrl: string, fetchImpl: FetchLike = fetch)
   const type = res.headers.get("content-type") ?? "";
   if (!/text\/html|application\/xhtml/i.test(type)) throw new ArticleError("not_html", "La dirección no es una página web (HTML). Los PDF llegarán en la próxima versión.");
   const html = await readLimited(res, MAX_HTML_BYTES);
-  return { requested_url: rawUrl, final_url: url.toString(), ...parseArticleHtml(html, url) };
+  const parsed = parseArticleHtml(html, url);
+  const isFc = isKnownFactcheckerUrl(url.toString());
+  if (isFc) parsed.limitations.unshift("Esta página es de un verificador profesional: es una verificación. Las afirmaciones que encuentre VER-ÍA pueden ser el bulo que la verificación desmiente, no lo que el verificador sostiene.");
+  return { requested_url: rawUrl, final_url: url.toString(), ...parsed, is_factcheck_site: isFc };
 }
 
 /* ------------------------------------------------------------------ */
@@ -173,6 +179,60 @@ function authorName(a: JsonLdArticle["author"]): string | null {
   return a.name ?? null;
 }
 
+const NOISE_RX = /<(script|style|noscript|template|svg|iframe|nav|header|footer|aside|form|button|figure)[\s\S]*?<\/\1>/gi;
+/** Contenedores con clases o atributos típicos del cuerpo de una noticia. */
+const BODY_HINT_RX = /<(div|section)[^>]+(itemprop=["']articleBody["']|class=["'][^"']*\b(entry-content|article-body|article__body|articleBody|post-content|single-content|content-body|story-body|news-body|cuerpo-noticia)\b[^"']*["'])[^>]*>/gi;
+
+function paragraphsOf(fragment: string): string[] {
+  const clean = fragment.replace(NOISE_RX, " ");
+  return [...clean.matchAll(/<(p|h1|h2|h3|li|blockquote)[^>]*>([\s\S]*?)<\/\1>/gi)]
+    .map((m) => stripTags(m[2] ?? ""))
+    .filter((t) => t.length >= 30);
+}
+
+/** Elige el fragmento de la página con más texto propio de la noticia. */
+export function bestBodyText(html: string, title: string | null): string {
+  const candidates: string[] = [];
+  for (const m of html.matchAll(/<article\b[\s\S]*?<\/article>/gi)) candidates.push(m[0]);
+  for (const m of html.matchAll(BODY_HINT_RX)) {
+    // Desde el contenedor del cuerpo hasta el final del <article> o del <main> que lo incluye (o 60 000 caracteres).
+    const start = m.index ?? 0;
+    const rest = html.slice(start, start + 60_000);
+    const end = rest.search(/<\/(article|main)>/i);
+    candidates.push(end > 0 ? rest.slice(0, end) : rest);
+  }
+  const main = /<main[\s\S]*?<\/main>/i.exec(html)?.[0];
+  if (main) candidates.push(main);
+  // Desde el <h1> que coincide con el título hasta el final: útil cuando el cuerpo no está en <article>.
+  if (title) {
+    const key = stripTags(title).slice(0, 40).toLowerCase();
+    for (const h of html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)) {
+      if (key && stripTags(h[1] ?? "").toLowerCase().includes(key.slice(0, 25))) {
+        candidates.push(html.slice(h.index ?? 0, (h.index ?? 0) + 80_000));
+        break;
+      }
+    }
+  }
+  let best: string[] = [];
+  let bestLen = 0;
+  for (const c of candidates) {
+    const paras = paragraphsOf(c);
+    const len = paras.reduce((n, t) => n + t.length, 0);
+    if (len > bestLen) {
+      best = paras;
+      bestLen = len;
+    }
+  }
+  // Si ningún contenedor tiene texto suficiente, se usa la página entera ya limpia.
+  if (bestLen < 300) {
+    const all = paragraphsOf(html);
+    const allLen = all.reduce((n, t) => n + t.length, 0);
+    if (allLen > bestLen) best = all;
+  }
+  // Sin repetir párrafos (algunas plantillas duplican el titular o el resumen).
+  return [...new Set(best)].join("\n\n");
+}
+
 export function parseArticleHtml(html: string, base: URL): Omit<Article, "requested_url" | "final_url"> {
   const limitations: string[] = [];
   const ld = jsonLd(html);
@@ -193,13 +253,10 @@ export function parseArticleHtml(html: string, base: URL): Omit<Article, "reques
   const site = meta(html, "og:site_name", "application-name") ?? ld?.publisher?.name ?? null;
   const lang = /<html[^>]*\blang=["']([a-zA-Z-]+)["']/i.exec(html)?.[1] ?? null;
 
-  // Texto: se prefiere <article>; se quitan scripts, estilos, navegación, formularios y pies.
-  let body = /<article[\s\S]*?<\/article>/i.exec(html)?.[0] ?? /<main[\s\S]*?<\/main>/i.exec(html)?.[0] ?? html;
-  body = body.replace(/<(script|style|noscript|template|svg|iframe|nav|header|footer|aside|form|button|figure)[\s\S]*?<\/\1>/gi, " ");
-  const paras = [...body.matchAll(/<(p|h1|h2|h3|li|blockquote)[^>]*>([\s\S]*?)<\/\1>/gi)]
-    .map((m) => stripTags(m[2] ?? ""))
-    .filter((t) => t.length >= 30);
-  let text = sanitizeText(paras.join("\n\n"));
+  // Texto: se elige el bloque con más texto propio. Muchas webs (p. ej., las de
+  // WordPress) tienen antes del artículo otras etiquetas <article> pequeñas con
+  // titulares destacados; tomar la primera mostraba siempre el mismo titular ajeno.
+  let text = sanitizeText(bestBodyText(html, title));
   const truncated = text.length > MAX_TEXT;
   if (truncated) {
     text = text.slice(0, MAX_TEXT);

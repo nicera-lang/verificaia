@@ -260,3 +260,55 @@ describe("Correcciones tras la evaluación real (19/12/2026)", () => {
     expect(r.engines.common_sense.category).toBe("extraordinary");
   });
 });
+
+describe("2.12 · prensa consultada desde el navegador", () => {
+  const text = "Se han descubierto delfines en el río Guadiana a la altura de Ayamonte.";
+  const m1 = { category: "extraordinary" as const, exceptions: [], context_topic_es: "delfín de río", alternative_explanations: [] };
+  const hint = [art("diarioa.es", "Avistan delfines en el Guadiana junto a Ayamonte"), art("periodicob.es", "Un grupo de delfines remonta el Guadiana hasta el puente internacional")]
+    .map(({ url, title, domain, seendate, sourcecountry }) => ({ url, title, domain, seendate, sourcecountry }));
+
+  it("usa los titulares del navegador y no vuelve a consultar GDELT desde el servidor", async () => {
+    let serverCalls = 0;
+    const r = await assess({ claim: claim(text), country: "ES", news_hint: hint }, live(fakeLlm(m1, { supportWord: "delfines" }), fetchOf(
+      (u) => (u.startsWith("https://api.gdeltproject.org/") ? (serverCalls++, gdeltLimited(u)) : null),
+      wiki("Delfín", "Los delfines son cetáceos odontocetos muy diversos que habitan sobre todo en los mares y océanos."),
+    )));
+    expect(serverCalls).toBe(0);
+    const check = r.engines.documentary.checks.find((c) => c.service.startsWith("Prensa"))!;
+    expect(check.status).toBe("con_resultados");
+    expect(check.detail).toContain("desde tu navegador");
+    expect(r.rules.rule).toBe(14);
+  });
+
+  it("una lista vacía del navegador cuenta como «sin resultados» (no como fallo)", async () => {
+    const r = await assess({ claim: claim(text), country: "ES", news_hint: [] }, live(fakeLlm(m1), fetchOf(gdeltLimited)));
+    expect(r.engines.documentary.checks.find((c) => c.service.startsWith("Prensa"))!.status).toBe("sin_resultados");
+  });
+
+  it("sin pista del navegador, un 429 de GDELT se registra como límite", async () => {
+    const r = await assess({ claim: claim(text), country: "ES" }, live(fakeLlm(m1), fetchOf((u) => (u.startsWith("https://api.gdeltproject.org/") ? new Response("Please limit requests to one every 5 seconds", { status: 429 }) : null))));
+    const check = r.engines.documentary.checks.find((c) => c.service.startsWith("Prensa"))!;
+    expect(check.status).not.toBe("con_resultados");
+    expect(r.limitations.join(" ")).toContain("GDELT");
+  });
+
+  it("el navegador y el servidor eligen las mismas palabras clave", async () => {
+    // @ts-expect-error módulo JavaScript del navegador sin tipos
+    const client = await import("../public/news-client.js");
+    for (const t of [text, "El Gobierno aprobó ayer en Madrid la nueva ley de vivienda con 176 votos.", "Messi dijo que dejará el fútbol en 2027"]) {
+      expect(client.newsKeywords(t)).toEqual(newsKeywords(t));
+    }
+    expect(client.toHints({ articles: [{ url: "http://inseguro.es/x", title: "No" }, { url: "https://ok.es/x", title: "Sí", domain: "ok.es" }] })).toHaveLength(1);
+  });
+});
+
+describe("2.12 · consulta de prensa en el navegador (news-client.js)", () => {
+  it("devuelve titulares si GDELT responde y null si limita o no aplica", async () => {
+    // @ts-expect-error módulo JavaScript del navegador sin tipos
+    const { newsHintsFor } = await import("../public/news-client.js");
+    const c = claim("Se han descubierto delfines en el río Guadiana a la altura de Ayamonte.");
+    const ok = (async () => Response.json({ articles: [art("diarioa.es", "Avistan delfines en el Guadiana")] })) as typeof fetch;
+    expect(await newsHintsFor(c, { fetchImpl: ok })).toHaveLength(1);
+    expect(await newsHintsFor({ ...c, claim_type: "opinion" }, { fetchImpl: ok })).toBeNull();
+  }, 20_000);
+});

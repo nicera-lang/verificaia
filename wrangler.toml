@@ -2,7 +2,7 @@
 # Un solo Worker sirve la web estática (carpeta public/) y la API (/api/v1/*).
 name = "verificaia"
 main = "src/worker/index.ts"
-compatibility_date = "2024-12-01"
+compatibility_date = "2026-11-01"
 
 [assets]
 directory = "./public"
@@ -26,18 +26,24 @@ AI_MODEL_JUDGE = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 # 21/12/2026: mismo acierto, más lento). "none" la desactiva.
 AI_MODEL_FALLBACK = "@cf/google/gemma-4-26b-a4b-it"
 MAX_CLAIMS = "8"
-# Análisis al día por persona (IP). Se sube a 60 mientras se hace la evaluación
-# por lotes de 50 casos; después puede volver a 30.
+# Análisis al día por persona (IP). Durante la evaluación por lotes: 60.
+# AL LANZAR LA VERSIÓN PÚBLICA, cámbialo a "20".
+# Para pasar un lote de 50 casos en un día, cámbialo aquí a "60" (editando este
+# archivo en GitHub), y vuelve a "20" al terminar. Un cambio hecho solo en el
+# panel de Cloudflare se pierde en el siguiente despliegue.
 DAILY_LIMIT_PER_IP = "60"
 # Tope de análisis al día para TODA la herramienta. "0" = sin tope.
-# Con el plan gratuito, la IA se queda sin cuota hacia los 50 análisis diarios
-# (estimación) y la herramienta sigue funcionando sin IA. Si se pasa al plan de
-# pago, conviene poner aquí un tope (p. ej., "300") para no gastar de más.
-GLOBAL_DAILY_LIMIT = "0"
+# Medido el 21/12/2026: 31–50 neuronas por caso; la cuota gratuita de Workers AI
+# (10.000 neuronas/día) da para unas 160–320 verificaciones. Con 200 se queda
+# por debajo con margen: al llegar, la web dice amablemente «vuelve mañana».
+GLOBAL_DAILY_LIMIT = "200"
 # Dónde se reciben los informes de error de la gente (p. ej., formulario o
 # https://github.com/USUARIO/verificaia/issues/new). Vacío: solo se copia el informe.
 REPORT_URL = "https://github.com/nicera-lang/verificaia/issues/new"
 CONTACT_EMAIL = "nicera@unex.es"
+# Cuestionario de opinión (Google Forms, Tally…). Vacío: no se muestra el enlace.
+# Debe empezar por https://. Se cambia aquí (editando este archivo en GitHub).
+FEEDBACK_URL = ""
 
 # IA de Cloudflare (Workers AI): gratis hasta una cuota diaria y sin claves.
 # Cloudflare declara que no entrena modelos con el contenido procesado.

@@ -67,7 +67,9 @@ const BASIS_VERB: Partial<Record<VerdictKey, string>> = {
 export function withBasis(v: PlainVerdict, src: { source_name: string; url: string; published_at: string | null; kind: VerdictBasis["kind"] } | null): PlainVerdict {
   if (!FIRM_KEYS.has(v.key)) return { ...v, basis: null };
   if (!src) return { ...v, basis: null, provisional: true };
-  const verb = v.key === "falso" && src.kind === "scientific" ? "Contradice lo publicado en"
+  // 3.3: una obra de referencia nunca es una verificación primaria; se dice expresamente.
+  const verb = src.kind === "reference" ? (v.key === "verdadero" ? "Recogido (sin verificación primaria) en" : "Contradicho (sin verificación primaria) por")
+    : v.key === "falso" && src.kind === "scientific" ? "Contradice lo publicado en"
     : v.key === "falso" && src.kind === "statistic" ? "No coincide con"
     : BASIS_VERB[v.key] ?? "Según";
   return { ...v, basis: { text: `${verb} ${src.source_name}`, source_name: src.source_name, url: src.url, date: src.published_at ? src.published_at.slice(0, 10) : null, kind: src.kind } };

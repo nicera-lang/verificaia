@@ -12,12 +12,22 @@ const NEGATIVE = new Set(["bulo", "falso"]);
 const ABSTAIN = new Set(["no_verificado", "no_verificable"]);
 const FIRM = new Set(["bulo", "falso", "enganoso", "parcialmente_cierto", "mayoritariamente_cierto", "verdadero"]);
 
-/** Normaliza lo que escribe una persona («Bulo», «No verificado», «Engañoso») a la clave. */
+/** Formas plurales, femeninas y sinónimos que escriben las personas anotadoras. */
+const ALIASES = {
+  bulos: "bulo", falsa: "falso", falsos: "falso", falsas: "falso",
+  verdadera: "verdadero", verdaderos: "verdadero", verdaderas: "verdadero", cierto: "verdadero", cierta: "verdadero",
+  enganosa: "enganoso", enganosos: "enganoso", enganosas: "enganoso",
+  parcialmente_cierta: "parcialmente_cierto", mayoritariamente_cierta: "mayoritariamente_cierto",
+  no_verificados: "no_verificado", no_verificada: "no_verificado", no_verificadas: "no_verificado",
+  no_verificables: "no_verificable", opiniones: "opinion", predicciones: "prediccion", prediccion_: "prediccion",
+  humor_o_satira: "humor", satira: "humor", en_disputa_: "en_disputa",
+};
+/** Normaliza lo que escribe una persona («Bulo», «bulos», «No verificado», «VERDADERO») a la clave. */
 export function norm(s) {
-  return String(s ?? "").trim().toLowerCase()
+  const k = String(s ?? "").trim().toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/\(.*?\)/g, "").trim().replace(/[\s-]+/g, "_")
-    .replace(/^humor_o_satira$|^satira$/, "humor").replace(/^opinion$/, "opinion");
+    .replace(/\(.*?\)/g, "").trim().replace(/[.\s-]+/g, "_").replace(/^_+|_+$/g, "");
+  return ALIASES[k] ?? k;
 }
 
 /** CSV con «;» y comillas dobles opcionales. */
@@ -72,6 +82,9 @@ export function metrics(rows) {
   }
   const both = rows.filter((r) => norm(r.etiqueta_anotador_1) && norm(r.etiqueta_anotador_2));
   const kappa = cohenKappa(both.map((r) => norm(r.etiqueta_anotador_1)), both.map((r) => norm(r.etiqueta_anotador_2)));
+  // Mismo cálculo contando «Bulo» y «Falso» como la misma etiqueta (los dos son el lado negativo de la escala).
+  const merge = (k) => (NEGATIVE.has(k) ? "bulo_o_falso" : k);
+  const kappaSide = cohenKappa(both.map((r) => merge(norm(r.etiqueta_anotador_1))), both.map((r) => merge(norm(r.etiqueta_anotador_2))));
   const done = rows.filter((r) => LABELS.includes(norm(r.etiqueta_acordada)) && LABELS.includes(norm(r.veredicto_verificaia)));
   const gold = (r) => norm(r.etiqueta_acordada);
   const got = (r) => norm(r.veredicto_verificaia);
@@ -93,7 +106,7 @@ export function metrics(rows) {
   }
   const secs = done.map((r) => Number(String(r.segundos).replace(",", "."))).filter((x) => x > 0).sort((a, b) => a - b);
   const median = secs.length ? secs[Math.floor(secs.length / 2)] : null;
-  return { total: rows.length, done: done.length, kappa, kappaN: both.length, exact, sameSide, falseNeg, missed, abstain, firm: firm.length, firmNoBasis, byType, median, warnings };
+  return { total: rows.length, done: done.length, kappa, kappaSide, kappaN: both.length, exact, sameSide, falseNeg, missed, abstain, firm: firm.length, firmNoBasis, byType, median, warnings };
 }
 
 export function report(m, files) {
@@ -102,6 +115,7 @@ export function report(m, files) {
   L.push(`Archivos: ${files.join(", ")}. Casos: ${m.total}; con veredicto y etiqueta acordada: ${m.done}.`, "");
   L.push("| Métrica | Resultado | Objetivo |", "| --- | --- | --- |");
   L.push(`| Acuerdo entre anotadores (kappa, ${m.kappaN} casos) | ${num(m.kappa)} | ≥ 0,70 |`);
+  L.push(`| Acuerdo entre anotadores («Bulo» = «Falso») | ${num(m.kappaSide)} | ≥ 0,70 |`);
   L.push(`| Acierto exacto | ${pct(m.exact, m.done)} | — |`);
   L.push(`| Acierto («Bulo» y «Falso» como equivalentes) | ${pct(m.sameSide, m.done)} | — |`);
   L.push(`| **Falsos «Bulo/Falso»** | **${m.falseNeg.length} (${pct(m.falseNeg.length, m.done)})** | **< 2 %** |`);

@@ -46,6 +46,12 @@ export function enforceConsistency(x: ConsistencyInput): ConsistencyResult {
     j.engines_text = RELATION_TEXT[state];
     fixes.push("relation_text");
   }
+  // 5 (3.4). Un resultado provisional no puede tener confianza alta: la certeza y la
+  // provisionalidad que ve la persona deben decir lo mismo.
+  if (j.provisional && j.confidence === "alta") {
+    j.confidence = "media";
+    fixes.push("provisional_confidence");
+  }
   // 4. Sin evidencias, la confianza no puede ser alta.
   if (j.abstained && j.confidence !== "baja") {
     j.confidence = "baja";

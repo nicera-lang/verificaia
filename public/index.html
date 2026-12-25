@@ -23,13 +23,13 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logotipo de VER-ÍA: una lupa con una marca de verificación.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/styles.css?v=2.11.0">
-  <script type="module" src="/app.js?v=2.11.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=3.4.0">
+  <script type="module" src="/app.js?v=3.4.0"></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"VER-ÍA","url":"https://verificaia.nicera.workers.dev/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","description":"Herramienta gratuita y abierta de apoyo a la verificación de información con estadísticas oficiales y verificaciones publicadas.","author":{"@type":"Person","name":"Nicolás Cendrero Ramos"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
-  <script src="/a11y.js?v=2.11.0"></script>
-  <script src="/i18n.js?v=2.11.0"></script>
+  <script src="/a11y.js?v=3.4.0"></script>
+  <script src="/i18n.js?v=3.4.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -48,6 +48,10 @@
   </header>
 
   <main id="main" class="wrap">
+    <p id="beta-banner" class="beta-banner no-print">
+      <strong>Versión de prueba pública.</strong> Estamos probando VER-ÍA estas Navidades: puede equivocarse, así que revisa siempre las fuentes.
+      <a id="beta-feedback" class="feedback-link" href="#" hidden target="_blank" rel="noopener noreferrer">Danos tu opinión (unos 3 minutos)<span class="visually-hidden"> (se abre en otra pestaña)</span></a>
+    </p>
     <p id="demo-banner" class="notice notice-warn" hidden>
       <strong>Modo demostración.</strong> Los datos estadísticos son reales, pero la IA está simulada
       y la búsqueda de verificaciones previas usa un ejemplo ficticio. No uses estos resultados para decidir nada.
@@ -74,6 +78,15 @@
             <label class="seg"><input type="radio" name="input-type" value="pdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg><span data-i18n="seg.pdf">Documento PDF</span></label>
             <label class="seg"><input type="radio" name="input-type" value="image"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span data-i18n="seg.image">Captura o imagen</span></label>
           </div>
+          <details class="how-claims">
+            <summary data-i18n="how.summary">¿Cuántas cosas comprueba VER-ÍA?</summary>
+            <p>VER-ÍA separa lo que lees en <strong>afirmaciones</strong>: cada dato o hecho que se puede comprobar por separado.</p>
+            <ul>
+              <li><strong>Un mensaje o una frase</strong> (por ejemplo, lo que te llega por WhatsApp) suele ser <strong>una sola afirmación</strong>: verás un resultado.</li>
+              <li><strong>Una noticia entera</strong> (un enlace, un PDF o un texto largo) contiene <strong>varias afirmaciones</strong>: verás un resultado para cada una y, arriba, la <strong>valoración del texto completo</strong>. Si una sola es un bulo o un dato falso, el texto contiene desinformación.</li>
+              <li><strong>El enlace de una verificación</strong> (Maldita.es, Newtral, EFE Verifica…) habla del bulo para desmentirlo: VER-ÍA te avisará y no lo tratará como desinformación. Para comprobar un bulo, pega el mensaje que te ha llegado, no el desmentido.</li>
+            </ul>
+          </details>
         </fieldset>
 
         <div id="pdf-block" class="field" hidden>
@@ -88,6 +101,7 @@
         <div id="url-block" class="field" hidden>
           <label for="url">Dirección de la noticia</label>
           <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" aria-describedby="url-hint">
+          <p id="url-detected" class="notice-inline hint" role="status" hidden>Has pegado un enlace: lo hemos puesto aquí. Pulsa «Leer la noticia».</p>
           <p id="url-hint" class="hint">Solo páginas públicas. Se respetan los muros de pago y las normas del sitio (robots.txt).</p>
           <button id="btn-fetch" class="btn" type="button">Leer la noticia</button>
           <p id="url-status" class="hint" role="status" aria-live="polite"></p>
@@ -126,6 +140,10 @@
             <button class="chip" type="button" data-example="stat" data-i18n="ex.stat">Un dato del paro</button>
             <button class="chip" type="button" data-example="hoax" data-i18n="ex.hoax">Un bulo de salud</button>
             <button class="chip" type="button" data-example="opinion" data-i18n="ex.opinion">Una opinión</button>
+            <span class="examples-sub" id="xmas-label">Bulos de estas fechas:</span>
+            <button class="chip chip-xmas" type="button" data-example="loteria" aria-describedby="xmas-label">Truco para la Lotería</button>
+            <button class="chip chip-xmas" type="button" data-example="paquete" aria-describedby="xmas-label">SMS de un paquete</button>
+            <button class="chip chip-xmas" type="button" data-example="frio" aria-describedby="xmas-label">Frío y resfriados</button>
           </div>
         </div>
 
@@ -160,6 +178,7 @@
 
 
         <div id="turnstile" class="field"></div>
+        <p id="delete-status" class="notice-inline" role="status"></p>
         <div id="form-error" class="notice notice-error" role="alert" hidden></div>
         <button id="submit" class="btn btn-primary btn-lg" type="submit" data-i18n="submit">Analizar</button>
       </form>
@@ -197,6 +216,11 @@
       </div>
       <p class="ai-notice"><span aria-hidden="true">ⓘ</span> Resultado generado automáticamente con inteligencia artificial y reglas fijas. Puede contener errores: revisa las fuentes. <a href="/correcciones.html">¿Has visto un error?</a></p>
       <div id="summary" class="summary"></div>
+      <aside id="feedback-box" class="feedback-box no-print" aria-labelledby="h-feedback" hidden>
+        <h2 id="h-feedback">¿Te ha resultado útil?</h2>
+        <p>Es una versión de prueba y tu opinión nos ayuda a mejorarla. Son unos 3 minutos, es anónimo y no hace falta que copies el texto que has analizado.</p>
+        <p><a id="feedback-link" class="btn" href="#" target="_blank" rel="noopener noreferrer">Responder el cuestionario<span class="visually-hidden"> (se abre en otra pestaña)</span></a></p>
+      </aside>
       <section id="share-box" class="share-box no-print" aria-labelledby="h-share">
         <h3 id="h-share" data-i18n="share">Compartir el resultado</h3>
         <p class="hint">Se comparte un resumen (afirmaciones, resultado y fuentes), nunca el texto completo. La imagen y el enlace llevan el nombre de VER-ÍA y de su autor. Al usar WhatsApp, X, Telegram, Facebook o Instagram, ese servicio recibe el resumen.</p>

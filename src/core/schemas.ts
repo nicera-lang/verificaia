@@ -93,6 +93,26 @@ export const AssessRequest = z
       .object({ published_at: z.string().max(40).nullable().optional(), modified_at: z.string().max(40).nullable().optional() })
       .strict()
       .optional(),
+    /**
+     * Titulares de prensa (GDELT) consultados desde el navegador de la persona
+     * (v2.12). Solo son evidencia indirecta: un titular nunca decide por sí solo.
+     * null o ausente: el servidor hace su propia consulta.
+     */
+    news_hint: z
+      .array(
+        z
+          .object({
+            url: z.string().max(500).regex(/^https:\/\//),
+            title: z.string().max(300),
+            domain: z.string().max(100),
+            seendate: z.string().max(20).optional(),
+            sourcecountry: z.string().max(40).optional(),
+          })
+          .strict(),
+      )
+      .max(25)
+      .nullable()
+      .optional(),
   })
   .strict();
 export type AssessRequest = z.infer<typeof AssessRequest>;

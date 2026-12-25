@@ -1,6 +1,6 @@
 # Evaluación de impacto en protección de datos (EIPD) de VER-ÍA
 
-> Versión 1.0 · 21/12/2026 · Herramienta: VER-ÍA 2.11 (antes VerificaIA).
+> Versión 1.2 · 22/12/2026 · Herramienta: VER-ÍA 3.0 (antes VerificaIA). La 1.1 añadió la consulta de prensa desde el navegador; la 1.2 añade el cuestionario de opinión opcional (formulario externo) y el límite diario común de la versión de prueba pública.
 > Preparada como ayuda para el responsable. **No es asesoramiento jurídico.** Está pendiente una revisión externa por una persona con formación en protección de datos (ver el apartado 7).
 
 - **Responsable:** Nicolás Cendrero Ramos, a título personal (proyecto independiente, sin participación ni financiación de ninguna institución).
@@ -16,11 +16,13 @@ Se hace porque (a) se usa inteligencia artificial, que la AEPD considera tecnolo
 | Dato | Origen | Dónde va | Conservación |
 | --- | --- | --- | --- |
 | Texto pegado o extraído (de un enlace, PDF o imagen) | Persona usuaria | Worker de Cloudflare (memoria) y Workers AI. Mistral (Francia) solo si el responsable lo configura como respaldo | No se guarda en el servidor. Cloudflare declara que no conserva las entradas ni las salidas de Workers AI tras responder y que no las usa para entrenar modelos |
-| Afirmación normalizada y palabras clave | Derivadas del texto | Google Fact Check (Google LLC, EE. UU.), PubMed (NCBI, EE. UU.), Eurostat, INE, GDELT (EE. UU.), Wikipedia, OpenAlex, Europe PMC | Según cada servicio público; no se envía el texto completo |
+| Afirmación normalizada y palabras clave | Derivadas del texto | Google Fact Check (Google LLC, EE. UU.), PubMed (NCBI, EE. UU.), Eurostat, INE, Wikipedia, OpenAlex, Europe PMC | Según cada servicio público; no se envía el texto completo |
+| Palabras clave para buscar prensa | Derivadas del texto | GDELT (EE. UU.), consultado desde el navegador de la persona (desde la 2.12), que ve su IP como al visitar cualquier web; si falla, desde el servidor | Según GDELT; solo 2–4 palabras clave |
 | Dirección IP | Conexión | Cloudflare: límites de ráfaga, Turnstile y contador diario | Ráfaga: 1 minuto. Contador diario: solo un hash SHA-256 de la IP con un valor aleatorio que cambia cada día, borrado al día siguiente. La IP no se escribe en registros ni métricas |
 | Métricas de uso | Servidor | Workers Analytics Engine (Cloudflare) | Recuentos agregados sin textos, enlaces, afirmaciones ni IP: no son datos personales |
 | Imágenes y PDF | Persona usuaria | Se procesan en el navegador; no se suben | No aplica |
 | Historial y preferencias | Persona usuaria | Solo en su navegador (IndexedDB y almacenamiento local) | Hasta que la persona los borre |
+| Respuestas al cuestionario de opinión (opcional) | Persona usuaria, solo si decide abrirlo | Formulario externo (Google Forms, de Google). VER-ÍA no recibe las respuestas ni sabe quién responde; el enlace no lleva el texto analizado ni ningún identificador | Las conserva el responsable mientras dure la fase de prueba y como máximo hasta el 30/06/2027; después se borran. El formulario no pide correo, nombre ni datos de contacto |
 | Votos y reflexiones del modo aula | Docente | Solo en el navegador durante la sesión | No se envían ni se guardan; solo salen en el resumen que el docente descarga |
 
 **Bases jurídicas:** prestación del servicio que la persona solicita (art. 6.1.b RGPD) para el análisis, e interés legítimo (art. 6.1.f RGPD) para la seguridad, los límites de uso y las métricas agregadas. La casilla del formulario es un aviso informativo, no la base jurídica.
@@ -45,6 +47,7 @@ Se hace porque (a) se usa inteligencia artificial, que la AEPD considera tecnolo
 | Acceso indebido a claves del servicio | Baja | Alto | Secretos solo en Cloudflare y GitHub; escaneo de secretos en la integración continua; Dependabot | Bajo |
 | Resultado erróneo que perjudica a una persona | Media | Medio | No se evalúa a personas; abstención por defecto; los veredictos firmes exigen una fuente enlazada; aviso de IA; política de correcciones | Bajo-medio |
 | Uso con menores en el aula | Media | Bajo | Edad mínima informada; modo aula sin datos del alumnado; recomendación de proyectar desde el equipo del docente | Bajo |
+| Datos personales escritos en el cuestionario de opinión | Baja | Bajo | Formulario anónimo, sin recoger correo; aviso de no incluir datos personales ni el texto analizado; borrado al terminar la fase de prueba | Muy bajo |
 | Abuso automatizado | Media | Bajo | Turnstile, límites por ráfaga y límite diario común | Bajo |
 
 ## 5. Transparencia sobre la inteligencia artificial
@@ -65,7 +68,8 @@ Con las medidas descritas, el riesgo residual se considera **bajo**. No se requi
 
 - [x] Condiciones de Workers AI comprobadas: sin conservación del contenido ni reentrenamiento, según la documentación de Cloudflare consultada el 21/12/2026.
 - [x] Transferencias internacionales documentadas.
-- [x] Política de privacidad y aviso legal actualizados con esta EIPD (21/12/2026).
+- [x] Política de privacidad y aviso legal actualizados con esta EIPD (21/12/2026; cuestionario añadido el 22/12/2026).
+- [ ] Formulario creado sin recoger correos y con el aviso de no incluir datos personales (comprobar al crearlo).
 - [ ] Revisión externa por una persona con formación en protección de datos.
 - [ ] Firma del responsable: ______________________ · Fecha: ____ / ____ / ______
 - Próxima revisión: cuando cambie un proveedor o el tipo de datos tratados, y como mínimo en diciembre de 2027.

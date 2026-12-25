@@ -10,6 +10,7 @@
  */
 import type { Evidence } from "../core/schemas";
 import { sanitizeText } from "../core/sanitize";
+import { isKnownFactcheckerUrl } from "../core/reliability";
 import { ConnectorError, fetchWithTimeout, type FetchLike } from "./common";
 
 const BASE = "https://api.gdeltproject.org/api/v2/doc/doc";
@@ -49,6 +50,33 @@ export function gdeltDate(s: string | undefined): string | null {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
 }
 
+/** Marca de las conclusiones que solo se deducen del titular de un verificador (3.2). */
+export const HEADLINE_MARK = "según el titular";
+
+/** Conclusión que expresa el titular de una verificación, o null si no la expresa. */
+export function headlineRating(title: string): string | null {
+  const t = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/^(si|es cierto|es verdad|verdadero)[,:\s]/.test(t)) return `Verdadero (${HEADLINE_MARK})`;
+  if (/^(no|falso|bulo)[,:\s]|es falso|es un bulo|no es real|manipulad[oa]|generad[oa] con (ia|inteligencia artificial)|es (un )?montaje|es ia\b|nada prueba|no hay (pruebas|constancia|registros)|no ha (dado|dicho|anunciado|publicado|comprado|amenazado)|no son |no es /.test(t)) return `Falso (${HEADLINE_MARK})`;
+  return null;
+}
+
+/**
+ * Un titular de un verificador profesional es una verificación, no una noticia más
+ * (triangulación, 3.2): así se encuentran desmentidos recientes que la base de
+ * Google Fact Check todavía no recoge. La conclusión se deduce del titular y el
+ * resultado que se apoye solo en titulares es siempre provisional.
+ */
+export function asVerifierHeadline(e: Evidence): Evidence {
+  if (e.kind !== "news" || !isKnownFactcheckerUrl(e.url)) return e;
+  const rating = headlineRating(e.title);
+  const site = e.source_name.replace(/\s*\(.*\)$/, "");
+  return {
+    ...e, kind: "factcheck", source_name: site, rating,
+    fragment: rating ? `Titular de la verificación: "${e.title}". Conclusión: ${rating}` : `Titular de la verificación: "${e.title}".`,
+  };
+}
+
 export function parseGdelt(json: unknown, max = 5): Evidence[] {
   const arts = ((json ?? {}) as { articles?: GdeltArticle[] }).articles ?? [];
   const now = new Date().toISOString();
@@ -81,11 +109,21 @@ export function parseGdelt(json: unknown, max = 5): Evidence[] {
   return out;
 }
 
+/** Titulares de GDELT con los de verificadores convertidos y colocados primero. */
+export function triangulateNews(news: Evidence[]): Evidence[] {
+  const conv = news.map(asVerifierHeadline);
+  return [...conv.filter((e) => e.kind === "factcheck"), ...conv.filter((e) => e.kind !== "factcheck")];
+}
+
 export async function searchNews(keywords: string[], fetchImpl: FetchLike, o: { max?: number; timespan?: string } = {}): Promise<Evidence[]> {
   if (keywords.length < 2) return [];
   const query = keywords.map((k) => (/\s/.test(k) ? `"${k}"` : k)).join(" ");
   const p = new URLSearchParams({ query, mode: "artlist", format: "json", maxrecords: "25", sort: "hybridrel", timespan: o.timespan ?? "12m" });
   const res = await fetchWithTimeout(fetchImpl, `${BASE}?${p.toString()}`, 15_000);
+  // 429: GDELT limita a una consulta cada 5 segundos por dirección IP, y los
+  // servidores de Cloudflare comparten dirección (por eso, desde la 2.12, consulta
+  // primero el navegador de la persona).
+  if (res.status === 429) throw new ConnectorError("gdelt", "limit");
   if (!res.ok) throw new ConnectorError("gdelt", `HTTP ${res.status}`);
   const text = await res.text();
   // Cuando limita las peticiones, GDELT responde con un texto, no con JSON.

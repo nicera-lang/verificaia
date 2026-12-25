@@ -12,8 +12,11 @@
  *                  lector de evidencias → juez de reglas + juez IA);
  *      y Motor 3 · síntesis conjunta, que los compara sin hacer una media.
  */
-import { assessSource, isDoubtful, type Reliability } from "./reliability";
-import { quoteIsLiteral, locateSpan } from "./citations";
+import { assessSource, usableAsProof, type Reliability } from "./reliability";
+import { CONCRETE_EVENT_NOTE, claimPurpose, designFits, isConcreteEvent } from "./evidence-purpose";
+import { compareProposition, ESSENTIAL } from "./proposition";
+import { buildExplain3, type Explain3 } from "./explain";
+import { bestSentenceSpan, quoteIsLiteral, locateSpan } from "./citations";
 import { combine, sanitizeLlmVerdict, AGREEMENT_TEXT, type FinalAssessment, type LlmJudgeOutcome } from "./combine";
 import { DemoLlm, LlmError, type Llm } from "./llm";
 import { PROMPT_VERSIONS } from "./prompts";
@@ -21,7 +24,7 @@ import { isStrong, judgeByRules, POLICY_VERSION, type Coverage, type ReadEvidenc
 import type { AssessRequest, Claim, Evidence, ExtractRequest, LlmExtraction, LlmHeadline, LlmPlausibility } from "./schemas";
 import { hadHiddenContent, injectionSuspected, sanitizeText } from "./sanitize";
 import { PLAIN_TEXT, TECHNICAL_NAME, type Label } from "./states";
-import {
+import { comparabilityIssues,
   detectGeo,
   evaluateStatClaim,
   extractPeriods,
@@ -39,8 +42,9 @@ import { buildLearn, detectTechniques, type LearnView } from "./learn";
 import { searchPubMed, sensitiveDomain } from "../connectors/pubmed";
 import { searchAcademic } from "../connectors/academic";
 import { demoFactChecks, searchFactChecks, verifierSearchLinks } from "../connectors/factcheck";
-import { newsKeywords, searchNews } from "../connectors/gdelt";
-import { decideFactcheck, overlap, ratingNuance } from "./factcheck-match";
+import { triangulate, type TriangulationView } from "./triangulation";
+import { HEADLINE_MARK, newsKeywords, parseGdelt, searchNews, triangulateNews } from "../connectors/gdelt";
+import { claimCoverage, reviewedClaim, decideFactcheck, factcheckMatch, overlap, ratingNuance } from "./factcheck-match";
 import { detectLanguage, type LanguageGuess } from "./language";
 import { enforceConsistency } from "./consistency";
 import { FIRM_KEYS, plainVerdict, withBasis, type PlainVerdict, type VerdictInput } from "./verdict";
@@ -51,7 +55,7 @@ import { searchWikipedia } from "../connectors/wikipedia";
 import { applySeriesTransform, fetchEurostat, fetchIne, observationToEvidence, pickObservations, type Observation } from "../connectors/statistics";
 import type { FetchLike } from "../connectors/common";
 
-export const PIPELINE_VERSION = "2.11.1";
+export const PIPELINE_VERSION = "3.4.0";
 
 export interface Deps {
   llm: Llm;
@@ -135,6 +139,45 @@ async function checkHeadline(headline: string, text: string, deps: Deps, limitat
   };
 }
 
+/** Marcas de que se afirma un hecho (no un gusto): «es mentira», «provoca», «cura», «no supone»… */
+const FACTUAL_MARKERS_RX = /(?<![\p{L}])(es (una )?mentira|es (un )?(bulo|timo|engaño|invento|fraude)|es falso|no existe|no (supone|causa|tiene|sirve|funciona)|provoca[n]?|causa[n]?|produce[n]?|cura[n]?|elimina[n]?|previene[n]?|altera[n]?|contiene[n]?|aumenta[n]?|reduce[n]?|mata[n]?|regula[n]?|fermenta[n]?)(?![\p{L}])/iu;
+
+/**
+ * Red de seguridad (3.1): una afirmación de salud o ciencia con marcas de hecho no
+ * es una opinión aunque use palabras valorativas («el colesterol alto es una mentira»).
+ */
+/** Marcas de juicio subjetivo: sin alguna de ellas, una «opinión» suele ser un hecho mal clasificado. */
+const OPINION_MARKERS_RX = /(?<![\p{L}])(creo|pienso|opino|me parece|para mí|a mi juicio|en mi opinión|debería[n]?|habría que|tendría[n]? que|ojalá|mejor(es)?|peor(es)?|precios[oa]|horribles?|desastre|vergonzos[oa]|vergüenza|maravillos[oa]|increíble|riquísim[oa]s?|encant[aóo]\p{L}*|odio|me gusta\p{L}*|no tiene alma|exagerad[oa]|injust[oa]|ridícul[oa]|lamentable|genial|fatal|bonit[oa]|fe[oa]s?|aburrid[oa]|demasiad[oa])(?![\p{L}])/iu;
+/** Marcas de hecho comprobable: imágenes, documentos, cifras, logros, normas. */
+const CHECKABLE_RX = /(?<![\p{L}])(foto(grafía)?|imagen|vídeo|video|audio|muestra[n]?|ha[n]? logrado|ha[n]? publicado|ha[n]? aprobado|son aplicables|entra(rá)? en vigor|se fabrica[n]?|contiene[n]?|según|investigadores|estudio|ley|reglamento|decreto|sentencia)(?![\p{L}])|\d/iu;
+/** Predicción sin fuente: «el año que viene bajará un 20 %, ya lo veréis». */
+const PREDICTION_RX = /(?<![\p{L}])(ya lo veréis|estoy segur[oa] de que|seguro que|el año que viene|el próximo año|dentro de \d+ años?|mañana)(?![\p{L}])/iu;
+const FUTURE_VERB_RX = /(?<![\p{L}])\p{L}{3,}(rá|rán)(?![\p{L}])/iu;
+const ATTRIBUTED_RX = /(?<![\p{L}])(según|prevé|prevén|anuncia|anunció|ha anunciado|publica|estima|proyecciones|previsión)(?![\p{L}])/iu;
+
+/**
+ * Red de seguridad (3.1–3.2) sobre la clasificación de la IA, que confunde a menudo
+ * hechos con opiniones. No convierte nada en hecho si hay marcas claras de opinión.
+ */
+export function fixClaimType(type: Claim["claim_type"], text: string): Claim["claim_type"] {
+  if ((type === "opinion" || type === "unverifiable") && sensitiveDomain(text) === "salud" && FACTUAL_MARKERS_RX.test(text)) return "causal";
+  if (type === "opinion" && !OPINION_MARKERS_RX.test(text) && (CHECKABLE_RX.test(text) || FACTUAL_MARKERS_RX.test(text))) return "factual";
+  // Una predicción sin fuente no es un dato que se pueda desmentir hoy.
+  if ((type === "statistical" || type === "factual" || type === "causal") && PREDICTION_RX.test(text) && FUTURE_VERB_RX.test(text) && !ATTRIBUTED_RX.test(text)) return "prediction";
+  return type;
+}
+
+/**
+ * 3.4: una pregunta («¿Las vacunas tienen chips?») no se convierte en afirmación.
+ * Excepción: «¿Sabías que…?», que es una forma de afirmar.
+ */
+export function questionType(text: string): Claim["claim_type"] | null {
+  const t = text.trim();
+  if (!/^¿|\?$/.test(t)) return null;
+  if (/^¿\s*(sab[ií]as|sab[eé]is|sab[ií]an) que\b/i.test(t)) return null;
+  return "unverifiable";
+}
+
 export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractResult> {
   const hidden = hadHiddenContent(req.text);
   const text = sanitizeText(req.text);
@@ -156,18 +199,43 @@ export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractR
   }
   const claims: Claim[] = [];
   let dropped = 0;
+  let rescued = 0;
+  let duplicates = 0;
+  let meaningKept = 0;
+  const preLang = detectLanguage(text);
+  const foreignText = preLang.confident && preLang.code !== "es";
   for (const c of result.claims) {
-    const span = locateSpan(c.claim_text, text);
-    // El modelo no puede inventar afirmaciones: deben estar en el texto.
+    let claimText = c.claim_text;
+    let span = locateSpan(c.claim_text, text);
+    // El modelo no puede inventar afirmaciones: deben estar en el texto. Si la copió
+    // con pequeños cambios, se usa la frase literal del texto que le corresponde (3.1).
+    if (!span) {
+      const near = bestSentenceSpan(c.claim_text, text);
+      if (near) {
+        claimText = near.text;
+        span = near.span;
+        rescued++;
+      }
+    }
     if (!span) {
       dropped++;
       continue;
     }
+    if (claims.some((x) => x.span?.[0] === span[0] && x.span?.[1] === span[1])) continue;
+    // 3.4: no se duplican afirmaciones equivalentes (misma proposición con otras palabras).
+    if (claims.some((x) => { const o = overlap(x.claim_text, claimText); return o.ratio >= 0.9 && o.shared >= 3 && compareProposition(x.claim_text, claimText).length === 0; })) { duplicates++; continue; }
+    // 3.4: la versión normalizada no puede cambiar el sentido (negación, cifras, fechas,
+    // lugar, condiciones, modalidad). Si lo cambia, se usa la frase original.
+    let normalized = c.normalized_claim;
+    if (!foreignText) {
+      const changed = compareProposition(claimText, normalized).filter((d) => d.kind !== "sujeto" && d.kind !== "alcance");
+      if (changed.length) { normalized = claimText; meaningKept++; }
+    }
     claims.push({
       id: `c${claims.length + 1}`,
-      claim_text: c.claim_text,
-      normalized_claim: c.normalized_claim,
-      claim_type: c.claim_type,
+      claim_text: claimText,
+      normalized_claim: normalized,
+      claim_type: questionType(claimText) ?? fixClaimType(c.claim_type, `${claimText} ${normalized}`),
       temporal_scope: c.temporal_scope ?? null,
       geographic_scope: c.geographic_scope ?? null,
       checkworthy: c.checkworthy,
@@ -175,6 +243,25 @@ export async function extract(req: ExtractRequest, deps: Deps): Promise<ExtractR
     });
     if (claims.length >= deps.maxClaims) break;
   }
+  // 3.1: un mensaje corto en el que la IA no copió bien ninguna afirmación se analiza
+  // entero como una sola afirmación, en lugar de quedarse en «0 afirmaciones».
+  const first = result.claims[0];
+  if (claims.length === 0 && first && text.trim().length >= 12 && text.trim().length <= 400) {
+    const whole = text.trim();
+    const start = text.indexOf(whole);
+    claims.push({
+      id: "c1", claim_text: whole, normalized_claim: first.normalized_claim,
+      claim_type: fixClaimType(first.claim_type, `${whole} ${first.normalized_claim}`),
+      temporal_scope: first.temporal_scope ?? null, geographic_scope: first.geographic_scope ?? null,
+      checkworthy: Math.max(first.checkworthy, 0.5), span: [start, start + whole.length],
+    });
+    dropped = 0;
+    limitations.push("Se ha analizado el texto completo como una sola afirmación.");
+  }
+  if (meaningKept > 0) limitations.push(`${meaningKept === 1 ? "En una afirmación" : `En ${meaningKept} afirmaciones`}, la reformulación automática cambiaba el sentido (una negación, una cifra, una fecha, un lugar o el grado de certeza): se ha usado la frase original.`);
+  if (duplicates > 0) limitations.push(`Se ${duplicates === 1 ? "ha unido una afirmación repetida" : `han unido ${duplicates} afirmaciones repetidas`} con otras palabras.`);
+  if (claims.some((c) => c.claim_type === "unverifiable" && questionType(c.claim_text))) limitations.push("Una pregunta no es una afirmación: no se comprueba como si lo fuera. Si da algo por supuesto, escríbelo como afirmación para analizarlo.");
+  if (rescued > 0) limitations.push(`${rescued === 1 ? "Una afirmación se ha ajustado" : `${rescued} afirmaciones se han ajustado`} a la frase literal del texto.`);
   if (dropped > 0) limitations.push(`Se descartaron ${dropped} afirmaciones propuestas por la IA que no aparecían literalmente en el texto.`);
   if (injection) limitations.push("El texto contiene frases que parecen instrucciones dirigidas a sistemas de IA; se han tratado como datos y la confianza es menor.");
   if (hidden) limitations.push("Se eliminaron caracteres invisibles u ocultos del texto antes de analizarlo.");
@@ -223,6 +310,10 @@ export interface AssessResult {
   plausibility: CommonSenseView;
   engines: { common_sense: CommonSenseView; documentary: DocumentaryView; joint: JointView };
   learn: LearnView | null;
+  /** Triangulación: qué tipos de fuente se consultaron y qué dice cada uno (3.2). */
+  triangulation: TriangulationView;
+  /** 3.3: qué se comprobó, qué lo sostiene y qué sigue sin demostrarse. */
+  explain3: Explain3;
   versions: Versions;
 }
 
@@ -271,9 +362,56 @@ async function searchFactChecksMulti(claim: Claim, deps: Deps): Promise<{ items:
 }
 
 /** Si una verificación publicada es claramente la misma afirmación, se usa su conclusión. */
+/**
+ * 3.3–3.4: controles deterministas sobre las lecturas antes de los jueces: nivel de
+ * evidencia según el propósito, un artículo o una enciclopedia no verifican un
+ * acontecimiento concreto y un titular de prensa sobre otro hecho no corrobora.
+ */
+export function applyEvidenceGuards(claim: Claim, readings: ReadEvidence[]): void {
+  const purpose = claimPurpose(claim.normalized_claim || claim.claim_text);
+  const concrete = isConcreteEvent(claim.claim_text, claim.temporal_scope);
+  for (const r of readings) {
+    if (r.evidence.kind === "scientific") r.design_fit = designFits(purpose, r.evidence.pub_types);
+    // 3.4: un artículo o una enciclopedia no verifican un acontecimiento concreto.
+    if (concrete && (r.evidence.kind === "scientific" || r.evidence.kind === "reference") && (r.stance === "supports" || r.stance === "contradicts")) {
+      r.design_fit = { fit: false, note: CONCRETE_EVENT_NOTE };
+    }
+    // 3.4: un titular de prensa que habla de otro hecho (fecha, lugar, protagonista o
+    // cifra) no corrobora. Si lo desmiente, se toleran la cifra y el sentido inversos.
+    if (r.evidence.kind === "news" && (r.stance === "supports" || r.stance === "contradicts")) {
+      const keep: ReadonlySet<string> = r.stance === "supports" ? ESSENTIAL : new Set(["fecha", "lugar", "sujeto"]);
+      const diffs = compareProposition(claim.claim_text, r.evidence.title).filter((d) => keep.has(d.kind));
+      if (diffs.length) { r.mismatch = diffs.map((d) => d.detail); r.match_level = "incorrecta"; r.stance = "neutral"; }
+    }
+  }
+
+}
+
 function withFactcheckRating(claim: Claim, r: ReadEvidence, llmSame: string | null): ReadEvidence {
+  // 3.3–3.4: nivel de coincidencia. Si lo revisado es otro hecho, una parte o solo el
+  // mismo tema, la verificación es contexto aunque la IA lectora la diera por la misma.
+  if (r.evidence.kind === "factcheck") {
+    const m = factcheckMatch(claim.claim_text, claim.normalized_claim, r.evidence);
+    if (m.level !== "exacta" && m.level !== "sustancial") {
+      const why = m.diffs.length ? m.diffs.map((x) => x.detail) : [m.level === "tematica" ? "Trata el mismo tema, pero no revisa esta afirmación." : "Solo revisa una parte de la afirmación."];
+      return {
+        ...r, stance: r.stance === "insufficient" ? r.stance : "neutral", same_claim: m.level === "incorrecta" || r.same_claim === "different" ? "different" : "variant",
+        confidence: Math.min(r.confidence, 0.5), mismatch: why, match_level: m.level,
+      };
+    }
+    r = { ...r, match_level: m.level };
+  }
   const d = decideFactcheck(claim.claim_text, claim.normalized_claim, r.evidence, llmSame);
-  if (!d) return r;
+  if (!d) {
+    // 3.2: si la IA lectora da una verificación como prueba pero la afirmación de la
+    // persona no está contenida en lo que se revisó, es otra afirmación del mismo tema.
+    if (r.evidence.kind === "factcheck" && (r.stance === "supports" || r.stance === "contradicts")) {
+      const rev = reviewedClaim(r.evidence);
+      const cov = Math.max(claimCoverage(claim.claim_text, rev), claimCoverage(claim.normalized_claim, rev));
+      if (cov < 0.5) return { ...r, stance: "neutral", same_claim: "variant", confidence: Math.min(r.confidence, 0.5) };
+    }
+    return r;
+  }
   return {
     ...r, stance: d.stance, quote: d.quote, quote_valid: true,
     same_claim: llmSame === "same" || llmSame === "variant" ? llmSame : "variant",
@@ -412,7 +550,7 @@ async function runCommonSense(claim: Claim, deps: Deps, refDate: string | null, 
         for (const e of academic.papers) {
           const r = read.readings.find((x) => x.evidence_id === e.id);
           const quoteValid = !!r?.quote && quoteIsLiteral(r.quote, e.fragment);
-          const backs = !!r && r.stance === "supports" && quoteValid && r.same_claim !== "different" && !isDoubtful(e);
+          const backs = !!r && r.stance === "supports" && quoteValid && r.same_claim !== "different" && usableAsProof(e);
           if (backs) view.backing.push({ evidence_id: e.id, source_name: e.source_name, title: e.title, url: e.url, quote: r!.quote! });
           out.paperReadings.push({ evidence: e, stance: "neutral", quote: quoteValid ? r!.quote : null, quote_valid: quoteValid, same_claim: "not_applicable", confidence: r?.confidence ?? 0, stat: null });
         }
@@ -549,8 +687,18 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
         checks.push({ service: name, status: "con_resultados" });
         const ev = await observationToEvidence(s, geo, picked, obs);
         evidence.push(ev);
-        const stat = evaluateStatClaim(measure, s, { value: picked.target.value, label: picked.target.periodLabel },
+        // 3.3: antes de comparar, ¿es el mismo indicador, territorio, población y frecuencia?
+        const issues = comparabilityIssues(claim.claim_text, s, periods.target);
+        const evaluated = evaluateStatClaim(measure, s, { value: picked.target.value, label: picked.target.periodLabel },
           picked.base ? { value: picked.base.value, label: picked.base.periodLabel } : null);
+        const stat = issues.length
+          ? { ...evaluated, verdict: "not_comparable" as const, explanation: `No es comparable: ${issues.join(" ")} El dato oficial se muestra solo como contexto.` }
+          : evaluated;
+        if (issues.length) limitations.push(`Dato oficial no comparable con la afirmación: ${issues.join(" ")}`);
+        // 3.4: un dato provisional puede revisarse; se dice siempre que se use.
+        if (!issues.length && picked.target.flags && /p/.test(picked.target.flags) && stat.verdict !== "not_comparable") {
+          limitations.push(`El dato oficial de ${picked.target.periodLabel} es provisional: ${s.provider} puede revisarlo.`);
+        }
         statByEvidence.set(ev.id, { stat, role: picked.role });
         temporal.data_period = picked.target.periodLabel;
         const latest = obs[obs.length - 1]!;
@@ -587,10 +735,19 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
       } else {
         try {
           const kw = newsKeywords(claim.claim_text);
-          const news = await searchNews(kw, deps.fetchImpl, { max: 5 });
-          coverage.news_ok = kw.length >= 2;
+          // v2.12: si el navegador ya consultó GDELT (con su propia dirección, sin el
+          // límite compartido de los servidores), se usan esos titulares.
+          const fromBrowser = Array.isArray(req.news_hint);
+          const news = triangulateNews(fromBrowser ? parseGdelt({ articles: req.news_hint }, 8) : await searchNews(kw, deps.fetchImpl, { max: 8 }));
+          const headlines = news.filter((e) => e.kind === "factcheck");
+          if (headlines.length) {
+            coverage.factcheck_ok = true;
+            checks.push({ service: "Verificadores (búsqueda directa de titulares)", status: "con_resultados", detail: headlines.map((e) => e.source_name).join(", ") });
+          }
+          coverage.news_ok = kw.length >= 2 || fromBrowser;
           evidence.push(...news);
-          checks.push({ service: "Prensa mundial (GDELT)", status: kw.length < 2 ? "no_ejecutada" : news.length ? "con_resultados" : "sin_resultados", detail: kw.length ? `Búsqueda: ${kw.join(" ")}` : "Pocas palabras clave." });
+          const how = fromBrowser ? "Consulta hecha desde tu navegador. " : "";
+          checks.push({ service: "Prensa mundial (GDELT)", status: kw.length < 2 && !fromBrowser ? "no_ejecutada" : news.length ? "con_resultados" : "sin_resultados", detail: kw.length ? `${how}Búsqueda: ${kw.join(" ")}` : fromBrowser ? how.trim() : "Pocas palabras clave." });
         } catch (e) {
           checks.push({ service: "Prensa mundial (GDELT)", status: statusOf(e), detail: errorDetail(e) });
           limitations.push("No se pudo consultar la cobertura de prensa (GDELT).");
@@ -676,8 +833,12 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
     }
   }
 
+  // 3.3: el nivel de evidencia depende de lo que se quiere probar.
+  applyEvidenceGuards(claim, readings);
+
   // Juez A (reglas) y juez B (IA), solo con evidencias documentales.
-  const rules = judgeByRules(claim, readings, coverage, { category: "not_applicable", confidence: 0, principle: "", backing: 0, sensitive: !!domain });
+  coverage.failed = [...new Set([...m1Checks, ...checks].filter((c) => c.status === "error" || c.status === "limite").map((c) => c.service))];
+  const rules = judgeByRules(claim, readings, coverage, { category: "not_applicable", confidence: 0, principle: "", backing: 0, sensitive: !!domain, health: domain === "salud" });
   let verdict = null;
   if (!nonFactual) {
     try {
@@ -692,7 +853,10 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
   const llm = sanitizeLlmVerdict(verdict, evidence, readings, rules);
   if (llm.dropped_citations.length > 0) limitations.push("Se descartaron citas de la IA que no correspondían a evidencias recuperadas.");
   const doc = combine(rules, llm, readings);
-  const docProvisional = doc.provisional || rules.rule === 14 || rules.rule === 15 || (!!domain && !nonFactual);
+  // 3.2: si lo único sólido son titulares de verificadores (no su conclusión publicada), es provisional.
+  const strongNow = readings.filter(isStrong);
+  const onlyHeadlines = strongNow.length > 0 && strongNow.every((r) => r.evidence.kind === "factcheck" && (r.evidence.rating ?? "").includes(HEADLINE_MARK));
+  const docProvisional = doc.provisional || rules.rule === 14 || rules.rule === 15 || (!!domain && !nonFactual) || onlyHeadlines;
   const documentary = buildDocumentary({
     label: doc.label, provisional: docProvisional, agreementText: AGREEMENT_TEXT[doc.agreement], confidence: doc.confidence,
     readings, checks, searchLimitations: [...limitations], temporal: nonFactual ? null : temporal,
@@ -710,10 +874,10 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
     limitations.push("La afirmación se refiere a un vídeo o una imagen: compara el que tienes con el que analiza la verificación. Que traten de lo mismo no demuestra que sea el mismo archivo.");
   }
   const sensitive = !!domain && !nonFactual;
-  const doubtfulSources = [...new Set(readings.filter((r) => (r.stance === "supports" || r.stance === "contradicts") && isDoubtful(r.evidence)).map((r) => r.evidence.source_name))];
+  const doubtfulSources = [...new Set(readings.filter((r) => (r.stance === "supports" || r.stance === "contradicts") && !usableAsProof(r.evidence)).map((r) => r.evidence.source_name))];
   const notFirm = joint.provisional || joint.label === "insufficient" || joint.label === "unproven";
   const doubtful = doubtfulSources.length > 0 && notFirm && !nonFactual;
-  if (doubtful) limitations.push(`Fuente dudosa: ${doubtfulSources.join(", ")}. No se ha usado como prueba; contrasta con verificadores reconocidos o fuentes oficiales.`);
+  if (doubtful) limitations.push(`Fuentes que no cuentan como prueba (dudosas, no evaluadas o estudios de bajo nivel): ${doubtfulSources.join(", ")}. Contrasta con verificadores reconocidos o fuentes oficiales.`);
   if (sensitive) {
     joint.provisional = true;
     limitations.push(
@@ -744,6 +908,11 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
     : strongAgainst.some((r) => r.evidence.kind === "statistic") ? "statistic"
     : joint.label === "refuted" && doc.label !== "refuted" ? "science"
     : rules.rule === 15 ? "reference" : "other";
+  const triangulation = triangulate(readings, [...m1Checks, ...checks]);
+  if (!nonFactual && triangulation.direction === "dividida") {
+    joint.provisional = true;
+    limitations.push(triangulation.summary);
+  }
   const plain = plainVerdict({
     label: joint.label, provisional: doubtful ? false : joint.provisional, refutedBy,
     extraordinary: joint.extraordinary, sensitive,
@@ -760,7 +929,8 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
     ? strongFor("supports")[0]?.evidence
     : plain.key === "bulo" || plain.key === "falso"
       ? strongFor("contradicts")[0]?.evidence ?? (refutedBy === "science" ? backingEvidence[0] : undefined)
-        ?? readings.find((r) => r.stance === "contradicts" && r.evidence.kind !== "news")?.evidence
+        // 3.3: nunca se muestra como base una fuente de contexto, no evaluada o de otra proposición.
+        ?? readings.find((r) => r.stance === "contradicts" && r.evidence.kind !== "news" && usableAsProof(r.evidence) && !r.mismatch?.length && r.design_fit?.fit !== false)?.evidence
       : FIRM_KEYS.has(plain.key)
         ? readings.find((r) => isStrong(r) && r.evidence.kind === "factcheck")?.evidence ?? strongFor("contradicts")[0]?.evidence ?? strongFor("supports")[0]?.evidence
         : undefined;
@@ -768,8 +938,17 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
 
   const confidenceNote = "Grado de confianza cualitativo (alto, medio o bajo): no es una probabilidad de veracidad. Todavía no está calibrado con casos revisados por verificadores profesionales; los valores numéricos internos de la IA no se muestran como probabilidades.";
 
+  // 3.4: coherencia final entre provisionalidad y certeza (algunas marcas de provisional
+  // se añaden después de la validación de coherencia).
+  if ((joint.provisional || verdictWithBasis.provisional) && joint.confidence === "alta") joint.confidence = "media";
+  const explain3 = buildExplain3({
+    claim, readings, label: joint.label, provisional: doubtful ? false : joint.provisional || !!verdictWithBasis.provisional,
+    nonFactual, headlineOnly: onlyHeadlines,
+  });
+
   return {
     claim_id: claim.id,
+    explain3,
     final: {
       label: joint.label,
       provisional: doubtful ? false : joint.provisional,
@@ -795,6 +974,7 @@ export async function assess(req: AssessRequest, deps: Deps): Promise<AssessResu
     plausibility: m1.view,
     engines: { common_sense: m1.view, documentary: { ...documentary, checks: [...m1Checks, ...checks] }, joint },
     learn: nonFactual ? null : buildLearn(claim, m1.view, joint, kinds),
+    triangulation,
     versions: versions(deps),
   };
 }

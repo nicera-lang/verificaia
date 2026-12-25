@@ -11,9 +11,9 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#102640">
   <link rel="canonical" href="https://verificaia.nicera.workers.dev/aprende-docentes">
-  <link rel="stylesheet" href="/styles.css?v=2.11.0">
-  <script type="module" src="/aprende.js?v=2.11.0"></script>
-  <script src="/a11y.js?v=2.11.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=3.4.0">
+  <script type="module" src="/aprende.js?v=3.4.0"></script>
+  <script src="/a11y.js?v=3.4.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -94,7 +94,7 @@
     <section aria-labelledby="h-rub">
       <h2 id="h-rub">Rúbrica de evaluación</h2>
       <p>Sirve para cualquier actividad de verificación. Valora el <strong>proceso</strong>, no solo si se acierta el resultado: reconocer «no lo sé todavía» con buenas razones es un logro.</p>
-      <table class="report-table rubric">
+      <div class="table-scroll" role="region" aria-label="Rúbrica de verificación (4 niveles)" tabindex="0"><table class="report-table rubric">
         <caption>Rúbrica de verificación (4 niveles)</caption>
         <thead><tr><th scope="col">Criterio</th><th scope="col">Inicial (1)</th><th scope="col">En desarrollo (2)</th><th scope="col">Logrado (3)</th><th scope="col">Excelente (4)</th></tr></thead>
         <tbody>
@@ -104,7 +104,7 @@
           <tr><th scope="row">Rastrea el origen</th><td>No lo intenta.</td><td>Intenta encontrar el origen sin éxito.</td><td>Encuentra el origen del dato, la cita o la imagen.</td><td>Encuentra el origen y explica si se ha cambiado su contexto o su sentido.</td></tr>
           <tr><th scope="row">Conclusión</th><td>Sin justificar.</td><td>Justificada con una opinión.</td><td>Justificada con pruebas.</td><td>Justificada con pruebas y con el grado de certeza que permiten («probablemente», «no lo sé todavía»).</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </section>
 
     <section aria-labelledby="h-fichas">
@@ -113,21 +113,21 @@
         <h3 id="h-ficha-detective">Ficha del detective (Primaria)</h3>
         <p>Lee el mensaje y responde a cada pregunta.</p>
         <p class="worksheet-name">Nombre: ______________________ Fecha: ____________</p>
-        <table class="report-table worksheet-table"><caption class="visually-hidden">Ficha del detective (Primaria)</caption><tbody><tr><th scope="row">¿Quién lo dice?</th><td class="write"></td></tr><tr><th scope="row">¿Es un hecho o una opinión?</th><td class="write"></td></tr><tr><th scope="row">¿Usa mayúsculas, exclamaciones o «compártelo ya»?</th><td class="write"></td></tr><tr><th scope="row">¿Lo cuenta alguien más que sea de fiar?</th><td class="write"></td></tr><tr><th scope="row">¿Me lo creo? ¿Por qué?</th><td class="write"></td></tr></tbody></table>
+        <div class="table-scroll" role="region" aria-label="Ficha del detective (Primaria)" tabindex="0"><table class="report-table worksheet-table"><caption class="visually-hidden">Ficha del detective (Primaria)</caption><tbody><tr><th scope="row">¿Quién lo dice?</th><td class="write"></td></tr><tr><th scope="row">¿Es un hecho o una opinión?</th><td class="write"></td></tr><tr><th scope="row">¿Usa mayúsculas, exclamaciones o «compártelo ya»?</th><td class="write"></td></tr><tr><th scope="row">¿Lo cuenta alguien más que sea de fiar?</th><td class="write"></td></tr><tr><th scope="row">¿Me lo creo? ¿Por qué?</th><td class="write"></td></tr></tbody></table></div>
         <p class="no-print"><button class="btn print-ws" type="button" data-target="ficha-detective">Imprimir esta ficha</button></p>
       </section>
       <section class="card worksheet" id="ficha-verificador" aria-labelledby="h-ficha-verificador">
         <h3 id="h-ficha-verificador">Ficha del verificador (ESO, Bachillerato y FP)</h3>
         <p>Aplica el método SIFT al contenido que estás analizando.</p>
         <p class="worksheet-name">Nombre: ______________________ Fecha: ____________</p>
-        <table class="report-table worksheet-table"><caption class="visually-hidden">Ficha del verificador (ESO, Bachillerato y FP)</caption><tbody><tr><th scope="row">Afirmación concreta que voy a comprobar</th><td class="write"></td></tr><tr><th scope="row">Para: ¿qué emoción me provoca?</th><td class="write"></td></tr><tr><th scope="row">Investiga la fuente: ¿quién es? (lectura lateral)</th><td class="write"></td></tr><tr><th scope="row">Busca otras fuentes: ¿qué dicen los verificadores y las fuentes oficiales?</th><td class="write"></td></tr><tr><th scope="row">Rastrea el origen: ¿dónde apareció por primera vez? ¿Ha cambiado su contexto?</th><td class="write"></td></tr><tr><th scope="row">Técnicas de desinformación que detecto</th><td class="write"></td></tr><tr><th scope="row">Conclusión y grado de certeza (seguro, probable, no lo sé todavía)</th><td class="write"></td></tr></tbody></table>
+        <div class="table-scroll" role="region" aria-label="Ficha del verificador (ESO, Bachillerato y FP)" tabindex="0"><table class="report-table worksheet-table"><caption class="visually-hidden">Ficha del verificador (ESO, Bachillerato y FP)</caption><tbody><tr><th scope="row">Afirmación concreta que voy a comprobar</th><td class="write"></td></tr><tr><th scope="row">Para: ¿qué emoción me provoca?</th><td class="write"></td></tr><tr><th scope="row">Investiga la fuente: ¿quién es? (lectura lateral)</th><td class="write"></td></tr><tr><th scope="row">Busca otras fuentes: ¿qué dicen los verificadores y las fuentes oficiales?</th><td class="write"></td></tr><tr><th scope="row">Rastrea el origen: ¿dónde apareció por primera vez? ¿Ha cambiado su contexto?</th><td class="write"></td></tr><tr><th scope="row">Técnicas de desinformación que detecto</th><td class="write"></td></tr><tr><th scope="row">Conclusión y grado de certeza (seguro, probable, no lo sé todavía)</th><td class="write"></td></tr></tbody></table></div>
         <p class="no-print"><button class="btn print-ws" type="button" data-target="ficha-verificador">Imprimir esta ficha</button></p>
       </section>
       <section class="card worksheet" id="ficha-imagen" aria-labelledby="h-ficha-imagen">
         <h3 id="h-ficha-imagen">Ficha de análisis de imágenes</h3>
         <p>Analiza una imagen con VER-ÍA y con la búsqueda inversa.</p>
         <p class="worksheet-name">Nombre: ______________________ Fecha: ____________</p>
-        <table class="report-table worksheet-table"><caption class="visually-hidden">Ficha de análisis de imágenes</caption><tbody><tr><th scope="row">Qué dice el mensaje que acompaña a la imagen</th><td class="write"></td></tr><tr><th scope="row">Metadatos: cámara, programa, fecha, credenciales de contenido</th><td class="write"></td></tr><tr><th scope="row">Indicios de IA o de edición</th><td class="write"></td></tr><tr><th scope="row">Resultado de la búsqueda inversa: versión más antigua, fecha y lugar</th><td class="write"></td></tr><tr><th scope="row">¿Coincide el mensaje con el origen real?</th><td class="write"></td></tr><tr><th scope="row">Conclusión: auténtica, sacada de contexto, manipulada, creada con IA o no lo sé todavía</th><td class="write"></td></tr></tbody></table>
+        <div class="table-scroll" role="region" aria-label="Ficha de análisis de imágenes" tabindex="0"><table class="report-table worksheet-table"><caption class="visually-hidden">Ficha de análisis de imágenes</caption><tbody><tr><th scope="row">Qué dice el mensaje que acompaña a la imagen</th><td class="write"></td></tr><tr><th scope="row">Metadatos: cámara, programa, fecha, credenciales de contenido</th><td class="write"></td></tr><tr><th scope="row">Indicios de IA o de edición</th><td class="write"></td></tr><tr><th scope="row">Resultado de la búsqueda inversa: versión más antigua, fecha y lugar</th><td class="write"></td></tr><tr><th scope="row">¿Coincide el mensaje con el origen real?</th><td class="write"></td></tr><tr><th scope="row">Conclusión: auténtica, sacada de contexto, manipulada, creada con IA o no lo sé todavía</th><td class="write"></td></tr></tbody></table></div>
         <p class="no-print"><button class="btn print-ws" type="button" data-target="ficha-imagen">Imprimir esta ficha</button></p>
       </section>
     </section>

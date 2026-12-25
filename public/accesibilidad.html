@@ -11,8 +11,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#102640">
   <link rel="canonical" href="https://verificaia.nicera.workers.dev/accesibilidad">
-  <link rel="stylesheet" href="/styles.css?v=2.11.0">
-  <script src="/a11y.js?v=2.11.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=3.4.0">
+  <script src="/a11y.js?v=3.4.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -37,7 +37,9 @@
     <p>Este sitio es <strong>parcialmente conforme</strong> con WCAG 2.2 AA mientras no se complete la revisión manual descrita abajo.</p>
     <ul>
       <li>Se han superado las comprobaciones automáticas (axe-core) de las reglas WCAG 2.0, 2.1 y 2.2 de niveles A y AA en todas las páginas.</li>
-      <li>Pendiente: revisión manual con lectores de pantalla (NVDA, VoiceOver y TalkBack) y comprobación del contraste en todos los estados.</li>
+      <li>Pruebas ampliadas automatizadas (22/12/2026): uso completo solo con teclado (saltar al contenido, escribir, aceptar y analizar), sin desplazamiento horizontal a 320 px en todas las páginas y en el resultado, zoom al 200 %, movimiento reducido, tamaño mínimo de 24 × 24 px en los controles (WCAG 2.2, 2.5.8), orden de los títulos y revisión de lo que anuncia un lector de pantalla en el resultado (todos los botones, enlaces e imágenes tienen nombre).</li>
+      <li>Corregido en esa revisión: dos tablas anchas (rúbrica y tratamientos de datos) obligaban a desplazar la página a 320 px; ahora se desplazan dentro de su propio recuadro, accesible con teclado.</li>
+      <li>Pendiente: prueba con personas usuarias de lectores de pantalla reales (NVDA, VoiceOver y TalkBack).</li>
     </ul>
 
     <h2>Contenido que puede no ser accesible</h2>
@@ -54,10 +56,11 @@
       <li>Lenguaje claro y versión de lectura fácil del método.</li>
       <li>Respeto de la preferencia de movimiento reducido y del modo oscuro del sistema.</li>
       <li>Funciona al 200 % de zoom y en pantallas de 320 px de ancho.</li>
+      <li>«Escuchar el resultado»: lectura en voz alta del resultado, con la voz de tu propio dispositivo (el texto no sale de él).</li>
     </ul>
 
     <h2>Preparación de esta declaración</h2>
-    <p>Declaración preparada el 11 de diciembre de 2026 mediante autoevaluación. Se revisará al menos una vez al año.</p>
+    <p>Declaración preparada el 11 de diciembre de 2026 mediante autoevaluación y revisada el 22 de diciembre de 2026 con pruebas ampliadas. Se revisará al menos una vez al año.</p>
 
     <h2>Observaciones y contacto</h2>
     <p>Si encuentras una barrera de accesibilidad o necesitas la información en otro formato, escribe a <a href="mailto:nicera@unex.es">nicera@unex.es</a>. Responderemos en un plazo máximo de 20 días hábiles.</p>

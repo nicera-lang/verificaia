@@ -128,7 +128,7 @@ describe("Sentido común: salvaguardas fijas", () => {
     expect(r.rules.rule).toBe(15);
     expect(r.engines.joint.case).toBe(8);
     expect(r.final.verdict).toMatchObject({ word: "Verdadero", provisional: true });
-    expect(r.evidence.find((e) => e.kind === "reference" && e.engine === "documental")).toMatchObject({ pertinence: "demuestra", correspondence: "misma_afirmacion" });
+    expect(r.evidence.find((e) => e.kind === "reference" && e.engine === "documental")).toMatchObject({ pertinence: "respaldo_provisional", correspondence: "misma_afirmacion" });
   });
   it("el contexto de Wikipedia que no trata del asunto se descarta («Pulpo a la gallega»)", async () => {
     const r = await assess({ claim: claim("Los pulpos tienen tres corazones y la sangre azul."), country: "ES" },

@@ -11,8 +11,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#102640">
   <link rel="canonical" href="https://verificaia.nicera.workers.dev/privacidad">
-  <link rel="stylesheet" href="/styles.css?v=2.11.0">
-  <script src="/a11y.js?v=2.11.0"></script>
+  <link rel="stylesheet" href="/styles.css?v=3.4.0">
+  <script src="/a11y.js?v=3.4.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -31,14 +31,14 @@
   </header>
   <main id="main" class="wrap legal">
     <h1>Política de privacidad</h1>
-    <p class="hint">Última actualización: 21 de diciembre de 2026</p>
+    <p class="hint">Última actualización: 22 de diciembre de 2026</p>
     <p><strong>En resumen:</strong> VER-ÍA funciona sin cuenta y sin cookies de seguimiento. Tus archivos no salen de tu dispositivo. El texto que analizas se envía a servicios externos para analizarlo y no se guarda en nuestros servidores. Tu historial se guarda solo en tu navegador.</p>
 
     <h2>Responsable del tratamiento</h2>
     <p>Nicolás Cendrero Ramos, a título personal. Para cualquier cuestión sobre tus datos o para ejercer tus derechos, escribe a <a href="mailto:nicera@unex.es">nicera@unex.es</a>.</p>
 
     <h2>Qué datos tratamos y para qué</h2>
-    <table class="series">
+    <div class="table-scroll" role="region" aria-label="Tratamientos de datos" tabindex="0"><table class="series">
       <caption>Tratamientos de datos</caption>
       <thead><tr><th scope="col">Dato</th><th scope="col">Finalidad</th><th scope="col">Base jurídica</th><th scope="col">Conservación</th></tr></thead>
       <tbody>
@@ -46,10 +46,11 @@
         <tr><th scope="row">Dirección IP</th><td>Seguridad y límites de uso para evitar abusos</td><td>Interés legítimo (art. 6.1.f RGPD)</td><td>Contadores de uso: los de ráfaga duran un minuto; el contador diario guarda solo un resumen irreversible de la IP (hash SHA-256 con un valor aleatorio que cambia cada día) y se borra al día siguiente. La IP no se escribe en nuestros registros ni en las métricas</td></tr>
         <tr><th scope="row">Imágenes que eliges para analizar</th><td>Leer su texto y analizar su procedencia (metadatos, credenciales de contenido, nivel de error)</td><td>Prestación del servicio que solicitas (art. 6.1.b RGPD)</td><td>Se analizan solo en tu dispositivo: la imagen no se envía a ningún servidor. Si la imagen contiene ubicación GPS, VER-ÍA no la muestra ni la guarda</td></tr>
         <tr><th scope="row">Métricas de uso</th><td>Vigilar la calidad, los errores y el coste del servicio</td><td>Interés legítimo (art. 6.1.f RGPD)</td><td>Solo recuentos agregados (ruta, código de respuesta, duración, tipo de error y tipo de resultado). <strong>No incluyen textos, enlaces, afirmaciones ni direcciones IP</strong>, por lo que no son datos personales</td></tr>
+        <tr><th scope="row">Respuestas al cuestionario de opinión (solo si decides responderlo)</th><td>Saber qué funciona y qué mejorar durante la fase de prueba</td><td>Consentimiento: es voluntario (art. 6.1.a RGPD)</td><td>Se responden en un formulario externo (Google Forms, de Google, con las transferencias que describe su política de privacidad). Es anónimo: no pide correo ni nombre, y VER-ÍA no le pasa el texto que has analizado. No escribas datos personales. Las respuestas se borran al terminar la fase de prueba y, como máximo, el 30 de junio de 2027</td></tr>
         <tr><th scope="row">Votos y reflexiones del modo aula</th><td>Hacer la actividad de clase</td><td>No hay tratamiento en el servidor</td><td>Se quedan en el navegador mientras dura la sesión y solo salen en el resumen que descargues; no se envían ni se guardan</td></tr>
         <tr><th scope="row">Historial de análisis</th><td>Que puedas volver a consultar tus análisis</td><td>Lo guardas tú en tu dispositivo</td><td>Hasta que lo borres desde la propia herramienta. Los informes de verificación se crean a partir de este historial, también en tu navegador</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p><strong>No incluyas datos personales de nadie</strong> (nombres de particulares, teléfonos, direcciones, salud…) en los textos que analices. Si a pesar del aviso un texto contiene datos de salud u otros datos especialmente protegidos, se trata igual que el resto: solo durante el análisis y sin guardarse.</p>
 
     <h2 id="edad">Edad mínima y uso con menores</h2>
@@ -65,8 +66,10 @@
       <li><strong>Mistral AI</strong> (Francia): solo como respaldo si la IA de Cloudflare no está disponible y la persona responsable lo ha configurado.</li>
       <li><strong>Google LLC</strong> (EE. UU., API Google Fact Check Tools): recibe solo la afirmación normalizada, sus palabras clave y, si no encuentra nada, una traducción breve al inglés, para buscar verificaciones previas.</li>
       <li><strong>Eurostat, INE, PubMed (NCBI), OpenAlex y Europe PMC (EMBL-EBI)</strong>: reciben consultas sobre indicadores o temas científicos (en el caso de PubMed, OpenAlex y Europe PMC, unas pocas palabras clave en inglés), sin datos personales. PubMed (NCBI) y GDELT están en EE. UU.: por eso solo reciben palabras clave, nunca el texto completo.</li>
-      <li><strong>GDELT Project</strong> (búsqueda de prensa mundial) y <strong>Wikipedia</strong> (Fundación Wikimedia): reciben unas pocas palabras clave de la afirmación (por ejemplo, «delfines Guadiana Ayamonte») para buscar noticias y contexto. Por eso es importante no incluir nombres de particulares en los textos.</li>
+      <li><strong>GDELT Project</strong> (búsqueda de prensa mundial, EE. UU.): desde la versión 2.12, la consulta la hace <strong>tu propio navegador</strong>, con unas pocas palabras clave de la afirmación, porque GDELT limita las consultas que llegan desde servidores compartidos; por eso GDELT ve la dirección IP de tu conexión, como al visitar cualquier web. Si tu navegador no puede, la hace nuestro servidor.</li>
+      <li><strong>Wikipedia</strong> (Fundación Wikimedia): recibe unas pocas palabras clave de la afirmación (por ejemplo, «delfines Guadiana Ayamonte») para buscar noticias y contexto. Por eso es importante no incluir nombres de particulares en los textos.</li>
       <li>Los servicios externos de búsqueda de imágenes y verificación que enlazamos (Google Lens, TinEye, Bing, Google Fact Check Explorer, Content Credentials) solo reciben lo que tú decidas subir o buscar en ellos, con sus propias políticas de privacidad.</li>
+      <li><strong>Google LLC</strong> (Google Forms): solo si decides responder al cuestionario de opinión. VER-ÍA no le envía nada; lo que escribas lo recibe Google según su <a href="https://policies.google.com/privacy?hl=es">política de privacidad</a>.</li>
       <li>Si analizas un enlace, nuestro servidor visita esa página en tu nombre.</li>
     </ul>
 

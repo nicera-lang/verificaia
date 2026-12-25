@@ -7,9 +7,9 @@ separa un texto en afirmaciones, busca si ya fueron desmentidas por verificadore
 cifras con estadísticas oficiales (Eurostat e INE) y da un resultado con **doble verificación**
 (reglas + IA). Es una ayuda para personas, no un juez automático.
 
-Versión 1.0.0 (diciembre de 2026). **Para publicarla, sigue [DESPLEGAR.md](DESPLEGAR.md).** Ver [CHANGELOG.md](CHANGELOG.md).
+Versión vigente: **3.4.0** (23 de diciembre de 2026; política de reglas `rules-2026.12-v8`). La tabla siguiente es la de la versión 1.0; los cambios posteriores están en el CHANGELOG. **Para publicarla, sigue [DESPLEGAR.md](DESPLEGAR.md).** Ver [CHANGELOG.md](CHANGELOG.md).
 
-## Qué incluye esta versión
+## Qué incluía la versión 1.0
 
 | Función | Estado |
 | --- | --- |

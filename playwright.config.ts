@@ -22,7 +22,7 @@ export default defineConfig({
     { name: "movil", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `node scripts/e2e-config.mjs && npx wrangler dev -c wrangler.e2e.toml --port ${PORT} --var MODE:demo`,
+    command: `node scripts/e2e-config.mjs && npx wrangler dev -c wrangler.e2e.toml --port ${PORT} --var MODE:demo --var FEEDBACK_URL:https://forms.gle/prueba-ver-ia --var DAILY_LIMIT_PER_IP:1000 --var GLOBAL_DAILY_LIMIT:0`,
     url: `http://localhost:${PORT}/api/v1/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

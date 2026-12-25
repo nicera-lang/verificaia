@@ -35,6 +35,8 @@ export interface Env {
   NCBI_API_KEY?: string;
   CONTACT_EMAIL?: string;
   REPORT_URL?: string;
+  /** Enlace al cuestionario de opinión (externo). Solo se publica si es https. */
+  FEEDBACK_URL?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   /** Límite de ráfagas por IP (binding de Cloudflare; opcional). */
@@ -325,8 +327,20 @@ async function diagnostics(env: Env, request: Request, url: URL): Promise<Record
 }
 
 /** Resultado agregado de una respuesta para las métricas (sin contenido). */
-const outcomes = new WeakMap<Response, { outcome?: string; count?: number }>();
+const outcomes = new WeakMap<Response, { outcome?: string; count?: number; headlines?: number }>();
 const outcomeOf = (r: Response) => outcomes.get(r) ?? {};
+/** El enlace al cuestionario solo se publica si es una URL https válida. */
+export function feedbackUrl(env: Pick<Env, "FEEDBACK_URL">): string | null {
+  const raw = (env.FEEDBACK_URL ?? "").trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && !u.username && !u.password ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 const problemCode = (r: Response): string | null => (r.status >= 400 ? r.headers.get("x-problem-code") : null);
 
 export async function handleApi(request: Request, env: Env): Promise<Response> {
@@ -374,6 +388,7 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
         turnstile_site_key: (env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY) || null,
         report_url: env.REPORT_URL || null,
         contact_email: env.CONTACT_EMAIL || null,
+        feedback_url: feedbackUrl(env),
         factcheck_configured: !!env.FACTCHECK_API_KEY,
         daily_limit: perIpLimit(env),
       },
@@ -451,7 +466,8 @@ async function route(request: Request, env: Env, url: URL, cid: string): Promise
     }
     const as = await assess(parsed.data, buildDeps(env));
     const res = json(as, 200, cid, AI_MARK);
-    outcomes.set(res, { outcome: `${as.final.verdict.key}${as.final.verdict.basis ? "" : ".sin_base"}`, count: as.evidence.length });
+    outcomes.set(res, { outcome: `${as.final.verdict.key}${as.final.verdict.basis ? "" : ".sin_base"}`, count: as.evidence.length,
+      headlines: as.evidence.filter((e) => e.kind === "factcheck" && e.fragment.startsWith("Titular de la verificación")).length });
     return res;
   }
 

@@ -5,6 +5,9 @@
   const LANGS = { es: "Castellano", ca: "Català", gl: "Galego", eu: "Euskara", en: "English" };
   const T = {
     ca: {
+      "x3.why": "Per què aquest resultat",
+      "x3.checked": "Què s'ha pogut comprovar", "x3.evidence": "Què ho sosté", "x3.unproven": "Què continua sense demostrar-se",
+      "how.summary": "Quantes coses comprova VER-ÍA?", "tri.title": "Contrast entre fonts (triangulació)", "g.desinformacion": "Conté desinformació", "g.enganoso": "Conté informació enganyosa", "g.sin_desinformacion": "Sense desinformació detectada", "g.en_parte": "Comprovat només en part", "g.sin_comprobar": "No s'ha pogut comprovar", "g.sin_datos": "No conté dades comprovables", "g.pagina_verificacion": "És una verificació publicada",
       "nav.analyze": "Analitza", "nav.learn": "Aprèn", "nav.history": "Historial", "nav.method": "Com funciona",
       "h1": "Comprova una afirmació",
       "lead": "Enganxa un text, un enllaç, un PDF o una captura. VER-ÍA separa les afirmacions, cerca si ja s'han desmentit i les compara amb estadístiques oficials. <strong>És una ajuda, no un jutge:</strong> revisa sempre les fonts.",
@@ -16,9 +19,12 @@
       "ack": "Entenc que el text s'enviarà per analitzar-lo i que no he d'incloure dades personals de ningú (noms de particulars, telèfons, adreces, salut…).",
       "submit": "Analitza", "results": "Resultat", "history": "El teu historial", "share": "Comparteix el resultat",
       "why": "Per què?", "keysources": "Fonts clau", "checkyourself": "Comprova-ho tu", "full": "Mostra l'anàlisi completa (sentit comú, fonts i conclusió)",
-      "summary": "Resultat:", "notice": "Traducció pendent de revisió. L'anàlisi detallada es mostra en castellà.",
+      "listen": "Escolta el resultat", "listen.stop": "Atura la lectura", "summary": "Resultat:", "summary.global": "Valoració del text:", "notice": "Traducció pendent de revisió. L'anàlisi detallada es mostra en castellà.",
     },
     gl: {
+      "x3.why": "Por que este resultado",
+      "x3.checked": "Que se puido comprobar", "x3.evidence": "Que o sostén", "x3.unproven": "Que segue sen demostrarse",
+      "how.summary": "Cantas cousas comproba VER-ÍA?", "tri.title": "Contraste entre fontes (triangulación)", "g.desinformacion": "Contén desinformación", "g.enganoso": "Contén información enganosa", "g.sin_desinformacion": "Sen desinformación detectada", "g.en_parte": "Comprobado só en parte", "g.sin_comprobar": "Non se puido comprobar", "g.sin_datos": "Non contén datos comprobables", "g.pagina_verificacion": "É unha verificación publicada",
       "nav.analyze": "Analizar", "nav.learn": "Aprende", "nav.history": "Historial", "nav.method": "Como funciona",
       "h1": "Comproba unha afirmación",
       "lead": "Pega un texto, unha ligazón, un PDF ou unha captura. VER-ÍA separa as afirmacións, busca se xa foron desmentidas e compáraas con estatísticas oficiais. <strong>É unha axuda, non un xuíz:</strong> revisa sempre as fontes.",
@@ -30,9 +36,12 @@
       "ack": "Entendo que o texto se enviará para analizalo e que non debo incluír datos persoais de ninguén (nomes de particulares, teléfonos, enderezos, saúde…).",
       "submit": "Analizar", "results": "Resultado", "history": "O teu historial", "share": "Compartir o resultado",
       "why": "Por que?", "keysources": "Fontes clave", "checkyourself": "Compróbao ti", "full": "Ver a análise completa (sentido común, fontes e conclusión)",
-      "summary": "Resultado:", "notice": "Tradución pendente de revisión. A análise detallada móstrase en castelán.",
+      "listen": "Escoita o resultado", "listen.stop": "Deter a lectura", "summary": "Resultado:", "summary.global": "Valoración do texto:", "notice": "Tradución pendente de revisión. A análise detallada móstrase en castelán.",
     },
     eu: {
+      "x3.why": "Zergatik emaitza hau",
+      "x3.checked": "Zer egiaztatu ahal izan den", "x3.evidence": "Zerk eusten dion", "x3.unproven": "Zer dagoen oraindik frogatu gabe",
+      "how.summary": "Zenbat gauza egiaztatzen ditu VER-ÍAk?", "tri.title": "Iturrien arteko kontrastea (triangulazioa)", "g.desinformacion": "Desinformazioa du", "g.enganoso": "Informazio engainagarria du", "g.sin_desinformacion": "Ez da desinformaziorik antzeman", "g.en_parte": "Zati batean bakarrik egiaztatua", "g.sin_comprobar": "Ezin izan da egiaztatu", "g.sin_datos": "Ez du datu egiaztagarririk", "g.pagina_verificacion": "Argitaratutako egiaztapen bat da",
       "nav.analyze": "Aztertu", "nav.learn": "Ikasi", "nav.history": "Historia", "nav.method": "Nola dabil",
       "h1": "Egiaztatu baieztapen bat",
       "lead": "Itsatsi testu bat, esteka bat, PDF bat edo pantaila-argazki bat. VER-ÍAk baieztapenak bereizten ditu, jada gezurtatu diren bilatzen du eta estatistika ofizialekin alderatzen ditu. <strong>Laguntza bat da, ez epaile bat:</strong> berrikusi beti iturriak.",
@@ -44,9 +53,12 @@
       "ack": "Ulertzen dut testua aztertzeko bidaliko dela eta ez dudala inoren datu pertsonalik sartu behar (partikularren izenak, telefonoak, helbideak, osasuna…).",
       "submit": "Aztertu", "results": "Emaitza", "history": "Zure historia", "share": "Partekatu emaitza",
       "why": "Zergatik?", "keysources": "Iturri nagusiak", "checkyourself": "Egiaztatu zuk zeuk", "full": "Ikusi azterketa osoa (zentzu ona, iturriak eta ondorioa)",
-      "summary": "Emaitza:", "notice": "Itzulpena berrikusteko dago. Azterketa xehatua gaztelaniaz erakusten da.",
+      "listen": "Entzun emaitza", "listen.stop": "Gelditu irakurketa", "summary": "Emaitza:", "summary.global": "Testuaren balorazioa:", "notice": "Itzulpena berrikusteko dago. Azterketa xehatua gaztelaniaz erakusten da.",
     },
     en: {
+      "x3.why": "Why this result",
+      "x3.checked": "What could be checked", "x3.evidence": "What supports it", "x3.unproven": "What remains unproven",
+      "how.summary": "How many things does VER-ÍA check?", "tri.title": "Cross-checking sources (triangulation)", "g.desinformacion": "Contains disinformation", "g.enganoso": "Contains misleading information", "g.sin_desinformacion": "No disinformation detected", "g.en_parte": "Only partly checked", "g.sin_comprobar": "Could not be checked", "g.sin_datos": "No checkable facts", "g.pagina_verificacion": "This is a published fact-check",
       "nav.analyze": "Check", "nav.learn": "Learn", "nav.history": "History", "nav.method": "How it works",
       "h1": "Check a claim",
       "lead": "Paste a text, a link, a PDF or a screenshot. VER-ÍA splits it into claims, looks for published fact-checks and compares them with official statistics. <strong>It is a helper, not a judge:</strong> always review the sources.",
@@ -58,7 +70,7 @@
       "ack": "I understand the text will be sent for analysis and that I must not include anyone's personal data (private names, phone numbers, addresses, health…).",
       "submit": "Check", "results": "Result", "history": "Your history", "share": "Share the result",
       "why": "Why?", "keysources": "Key sources", "checkyourself": "Check it yourself", "full": "See the full analysis (common sense, sources and conclusion)",
-      "summary": "Result:", "notice": "Translation pending review. The detailed analysis is shown in Spanish.",
+      "listen": "Listen to the result", "listen.stop": "Stop reading", "summary": "Result:", "summary.global": "Overall assessment of the text:", "notice": "Translation pending review. The detailed analysis is shown in Spanish.",
     },
   };
   // Veredicto: palabra, frase y consejo por clave (la frase lleva ** ** en la palabra).

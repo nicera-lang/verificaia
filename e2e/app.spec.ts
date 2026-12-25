@@ -261,7 +261,7 @@ test("v2.5: veredicto con palabra clara, escala visual y aviso de «No verificad
   const card = page.locator(".verdict-card").first();
   await expect(card.locator(".verdict-word")).toHaveText(/Bulo|Falso|Engañoso|No verificado|Verdadero/);
   await expect(card.locator(".verdict-sentence strong")).toHaveCount(1);
-  await expect(page.locator(".verdict-summary .headline")).toContainText("Resultado:");
+  await expect(page.locator(".verdict-summary .headline")).toContainText("Valoración del texto:");
   await expect(card.locator(".verdict-scale [aria-current='true']")).toHaveCount(1);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -373,4 +373,113 @@ test("v2.10: opciones avanzadas plegadas y análisis cancelable", async ({ page 
   await page.getByRole("button", { name: "Cancelar el análisis" }).click();
   await expect(page.locator("#form-error")).toContainText("Análisis cancelado");
   await expect(page.getByLabel("Texto a analizar")).toHaveValue(/paro/);
+});
+
+test("2.14: valoración global del texto, con ayuda y desglose", async ({ page }) => {
+  await page.getByRole("button", { name: "Un bulo de salud" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const g = page.locator(".verdict-summary.global");
+  await expect(g.locator(".headline strong")).toHaveText(/Contiene desinformación|Contiene información engañosa|Sin desinformación detectada|Comprobado solo en parte|No se ha podido comprobar|No contiene datos comprobables/);
+  await g.getByText("¿Qué significa esta valoración?").click();
+  await expect(g.locator(".global-help")).toContainText("verificablemente falsa o engañosa");
+  await expect(g.getByRole("link", { name: /Más sobre desinformación/ })).toHaveAttribute("href", "/aprende.html#desinformacion");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("2.14: borrar este análisis vacía el formulario y el enlace, pero no el resto del historial", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const ex of ["Un dato del paro", "Una opinión"]) {
+    const again = page.getByRole("button", { name: "Analizar otro texto" });
+    if (await again.isVisible()) await again.click();
+    await page.getByRole("button", { name: ex }).click();
+    await page.getByLabel(/Entiendo que el texto se enviará/).check();
+    await page.getByRole("button", { name: "Analizar", exact: true }).click();
+    await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "Ver informe de verificación" })).toBeVisible();
+  }
+  await expect(page.locator(".history-card")).toHaveCount(2);
+  await page.getByRole("button", { name: "Borrar este análisis" }).click();
+  await expect(page.locator("#form")).toBeVisible();
+  await expect(page.locator("#results")).toBeHidden();
+  await expect(page.getByLabel("Texto a analizar")).toHaveValue("");
+  await expect(page.getByLabel("Texto a analizar")).toBeFocused();
+  await expect(page.locator("#url")).toHaveValue("");
+  await expect(page.locator(".history-card")).toHaveCount(1);
+  await expect(page.locator("#delete-status")).toContainText("Análisis borrado");
+  expect(new URL(page.url()).search).toBe("");
+  // Deshacer recupera el análisis y el texto.
+  await page.locator("#delete-status").getByRole("button", { name: "Deshacer" }).click();
+  await expect(page.locator("#results")).toBeVisible();
+  await expect(page.locator(".history-card")).toHaveCount(2);
+  await expect(page.getByLabel("Texto a analizar")).not.toHaveValue("");
+});
+
+test("3.0: aviso de prueba, cuestionario de opinión tras el resultado y ejemplos navideños", async ({ page }) => {
+  const banner = page.locator("#beta-banner");
+  await expect(banner).toContainText("Versión de prueba pública");
+  await expect(banner.getByRole("link", { name: /Danos tu opinión/ })).toHaveAttribute("href", "https://forms.gle/prueba-ver-ia");
+  await expect(page.locator("#feedback-box")).toBeHidden();
+  await page.getByRole("button", { name: "Truco para la Lotería" }).click();
+  await expect(page.getByLabel("Texto a analizar")).toHaveValue(/Lotería de Navidad/);
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const box = page.locator("#feedback-box");
+  await expect(box).toBeVisible();
+  await expect(box.getByRole("link", { name: /Responder el cuestionario/ })).toHaveAttribute("target", "_blank");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("3.0: si pegas solo un enlace en el cuadro de texto, pasa a «Enlace»", async ({ page }) => {
+  const box = page.getByLabel("Texto a analizar");
+  await box.focus();
+  await page.evaluate(() => {
+    const t = document.getElementById("text") as HTMLTextAreaElement;
+    t.value = "https://www.ejemplo.es/noticia-de-prueba";
+    t.dispatchEvent(new ClipboardEvent("paste", { bubbles: true }));
+  });
+  await expect(page.locator("#url")).toHaveValue("https://www.ejemplo.es/noticia-de-prueba");
+  await expect(page.locator("#url-detected")).toBeVisible();
+  await expect(page.locator('input[name="input-type"][value="url"]')).toBeChecked();
+});
+
+test("3.1: «Analizar otro texto» deja el formulario vacío y explica qué son las afirmaciones", async ({ page }) => {
+  await page.getByRole("button", { name: "Un dato del paro" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Analizar otro texto" }).click();
+  await expect(page.getByLabel("Texto a analizar")).toHaveValue("");
+  await expect(page.locator("#url")).toHaveValue("");
+  await expect(page.locator('input[name="input-type"][value="text"]')).toBeChecked();
+  await expect(page.locator(".history-card")).toHaveCount(1);
+  await page.getByText("¿Cuántas cosas comprueba VER-ÍA?").click();
+  await expect(page.locator(".how-claims")).toContainText("una sola afirmación");
+  await expect(page.locator(".how-claims")).toContainText("El enlace de una verificación");
+});
+
+test("3.2: cada afirmación muestra el contraste entre tipos de fuente (triangulación)", async ({ page }) => {
+  await page.getByRole("button", { name: "Un dato del paro" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const tri = page.locator(".triangulation").first();
+  await tri.getByText("Contraste entre fuentes (triangulación)").click();
+  await expect(tri.locator("table.tri-table tbody tr")).toHaveCount(5);
+  await expect(tri).toContainText("Datos oficiales (INE, Eurostat)");
+  await expect(tri.locator(".tri-summary")).not.toBeEmpty();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("3.3: el «¿Por qué?» responde a tres preguntas (qué se comprobó, qué lo sostiene y qué falta)", async ({ page }) => {
+  await page.getByRole("button", { name: "Un dato del paro" }).click();
+  await page.getByLabel(/Entiendo que el texto se enviará/).check();
+  await page.getByRole("button", { name: "Analizar", exact: true }).click();
+  await expect(page.locator("#summary")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  const x3 = page.locator("dl.explain3").first();
+  await expect(x3.locator("dt")).toHaveText(["Qué se ha podido comprobar", "Qué lo sostiene", "Qué sigue sin demostrarse", "Por qué este resultado"]);
+  for (const dd of await x3.locator("dd").all()) await expect(dd).not.toBeEmpty();
+  expect(await axeViolations(page)).toEqual([]);
 });

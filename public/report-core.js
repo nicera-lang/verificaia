@@ -7,6 +7,9 @@
  * descargar el informe como archivo HTML independiente. Todo el texto se
  * escapa; los enlaces solo pueden ser http(s).
  */
+import { globalAssessment } from "./global-verdict.js";
+import { temporalMismatch } from "./temporal.js";
+
 
 export const PLAIN = {
   supported: "Las fuentes lo confirman", refuted: "Las fuentes lo contradicen", misleading: "Tiene parte de verdad, pero engaña",
@@ -73,13 +76,13 @@ export function certaintyFor(c, as) {
   }
   const reasons = [];
   const ev = as.evidence ?? [];
-  const reliable = ev.filter((e) => e.reliability?.level !== "dudosa");
+  const reliable = ev.filter((e) => e.reliability?.level !== "dudosa" && e.reliability?.level !== "no_evaluada");
   const sup = reliable.filter((e) => (e.pertinence ? e.pertinence === "demuestra" : e.stance === "supports"));
   const con = reliable.filter((e) => (e.pertinence ? e.pertinence === "contradice" : e.stance === "contradicts"));
   const quoted = reliable.filter((e) => (e.stance === "supports" || e.stance === "contradicts") && e.quote_valid && e.kind !== "statistic");
   const stats = ev.filter((e) => e.kind === "statistic" && e.stat && e.stat.verdict !== "not_comparable");
   const prior = ev.filter((e) => e.kind === "factcheck" && (e.same_claim === "same" || e.same_claim === "variant"));
-  const doubtful = ev.filter((e) => e.reliability?.level === "dudosa" && (e.stance === "supports" || e.stance === "contradicts"));
+  const doubtful = ev.filter((e) => (e.reliability?.level === "dudosa" || e.reliability?.level === "no_evaluada") && (e.stance === "supports" || e.stance === "contradicts"));
   const backing = as.plausibility?.backing ?? [];
 
   reasons.push(AGREEMENT[f.judges_agreement ?? f.agreement] ?? f.agreement_text ?? "");
@@ -94,7 +97,7 @@ export function certaintyFor(c, as) {
   if (stats.length) reasons.push(`Se ha comparado con ${plural(stats.length, "estadística oficial", "estadísticas oficiales")} (${[...new Set(stats.map((e) => e.source_name))].join(", ")}).`);
   if (prior.length) reasons.push(`Ya ${prior.length === 1 ? "existe 1 verificación publicada" : `existen ${prior.length} verificaciones publicadas`} sobre esta afirmación o una parecida.`);
   if (backing.length) reasons.push(`Contradice un principio científico establecido, respaldado por ${plural(backing.length, "artículo académico", "artículos académicos")} con cita literal.`);
-  if (doubtful.length) reasons.push(`${plural(doubtful.length, "fuente dudosa se ha", "fuentes dudosas se han")} mostrado, pero no se ha usado como prueba.`);
+  if (doubtful.length) reasons.push(`${plural(doubtful.length, "fuente dudosa o no evaluada se ha", "fuentes dudosas o no evaluadas se han")} mostrado, pero no se ha usado como prueba.`);
   if (as.sensitive_domain) reasons.push(`Tema sensible (${as.sensitive_domain}): el resultado se marca como provisional.`);
   if (f.provisional) reasons.push("El resultado es provisional: no hay pruebas suficientes para un resultado firme.");
   reasons.push("La certeza es orientativa: todavía no se ha calibrado con casos etiquetados por verificadores profesionales.");
@@ -106,7 +109,7 @@ export function certaintyFor(c, as) {
 export function contradictionsFor(as) {
   const out = [];
   const ev = as.evidence ?? [];
-  const reliable = ev.filter((e) => e.reliability?.level !== "dudosa");
+  const reliable = ev.filter((e) => e.reliability?.level !== "dudosa" && e.reliability?.level !== "no_evaluada");
   const sup = reliable.filter((e) => (e.pertinence ? e.pertinence === "demuestra" : e.stance === "supports"));
   const con = reliable.filter((e) => (e.pertinence ? e.pertinence === "contradice" : e.stance === "contradicts"));
   if (sup.length && con.length) {
@@ -135,7 +138,7 @@ function evidenceRow(e) {
     date: fmtDate(e.data?.period ?? e.published_at),
     url: safeUrl(e.url),
     title: e.title,
-    doubtful: e.reliability?.level === "dudosa" ? (e.reliability.reasons ?? []).join(" ") : null,
+    doubtful: e.reliability?.level === "dudosa" || e.reliability?.level === "no_evaluada" ? `${e.reliability.level === "dudosa" ? "Fuente dudosa" : "Fuente no evaluada"}: ${(e.reliability.reasons ?? []).join(" ")}` : null,
   };
 }
 
@@ -178,6 +181,9 @@ export function buildReportModel(a) {
       links: (as.verifier_links ?? []).map((l) => ({ name: l.name, url: safeUrl(l.url) })).filter((l) => l.url),
       engines: as.engines ?? null,
       learn: as.learn ?? null,
+      triangulation: as.triangulation ?? null,
+      temporal_gap: temporalMismatch(as.final.verdict?.basis?.date, a.input?.reference_date ?? null),
+      explain3: as.explain3 ?? null,
       trace: (as.evidence ?? []).map((e) => ({
         evidence: e.kind === "statistic" ? (e.stat?.explanation ?? e.title) : (e.quote_valid && e.quote ? e.quote : e.title),
         source: e.source_name, url: safeUrl(e.url), date: fmtDate(e.data?.period ?? e.published_at),
@@ -196,6 +202,7 @@ export function buildReportModel(a) {
     reference_date: a.input?.reference_date ?? null,
     tally,
     total: claims.length,
+    global: claims.length ? globalAssessment(claims.map((c) => { const as = byId.get(c.id); return as?.final && !as.error ? (as.final.verdict?.key ?? LABEL_KEY[as.final.label] ?? "no_verificado") : "no_verificado"; })) : null,
     items,
     global_limitations: [...(a.extraction?.limitations ?? [])],
     headline: a.extraction?.headline_check ?? null,
@@ -230,6 +237,8 @@ export function transparencyOf(a) {
   };
 }
 
+const LABEL_KEY = { refuted: "falso", misleading: "enganoso", outdated: "enganoso", supported: "verdadero", disputed: "en_disputa", opinion: "opinion", prediction: "prediccion", satire: "humor", unverifiable: "no_verificable" };
+
 export function summaryLine(m) {
   if (!m.total) return "No se encontraron afirmaciones comprobables en el texto.";
   const parts = [];
@@ -260,7 +269,7 @@ export function reportBody(m) {
   if (m.reference_date) h.push(`<dt>Fecha del contenido</dt><dd>${esc(fmtDate(m.reference_date))}</dd>`);
   h.push(`</dl></header>`);
 
-  h.push(`<section aria-labelledby="r-sum"><h2 id="r-sum">1. Resumen</h2><p class="report-summary">${esc(summaryLine(m))}</p>`);
+  h.push(`<section aria-labelledby="r-sum"><h2 id="r-sum">1. Resumen</h2>${m.global ? `<p class="report-global tone-${m.global.tone === "danger" ? "bad" : m.global.tone === "warning" ? "warn" : m.global.tone === "success" ? "ok" : "neutral"}"><strong>Valoración del texto: ${esc(m.global.word)}.</strong> ${esc(m.global.why)}</p>` : ""}<p class="report-summary">${esc(summaryLine(m))}</p>`);
   if (m.items.length) {
     h.push(`<table class="report-table"><caption>Resultado de cada afirmación</caption><thead><tr><th scope="col">N.º</th><th scope="col">Afirmación</th><th scope="col">Resultado</th><th scope="col">Certeza</th></tr></thead><tbody>`);
     for (const it of m.items) {
@@ -281,7 +290,16 @@ export function reportBody(m) {
     if (it.verdict?.sentence) h.push(`<p class="report-verdict">${esc(it.verdict.sentence).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>`);
     if (it.verdict?.basis?.url && /^https?:\/\//.test(it.verdict.basis.url)) h.push(`<p class="report-basis"><strong>${esc(it.verdict.basis.text)}${it.verdict.basis.date ? ` (${esc(it.verdict.basis.date)})` : ""}:</strong> <a href="${esc(it.verdict.basis.url)}" rel="noopener noreferrer">${esc(it.verdict.basis.url)}</a></p>`);
     if (it.advice) h.push(`<p><strong>Qué hacer:</strong> ${esc(it.advice)}</p>`);
+    if (it.temporal_gap) h.push(`<p class="report-temporal"><strong>Posible desajuste temporal:</strong> la fuente es ${it.temporal_gap >= 730 ? `unos ${Math.round(it.temporal_gap / 365)} años` : "más de un año"} anterior a la fecha del contenido. Comprueba que hable del mismo hecho.</p>`);
+    if (it.explain3) {
+      h.push(`<dl class="report-explain3"><dt>Qué se ha podido comprobar</dt><dd>${esc(it.explain3.checked)}</dd><dt>Qué lo sostiene</dt><dd>${esc(it.explain3.evidence)}</dd><dt>Qué sigue sin demostrarse</dt><dd>${esc(it.explain3.unproven)}</dd>${it.explain3.why ? `<dt>Por qué este resultado</dt><dd>${esc(it.explain3.why)}</dd>` : ""}</dl>`);
+    }
     if (it.explanation) h.push(`<p><strong>Explicación:</strong> ${esc(it.explanation)}</p>`);
+    if (it.triangulation?.families) {
+      const said = (f) => f.supports && f.contradicts ? "unas apoyan y otras contradicen" : f.supports ? "apoya" : f.contradicts ? "contradice" : f.status === "con_resultados" ? "no se pronuncia" : "—";
+      const st = { con_resultados: "consultada", sin_resultados: "sin resultados", error: "no respondió", no_consultada: "no aplica" };
+      h.push(`<h4>Contraste entre fuentes (triangulación)</h4><p>${esc(it.triangulation.summary)}</p><table class="report-tri"><thead><tr><th scope="col">Tipo de fuente</th><th scope="col">Búsqueda</th><th scope="col">Qué dice</th><th scope="col">Fuentes</th></tr></thead><tbody>${it.triangulation.families.map((f) => `<tr><th scope="row">${esc(f.label)}</th><td>${esc(st[f.status] ?? f.status)}</td><td>${esc(said(f))}</td><td>${esc(f.sources.join(", ") || "—")}</td></tr>`).join("")}</tbody></table>`);
+    }
 
     if (it.engines) {
       const m1 = it.engines.common_sense, d = it.engines.documentary, j = it.engines.joint;
@@ -314,7 +332,7 @@ export function reportBody(m) {
         h.push(`<li><strong>${esc(e.source)}</strong> (${esc(e.kind)}${e.date ? `, ${esc(e.date)}` : ""}) — ${esc(e.stance)}.`);
         if (e.rating) h.push(` Conclusión del verificador: «${esc(e.rating)}».`);
         if (e.quote) h.push(` <q>${esc(e.quote)}</q>`);
-        if (e.doubtful) h.push(` <em>Fuente dudosa, no usada como prueba: ${esc(e.doubtful)}</em>`);
+        if (e.doubtful) h.push(` <em>No usada como prueba. ${esc(e.doubtful)}</em>`);
         h.push(` ${link(e.url, "Ver la fuente")}</li>`);
       }
       h.push(`</ul>`);

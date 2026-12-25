@@ -52,3 +52,12 @@ El informe sale por pantalla y en `eval/corpus/informe-corpus.md`. Incluye:
 - **Bulos no detectados**: casos acordados como bulo o falso que salen como verdadero.
 - **Abstención**: «No verificado» o «No verificable». Es preferible a equivocarse, pero no debería pasar del 30 %.
 - **Veredictos firmes sin base**: resultados firmes que salen sin fuente enlazada.
+
+## Si VER-ÍA separa el texto en varias afirmaciones (desde la 2.14)
+
+En `veredicto_verificaia` anota el resultado de la afirmación que corresponde al caso (normalmente la principal). Apunta en `observaciones` la **valoración del texto** que muestra arriba (por ejemplo, «Valoración: Contiene desinformación; 2 afirmaciones»). «Desinformación» no es una etiqueta de afirmación: es el resumen del texto completo.
+
+## Lotes 4 y 5: casos de colecciones públicas (3.2)
+
+- **Lote 4 — FakeDeS** (noticias en español, 2020–2021, 25 falsas y 25 verdaderas). Fuente: *The Spanish Fake News Corpus* v2.0, tarea FakeDeS de IberLEF 2021, licencia CC BY 4.0 (https://github.com/jpposadas/FakeNewsCorpusSpanish). Cítalo así: Gómez-Adorno, H., Posadas-Durán, J. P., Bel-Enguix, G. y Porto Capetillo, C. (2021). Overview of FakeDeS at IberLEF 2021: Fake News Detection in Spanish Shared Task. *Procesamiento del Lenguaje Natural*, 67, 223–231. La etiqueta es de la **noticia completa**: compárala con la «valoración del texto» de VER-ÍA (Contiene desinformación / Sin desinformación detectada), no con una afirmación suelta. El texto está recortado al titular y los primeros párrafos.
+- **Lote 5 — X-Fact** (declaraciones verificadas por Chequeado, Argentina; 15 falsas, 12 engañosas o verdades a medias, 18 verdaderas o mayoritariamente ciertas y 5 difíciles de clasificar). Fuente: Gupta, A. y Srikumar, V. (2021). X-FACT: A New Benchmark Dataset for Multilingual Fact Checking. *ACL-IJCNLP 2021* (https://github.com/utahnlp/x-fact). El repositorio publica el código con licencia MIT, pero **no indica la licencia de los datos**: usa este lote solo para la evaluación interna y **no lo subas al repositorio público**. Son declaraciones de hace años sobre Argentina: VER-ÍA no tiene datos oficiales argentinos, así que se espera mucho «No verificado». Sirve sobre todo para medir los **falsos «Bulo» y falsos «Verdadero»**.

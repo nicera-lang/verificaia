@@ -42,11 +42,21 @@ interface JsonStat {
  * dimensiones salvo "time" tienen tamaño 1, así que la posición del valor
  * coincide con el índice temporal.
  */
+/** «2026-10» → «octubre de 2026»; «2026-Q3» → «tercer trimestre de 2026». */
+export function eurostatLabel(label: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(label);
+  if (m) return `${MONTH_NAMES[Number(m[2]) - 1]} de ${m[1]}`;
+  const q = /^(\d{4})-Q([1-4])$/.exec(label);
+  if (q) return `${QUARTER_NAMES[Number(q[2]) - 1]} trimestre de ${q[1]}`;
+  return label;
+}
+
 export async function fetchEurostat(series: SeriesDef, geo: string, fetchImpl: FetchLike): Promise<Observation[]> {
   const url = new URL(`${EUROSTAT}/${series.dataset}`);
   url.searchParams.set("geo", geo);
   for (const [k, v] of Object.entries(series.filters)) url.searchParams.set(k, v);
   url.searchParams.set("lang", "EN");
+  if (series.frequency !== "annual") url.searchParams.set("sinceTimePeriod", series.frequency === "monthly" ? "2021-01" : "2019-Q1");
   const res = await fetchWithTimeout(fetchImpl, url.toString(), 10_000);
   if (!res.ok) throw new ConnectorError("eurostat", `HTTP ${res.status}`);
   const js = (await res.json()) as JsonStat;
@@ -57,7 +67,7 @@ export async function fetchEurostat(series: SeriesDef, geo: string, fetchImpl: F
   for (const [label, idx] of Object.entries(index)) {
     const v = js.value?.[String(idx)];
     if (typeof v === "number") {
-      out.push({ period: label, periodLabel: label, value: v, flags: js.status?.[String(idx)] ?? null, apiUrl: url.toString() });
+      out.push({ period: label, periodLabel: eurostatLabel(label), value: v, flags: js.status?.[String(idx)] ?? null, apiUrl: url.toString() });
     }
   }
   return out.sort((a, b) => a.period.localeCompare(b.period));
@@ -69,7 +79,7 @@ interface IneData {
 }
 
 export async function fetchIne(series: SeriesDef, fetchImpl: FetchLike): Promise<Observation[]> {
-  const url = `${INE}/${encodeURIComponent(series.dataset)}?nult=60`;
+  const url = `${INE}/${encodeURIComponent(series.dataset)}?nult=${series.frequency === "quarterly" ? 24 : 60}`;
   const res = await fetchWithTimeout(fetchImpl, url, 10_000);
   if (!res.ok) throw new ConnectorError("ine", `HTTP ${res.status}`);
   const js = (await res.json()) as IneData;
@@ -77,7 +87,19 @@ export async function fetchIne(series: SeriesDef, fetchImpl: FetchLike): Promise
   for (const d of js.Data ?? []) {
     if (typeof d.Valor !== "number" || d.Secreto || !d.Anyo || !d.FK_Periodo) continue;
     const m = d.FK_Periodo;
-    if (m < 1 || m > 12) continue;
+    // INE: 1–12 meses; 19–22 trimestres (en la población, fechas a 1 de enero, abril, julio y octubre).
+    if (m >= 19 && m <= 22 && series.frequency === "quarterly") {
+      const q = m - 18;
+      out.push({
+        period: `${d.Anyo}-Q${q}`,
+        periodLabel: series.pointInTime ? `1 de ${POINT_NAMES[q - 1]} de ${d.Anyo}` : `${QUARTER_NAMES[q - 1]} trimestre de ${d.Anyo}`,
+        value: d.Valor,
+        flags: (d as { FK_TipoDato?: number }).FK_TipoDato === 2 ? "p" : null,
+        apiUrl: url,
+      });
+      continue;
+    }
+    if (m < 1 || m > 12 || series.frequency !== "monthly") continue;
     out.push({
       period: `${d.Anyo}-${String(m).padStart(2, "0")}`,
       periodLabel: `${MONTH_NAMES[m - 1]} de ${d.Anyo}`,
@@ -94,8 +116,18 @@ export function applySeriesTransform(obs: Observation[], series: SeriesDef): Obs
   return series.negate ? obs.map((o) => ({ ...o, value: -o.value })) : obs;
 }
 
-const periodKey = (series: SeriesDef, p: Period) =>
-  series.frequency === "monthly" && p.month ? `${p.year}-${String(p.month).padStart(2, "0")}` : String(p.year);
+const QUARTER_NAMES = ["primer", "segundo", "tercer", "cuarto"];
+const POINT_NAMES = ["enero", "abril", "julio", "octubre"];
+
+export const periodKey = (series: SeriesDef, p: Period): string => {
+  if (series.frequency === "monthly" && p.month) return `${p.year}-${String(p.month).padStart(2, "0")}`;
+  if (series.frequency === "quarterly" && p.quarter) {
+    // Población (fechas puntuales): «en el tercer trimestre» se mide a su final, el 1 de octubre.
+    if (series.pointInTime && !p.point) return p.quarter === 4 ? `${p.year + 1}-Q1` : `${p.year}-Q${p.quarter + 1}`;
+    return `${p.year}-Q${p.quarter}`;
+  }
+  return String(p.year);
+};
 
 export interface Picked {
   target: Observation;

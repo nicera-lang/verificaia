@@ -1,5 +1,149 @@
 # Cambios
 
+## 3.4.0 — 2026-12-23 · Auditoría integral (rama `mejora/auditoria-integral`, sin publicar)
+
+**Cambia el análisis** (política de reglas `rules-2026.12-v8`). Versión de desarrollo para comparar con la 3.3 antes de decidir si se publica.
+
+### Corregido
+- **Correspondencia en cinco niveles** (exacta, sustancial, parcial, temática, otro hecho). Solo las dos primeras pueden respaldar o desmentir. Se detectan además el cambio de protagonista (nombres propios), de alcance («algunos» frente a «todos»), cifra exacta frente a límite («un 20 %» frente a «hasta un 20 %»), ausencia de evidencia frente a evidencia de ausencia y avistamiento frente a confirmación. Más países y ciudades reconocidos como lugar (una verificación sobre Australia ya no vale para España).
+- **Lo general no prueba lo concreto**: un artículo científico o una enciclopedia no confirman ni desmienten un acontecimiento concreto (qué pasó, dónde y cuándo).
+- **Titulares de prensa sobre otro hecho** (otra fecha, otro lugar, otro protagonista u otra cifra) ya no cuentan para la regla de dos medios.
+- **Búsqueda fallida frente a búsqueda sin resultados** (reglas 11 y 12): se dice qué servicio no respondió; ninguna de las dos indica falsedad.
+- **Extracción**: si la reformulación de la IA pierde una negación o cambia una cifra, una fecha, un lugar, una condición o la modalidad, se usa la frase original; las preguntas no se analizan como afirmaciones (salvo «¿Sabías que…?»); se unen afirmaciones repetidas con otras palabras.
+- **Coherencia**: un resultado provisional nunca muestra confianza alta. Se avisa cuando el dato oficial usado es provisional. La confianza del lector de imágenes se muestra como nivel, no como cifra no calibrada.
+- **Documentación sincronizada**: README, «Cómo funciona» y «Calidad» indican la versión vigente sin reescribir las anteriores.
+
+### Añadido
+- Explicación con una cuarta pregunta: «Por qué este resultado»; si las fuentes comparten origen, se dice.
+- Correspondencia «Otro hecho» en las evidencias.
+- 28 pruebas deterministas nuevas (`tests/v34.test.ts`).
+
+## 3.3.0 — 2026-12-23 · Precisión y fiabilidad: misma proposición, fuentes en tres niveles y comparabilidad
+
+**Cambia el análisis** (política de reglas `rules-2026.12-v7`). Los lotes deben pasarse con esta versión.
+
+### Corregido
+- **Una verificación de otro año, otra cifra u otro lugar contaba como prueba.** Nuevo módulo `proposition.ts`: la afirmación y lo revisado deben coincidir en polaridad (con dobles negaciones y la concordancia negativa del castellano: «no tiene ningún efecto» es una sola negación), cifras y unidades (porcentaje frente a puntos), fechas, lugar, condiciones («solo si…») y modalidad («puede causar» no es «causa»). Si difieren, la verificación es contexto y se dice en qué difiere. En titulares de desmentido («No, …») solo se comparan fecha y lugar.
+- **Fuentes desconocidas marcadas como dudosas.** Tres niveles: fiable, no evaluada (VER-ÍA no la conoce o le falta la fecha o la conclusión: no es una acusación) y dudosa (motivo concreto: sin https, retractada). Una fuente no evaluada o dudosa nunca es prueba concluyente.
+- **La calidad del estudio se mezclaba con la fiabilidad de la fuente.** Un caso clínico o una carta en PubMed es una fuente fiable con un diseño de bajo nivel: cuenta como señal, no como prueba.
+- **El respaldo de Wikipedia aparecía como «Respalda directamente».** Ahora es «Respaldo provisional (no es una verificación primaria)» en las evidencias, en la base del veredicto («Recogido (sin verificación primaria) en Wikipedia») y en la regla 15.
+- **La base de un «Falso» podía ser una fuente de contexto.** Solo puede ser una fuente que cuente como prueba y trate la misma proposición; si no la hay, el resultado es provisional.
+- **Notas de agencia contadas como medios independientes.** Ahora cuentan como un solo origen los subdominios del mismo medio, los textos firmados por la misma agencia (EFE, Europa Press, AFP, Reuters, AP, Servimedia, Colpisa), una misma nota de prensa o la misma entradilla copiada.
+- **Cifras oficiales comparadas con cosas distintas.** Antes de comparar se comprueba el territorio (una comunidad autónoma o una ciudad frente al dato nacional), la población (mujeres u hombres, grupos de edad), la definición (paro registrado o afiliación frente a tasa de paro de la EPA), el componente (alimentos, luz o carburantes frente al IPC general) y la frecuencia (un mes frente a un dato anual). Si no coincide: «no comparable», solo contexto.
+- **Nivel de evidencia según lo que se quiere probar.** Eficacia, efecto adverso, frecuencia o existencia: un ensayo clínico no sirve para probar una frecuencia; un caso documentado muestra que algo puede ocurrir, no con qué frecuencia.
+- **Reflujo a 320 px de la página de estado** (WCAG 1.4.10): la lista pasa a una columna en pantallas estrechas.
+
+### Añadido
+- **«¿Por qué?» en tres preguntas** en cada resultado y en el informe: qué se ha podido comprobar, qué lo sostiene (prueba directa, respaldo provisional o solo contexto) y qué sigue sin demostrarse.
+- Informe: tabla de triangulación, aviso de desfase temporal y las tres preguntas.
+- Enlace compartido: resumen de la triangulación (sentido y número de tipos de fuente que coinciden).
+- Las calificaciones «Alerta», «Contexto», «Necesita contexto», «Desinformación» y «Descontextualizado» de los verificadores se leen como «Engañoso».
+- Traducciones (catalán, gallego, euskera, inglés) de la valoración global, la triangulación, «¿Cuántas cosas comprueba VER-ÍA?» y las tres preguntas.
+- Métricas sin contenido: número de titulares de verificadores encontrados por la búsqueda directa (`double4`) y apartado en `scripts/metricas-uso.mjs`.
+- Etiqueta «no evaluada» en las evidencias y en el informe.
+- 28 pruebas deterministas nuevas (`tests/v33.test.ts`) y una prueba de extremo a extremo.
+
+## 3.2.0 — 2026-12-23 · Triangulación, series mensuales y trimestrales, y errores del lote 1
+
+**Cambia el análisis.** Conviene repetir los lotes 1 y 2 con esta versión.
+
+### Corregido (errores graves del lote 1)
+- **El IPC de 2026 se comparaba con una serie que ya no se actualiza.** El INE pasó el IPC a base 2025 en enero de 2026 y la serie IPC251856 terminó en diciembre de 2025. Ahora se usa IPC290750 (comprobada: noviembre de 2026, 4,0 %).
+- **La inflación subyacente se comparaba con el IPC general** («2,6 %» salía «Falso»). Nueva serie de subyacente IPC292510 (noviembre de 2026, 2,6 %), y la general excluye «subyacente».
+- **Una cifra trimestral se comparaba con la media anual** (paro del 14,2 % en el tercer trimestre salía «Verdadero»). Con un mes o un trimestre en la afirmación, ya no se usa la serie anual.
+- **El «Falso» de un desmentido se trasladaba a afirmaciones verdaderas del mismo tema** («En Suiza se recomienda la mamografía desde los 50» heredaba el «Falso» de «Suiza prohíbe la mamografía»; lo mismo con el recuento de votos). La conclusión del verificador se aplica a la afirmación revisada, no a su titular, que suele contener el dato correcto; y la afirmación de la persona debe estar contenida en lo revisado.
+- **Hechos clasificados como opinión** (una foto, una norma, un estudio): sin marcas de opinión («creo», «debería», «el mejor»…) y con marcas de hecho, se analizan como hechos.
+- **Predicciones desmentidas como bulo** («el año que viene la vivienda bajará un 20 %, ya lo veréis»): una predicción sin fuente se trata como predicción.
+
+### Añadido
+- **Series mensuales y trimestrales** comprobadas en las APIs oficiales: EPA trimestral (total y menores de 25 años; INE EPA452434 y EPA452436), población a 1 de enero, abril, julio y octubre (INE ECP320), paro mensual de Eurostat (une_rt_m) y PIB trimestral de Eurostat (namq_10_gdp, sobre el trimestre anterior y el mismo trimestre del año anterior). Se entienden «tercer trimestre de 2026», «T3 2026» y «a 1 de octubre de 2026».
+- **Triangulación.** Cada afirmación muestra una tabla con lo que dice cada tipo de fuente (verificadores, datos oficiales, ciencia, prensa, referencia) y un resumen: coinciden varios tipos, solo se pronuncia uno o se contradicen (en ese caso el resultado es provisional).
+- **Búsqueda directa en verificadores**: además de la base de Google Fact Check, el navegador busca titulares en Maldita.es, Newtral, EFE Verifica, Verificat, AFP Factual, Full Fact, Polígrafo y Chequeado (GDELT) para encontrar desmentidos recientes. Un resultado que solo se apoya en titulares es provisional. El análisis tarda unos 5 segundos más por afirmación (GDELT admite una consulta cada 5 segundos).
+- **Más casos de evaluación**: lote 4 (FakeDeS, IberLEF 2021, CC BY 4.0) y lote 5 (X-Fact a partir de Chequeado; uso interno, licencia de datos no indicada: no se publica).
+- Método: apartado «Triangulación» y fuentes actualizadas.
+
+## 3.1.0 — 2026-12-23 · Correcciones del lote 2 de evaluación
+
+**Cambia el análisis** (reglas y extracción): los lotes 1 y 2 se pasaron con una versión anterior y conviene repetirlos con esta.
+
+### Corregido
+- **Bulos de salud dados por «Verdadero»** (vacunas de ARN y ADN; mezclar fruta). En salud, que lo publiquen dos medios ya no confirma nada (regla 14), y un estudio aislado (que no sea una revisión, un metaanálisis, un ensayo o una guía) ya no basta para dar algo por cierto o falso (regla 15). Política de reglas `rules-2026.12-v6`.
+- **Temas de salud que no se detectaban** (colesterol, digestión, «detox», ADN, agua alcalina, wifi…): ahora se buscan en la literatura científica (PubMed y reservas) y se tratan como tema sensible.
+- **«El colesterol alto es una mentira» salía como opinión.** Una afirmación de salud o ciencia con «es mentira», «provoca», «cura», «no supone»… se analiza como hecho.
+- **«0 afirmaciones analizadas».** Si la IA no copiaba la afirmación letra a letra, se descartaba. Ahora se busca la frase del texto que le corresponde y, en un mensaje corto, se analiza el texto entero.
+- **Una frase ya no se parte en trozos obvios** («existen vacunas de ARN» + «alteran el ADN»): la instrucción de extracción lo prohíbe (extract-v5).
+- **Lectura de enlaces:** se mostraba siempre el mismo titular ajeno (p. ej., en EFE Verifica) porque se tomaba la primera etiqueta `<article>` de la página, que era un destacado. Ahora se elige el bloque con más texto propio de la noticia.
+- **Polígrafo** usa ahora el dominio `poligrafo.iol.pt`: se añade a la lista de verificadores (antes sus verificaciones salían como fuente dudosa).
+- **«Analizar otro texto»** deja el formulario vacío (texto, enlace, archivos y fecha).
+
+### Añadido
+- **Enlace de una verificación:** si la página es de un verificador conocido, VER-ÍA lo avisa y la valoración del texto dice «Es una verificación publicada», en lugar de «Contiene desinformación».
+- **«¿Cuántas cosas comprueba VER-ÍA?»** en el formulario: un mensaje suele ser una afirmación; una noticia entera, varias, con la valoración del conjunto; y el enlace de un desmentido no es el bulo.
+- Límite de 60 análisis al día por persona mientras dura la evaluación (bájalo a 20 al lanzar).
+
+## 3.0.0 — 2026-12-22 · Versión de prueba pública
+
+Primera versión abierta al público para recoger opinión durante las Navidades. **El análisis de cada afirmación no cambia** respecto a la 2.14 (mismas fuentes, reglas y modelo).
+
+### Añadido
+- **Aviso de versión de prueba** en la portada y **cuestionario de opinión** (formulario externo, unos 3 minutos) enlazado desde el aviso y después de cada resultado. El enlace se configura con `FEEDBACK_URL` en `wrangler.toml`; vacío, no se muestra. Solo se acepta una dirección https.
+- **Ejemplos de estas fechas** en la portada: el truco de la Lotería de Navidad, el SMS de un paquete y el frío y los resfriados.
+- **Un solo campo para empezar** (informe, apartado G): si pegas solo un enlace en el cuadro de texto, la herramienta pasa a «Enlace a una noticia» y lo avisa.
+- **Posible desajuste temporal** (informe, apartado H): si la fuente que sostiene un resultado es más de un año anterior a la fecha del contenido, se avisa de que conviene comprobar que hable del mismo hecho. No cambia el resultado.
+- **Banco de pruebas:** 5 casos adversarios de inyección de instrucciones (categoría 15), que se ejecutan con la IA real en la comparación de modelos.
+- **Pruebas de seguridad:** mutación y entradas aleatorias en el fragmento de los enlaces compartidos; validación del enlace del cuestionario.
+- **Calidad:** apartado «Estado de la versión 3.0» con los criterios hechos y pendientes.
+
+### Cambiado
+- **Límites para la prueba pública:** 20 análisis al día por persona (antes 60, para la evaluación) y un **tope común de 200 al día** (antes sin tope), por debajo de la cuota gratuita de Workers AI medida (unas 160–320 verificaciones). Al llegar al tope, la web pide volver mañana.
+- Privacidad y EIPD 1.2: el cuestionario es voluntario, anónimo, en Google Forms, y las respuestas se borran como máximo el 30/06/2027.
+
+## 2.14.0 — 2026-12-22
+
+Claridad del resultado y borrado. **El análisis de cada afirmación no cambia** (mismas fuentes, reglas y modelo): solo cambia cómo se resume y se presenta.
+
+### Añadido
+- **Valoración del texto completo.** Cuando un texto tiene varias afirmaciones, arriba aparece una valoración de conjunto: «Contiene desinformación» si al menos una es un bulo o un dato falso (aunque el resto sea cierto); «Contiene información engañosa»; «Sin desinformación detectada»; «Comprobado solo en parte»; «No se ha podido comprobar»; «No contiene datos comprobables». Incluye el motivo («1 de 3 afirmaciones…»), qué hacer y un desglose con enlace a cada afirmación.
+- **«¿Qué significa esta valoración?»**: explica qué es una afirmación, por qué basta un dato falso y qué es desinformación según la Comisión Europea (Plan de Acción de 2018: información verificablemente falsa o engañosa), sin atribuir intención a nadie.
+- **Aprende › Desinformación, bulo e información errónea**: definiciones (Comisión Europea, 2018; La Moncloa, 2025) y la tabla de cómo se resume el texto.
+- La valoración también aparece en el texto y la tarjeta para compartir, en la página del enlace compartido, en el informe, en la lectura en voz alta y en la exportación JSON (`valoracion_texto`).
+- Corpus: `metricas-corpus.mjs` acepta plurales, femeninos y mayúsculas («bulos», «verdadera», «VERDADERO»…) y calcula también la kappa contando «Bulo» y «Falso» como la misma etiqueta. Análisis de la anotación del lote 1 en `eval/corpus/analisis-anotacion-lote-1.md`.
+
+### Cambiado
+- **«Borrar este análisis»** borra ese análisis del historial, su enlace al informe y el contenido del formulario (texto, enlace y archivos), y deja el formulario listo para un análisis nuevo. El resto del historial y las preferencias se conservan. Se puede **deshacer** hasta el siguiente análisis.
+
+### Pendiente
+- Los textos del motivo y de la ayuda solo están en castellano; el rótulo «Valoración del texto» está traducido.
+
+## 2.13.0 — 2026-12-22
+
+Accesibilidad y documentación. **El análisis no cambia** (mismas fuentes, reglas y modelo), así que se puede publicar durante la evaluación sin alterar la medición.
+
+### Añadido
+- **«Escuchar el resultado»:** lee en voz alta, con la voz del propio dispositivo, qué dice cada afirmación, el resultado, el porqué, la fuente y el consejo. Se puede parar. Traducido al catalán, gallego, euskera e inglés.
+- **Pruebas de accesibilidad ampliadas** (`e2e/accesibilidad.spec.ts`): uso solo con teclado, reflujo a 320 px en todas las páginas y en el resultado, zoom al 200 %, movimiento reducido, tamaño mínimo de los controles (WCAG 2.5.8), orden de los títulos y lo que anunciaría un lector de pantalla.
+
+### Corregido
+- Dos tablas anchas (la rúbrica de «Materiales para docentes» y la de tratamientos de datos de «Privacidad») obligaban a desplazar la página a 320 px. Ahora todas las tablas se desplazan dentro de su propio recuadro, accesible con teclado.
+
+### Documentado
+- **Verificadores:** lista contrastada el 22/12/2026 también con el registro de la IFCN. Maldita.es y Science Feedback siguen como miembros verificados del EFCSN. ColombiaCheck, Observador, Le Monde y RTVE Verifica no figuran hoy en ninguno de los dos registros: se decidirá tras la evaluación si siguen en la lista.
+- Declaración de accesibilidad actualizada.
+
+## 2.12.0 — 2026-12-21
+
+Últimos ajustes antes de la evaluación con 300 casos.
+
+### Corregido
+- **Prensa (GDELT) que fallaba casi siempre:** GDELT limita a una consulta cada 5 segundos por dirección IP y los servidores de Cloudflare comparten dirección con muchas otras aplicaciones. Ahora la consulta la hace el navegador de la persona (GDELT lo permite: CORS «*»), con las mismas 2–4 palabras clave, como máximo una cada 5,5 s, y pasa los titulares al análisis (`news_hint`). Si el navegador no puede, el servidor lo intenta como antes; un 429 se registra como límite. Los titulares siguen siendo evidencia indirecta (como mucho, «Verdadero» provisional con dos medios independientes). No se usa Google Noticias porque su `robots.txt` no lo permite.
+
+### Cambiado
+- `compatibility_date` de Cloudflare: 2024-12-01 → **2026-11-01** (casi dos años de correcciones del entorno). Se evita a propósito el nuevo cargador de módulos de noviembre de 2026 para no introducir riesgos antes de la evaluación.
+- Política de privacidad y EIPD (versión 1.1): GDELT recibe las palabras clave desde el navegador y ve la IP de la persona, como al visitar cualquier web.
+
+### Añadido
+- **Informe de uso** (acción de GitHub «Informe de uso» y `scripts/metricas-uso.mjs`): análisis por día, peticiones y tiempo medio por ruta, resultados de las afirmaciones y errores, a partir de las métricas sin contenido. Necesita un token con el permiso «Account Analytics: Read».
+
 ## 2.11.1 — 2026-12-21
 
 Cumplimiento normativo (apartado I de la auditoría). Solo cambian textos y marcas; el análisis es el mismo.

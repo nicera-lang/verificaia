@@ -17,7 +17,7 @@ import type { Label } from "./states";
 import { PLAIN_TEXT } from "./states";
 import type { ReadEvidence } from "./rules";
 import { evidenceQuality, isReferenceBacking, isRetracted, isStrong } from "./rules";
-import { isDoubtful } from "./reliability";
+import { assessSource, usableAsProof, weakDesign } from "./reliability";
 import type { LogicIssue } from "./logic";
 
 /* ---------- Evidencias: tipo, calidad e independencia ---------- */
@@ -34,19 +34,21 @@ export const SPECIALIZATION: Record<Evidence["kind"], string> = {
 };
 
 /** Correspondencia entre la evidencia y lo que se quiere comprobar (v2.6). */
-export type Correspondence = "misma_afirmacion" | "afirmacion_similar" | "contenido_relacionado" | "contexto" | "irrelevante";
+export type Correspondence = "misma_afirmacion" | "afirmacion_similar" | "contenido_relacionado" | "otro_hecho" | "contexto" | "irrelevante";
 export const CORRESPONDENCE_TEXT: Record<Correspondence, string> = {
   misma_afirmacion: "Trata la misma afirmación",
   afirmacion_similar: "Trata una afirmación parecida, no idéntica: no prueba el contenido exacto",
   contenido_relacionado: "Contenido relacionado (mismo tema): no la demuestra",
+  otro_hecho: "Se refiere a otro hecho (cambia la fecha, el lugar, el protagonista, la cifra o el sentido)",
   contexto: "Aporta contexto general",
   irrelevante: "No trata de esta afirmación",
 };
 /** Pertinencia documental: qué aporta realmente la fuente. */
-export type Pertinence = "demuestra" | "contradice" | "contexto" | "relacionada_insuficiente" | "irrelevante";
+export type Pertinence = "demuestra" | "contradice" | "respaldo_provisional" | "contexto" | "relacionada_insuficiente" | "irrelevante";
 export const PERTINENCE_TEXT: Record<Pertinence, string> = {
   demuestra: "Respalda directamente la afirmación",
   contradice: "Contradice directamente la afirmación",
+  respaldo_provisional: "Respaldo provisional de un dato general (no es una verificación primaria)",
   contexto: "Aporta contexto científico, histórico o temporal",
   relacionada_insuficiente: "Relacionada con el tema, pero insuficiente para demostrarla",
   irrelevante: "Irrelevante: no se usa",
@@ -101,17 +103,28 @@ export function assessEvidence(r: ReadEvidence): EvidenceAssessment {
     else { score -= 0.5; reasons.push("No hay cita literal comprobada."); }
   }
   if (r.same_claim === "different" && e.kind !== "reference") reasons.push("Trata de un asunto distinto al de la afirmación.");
-  if (isDoubtful(e)) { score -= 2; reasons.push("Fuente marcada como dudosa: no se usa como prueba."); }
+  const lvl = assessSource(e).level;
+  if (lvl === "dudosa") { score -= 2; reasons.push("Fuente marcada como dudosa: no se usa como prueba."); }
+  else if (lvl === "no_evaluada") { score -= 1; reasons.push("Fuente no evaluada por VER-ÍA: no se usa como prueba concluyente."); }
+  else if (weakDesign(e)) reasons.push("Diseño de estudio de bajo nivel: cuenta como señal, no como prueba.");
+  if (r.mismatch?.length) reasons.push(`No es la misma proposición: ${r.mismatch.join(" ")}`);
+  if (r.design_fit?.fit === false && r.design_fit.note) reasons.push(r.design_fit.note);
   const quality: QualityLevel = score >= 2 ? "alta" : score >= 1 ? "media" : "baja";
   const correspondence: Correspondence = e.kind === "statistic"
     ? (r.stat && r.stat.verdict !== "not_comparable" ? "misma_afirmacion" : "contexto")
+    : r.match_level === "incorrecta" ? "otro_hecho"
+    : r.match_level === "tematica" ? "contenido_relacionado"
+    : r.mismatch?.length || r.match_level === "parcial" ? "afirmacion_similar"
     : r.decided_by === "conclusion_verificador" || r.same_claim === "same" ? "misma_afirmacion"
     : r.same_claim === "variant" ? "afirmacion_similar"
     : r.same_claim === "not_applicable" ? "contexto"
     : pronounces ? "contenido_relacionado" : "irrelevante";
-  const decisive = isStrong(r) || isReferenceBacking(r);
-  const pertinence: Pertinence = decisive && r.stance === "supports" ? "demuestra"
-    : decisive && r.stance === "contradicts" ? "contradice"
+  // 3.3: solo una prueba sólida «demuestra» o «contradice». El respaldo de una obra de
+  // referencia o de un estudio general es provisional y se presenta como tal.
+  const strong = isStrong(r);
+  const pertinence: Pertinence = strong && r.stance === "supports" ? "demuestra"
+    : strong && r.stance === "contradicts" ? "contradice"
+    : isReferenceBacking(r) ? "respaldo_provisional"
     : correspondence === "irrelevante" ? "irrelevante"
     : correspondence === "contexto" || e.kind === "reference" ? "contexto"
     : "relacionada_insuficiente";
@@ -213,7 +226,7 @@ export function buildDocumentary(args: {
   readings: ReadEvidence[]; checks: ServiceCheck[]; searchLimitations: string[]; temporal: TemporalView | null;
 }): DocumentaryView {
   const { readings } = args;
-  const pron = readings.filter((r) => (r.stance === "supports" || r.stance === "contradicts") && !isDoubtful(r.evidence) && r.evidence.kind !== "reference");
+  const pron = readings.filter((r) => (r.stance === "supports" || r.stance === "contradicts") && usableAsProof(r.evidence) && r.evidence.kind !== "reference");
   const confirmations = pron.filter((r) => r.stance === "supports").map(describe);
   const refutations = pron.filter((r) => r.stance === "contradicts").map(describe);
   const groups = originGroups(pron.map((r) => r.evidence));

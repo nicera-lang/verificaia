@@ -7,10 +7,10 @@ import type { Claim, Evidence } from "./schemas";
 import type { Label, Stance } from "./states";
 import type { StatComparison } from "./statistics";
 import { HIGH_LEVEL_TYPES, RETRACTED_TYPES } from "../connectors/pubmed";
-import { assessSource, isDoubtful } from "./reliability";
+import { notProofReason, usableAsProof } from "./reliability";
 import { originGroups } from "./origins";
 
-export const POLICY_VERSION = "rules-2026.12-v5";
+export const POLICY_VERSION = "rules-2026.12-v8";
 
 /** Umbrales de prueba; se recalibrarán con datos etiquetados. */
 export const THRESHOLDS = {
@@ -49,6 +49,12 @@ export interface ReadEvidence {
   claim_part?: string | null;
   /** Quién fijó la postura: la IA lectora o la conclusión publicada del verificador. */
   decided_by?: "ia" | "conclusion_verificador";
+  /** 3.3: en qué difiere la proposición de la fuente de la afirmación (si difiere). */
+  mismatch?: string[];
+  /** 3.4: nivel de coincidencia con la afirmación (solo «exacta» y «sustancial» prueban). */
+  match_level?: import("./proposition").MatchLevel;
+  /** 3.3: si el diseño del estudio sirve para lo que se quiere probar (eficacia, frecuencia…). */
+  design_fit?: { fit: boolean; note: string | null };
 }
 
 export interface Coverage {
@@ -62,6 +68,8 @@ export interface Coverage {
   news_ok?: boolean;
   /** Obras de referencia o literatura científica general consultadas por el Motor 2. */
   reference_ok?: boolean;
+  /** 3.4: servicios que no se pudieron consultar (error o límite), para no confundir una búsqueda fallida con una sin resultados. */
+  failed?: string[];
 }
 
 export interface RulesResult {
@@ -75,6 +83,8 @@ const MISLEADING_WORDS = [
   "engañoso", "engañosa", "sin contexto", "falta contexto", "fuera de contexto",
   "parcialmente", "medio verdad", "media verdad", "exagerado", "impreciso", "misleading",
   "missing context", "half true", "mostly false", "mostly true",
+  // 3.3: calificaciones de Maldita.es y otros verificadores que piden matices.
+  "alerta", "contexto", "desinfo", "desinformación", "descontextualizad", "needs context",
 ];
 
 export function ratingSuggestsMisleading(rating: string | null): boolean {
@@ -88,8 +98,8 @@ export function isStrong(r: ReadEvidence): boolean {
   if (r.stance !== "supports" && r.stance !== "contradicts") return false;
   // Un titular de prensa o una enciclopedia nunca son prueba sólida por sí solos.
   if (r.evidence.kind === "news" || r.evidence.kind === "reference") return false;
-  // Una fuente dudosa nunca cuenta como prueba sólida.
-  if (isDoubtful(r.evidence)) return false;
+  // Una fuente dudosa o no evaluada nunca cuenta como prueba sólida (3.3).
+  if (!usableAsProof(r.evidence)) return false;
   if (r.evidence.kind === "statistic") {
     // La postura estadística la decide el código, no un modelo.
     return r.stat !== null && r.stat.verdict !== "not_comparable";
@@ -97,6 +107,12 @@ export function isStrong(r: ReadEvidence): boolean {
   // Un artículo retractado nunca cuenta; un estudio aislado de bajo nivel tampoco
   // basta por sí solo: solo metaanálisis, revisiones sistemáticas, ensayos y guías.
   if (r.evidence.kind === "scientific" && evidenceQuality(r.evidence) < 0.8) return false;
+  // 3.3: y su diseño debe servir para lo que se afirma (un ensayo no mide frecuencias).
+  if (r.evidence.kind === "scientific" && r.design_fit?.fit === false) return false;
+  // 3.3: lo revisado por la fuente no es la misma proposición.
+  if (r.mismatch?.length) return false;
+  // 3.4: solo una coincidencia exacta o sustancial puede ser respaldo directo.
+  if (r.match_level && r.match_level !== "exacta" && r.match_level !== "sustancial") return false;
   // Una verificación publicada solo es prueba directa si trata la MISMA afirmación:
   // la de un contenido parecido (otro vídeo, otra foto) aporta contexto, no prueba (v2.6).
   if (r.evidence.kind === "factcheck" && r.same_claim !== "same" && r.decided_by !== "conclusion_verificador") return false;
@@ -117,7 +133,11 @@ export function isStrong(r: ReadEvidence): boolean {
 export function isReferenceBacking(r: ReadEvidence): boolean {
   if (r.evidence.kind !== "reference" && r.evidence.kind !== "scientific") return false;
   if (r.stance !== "supports" && r.stance !== "contradicts") return false;
-  if (isDoubtful(r.evidence) || isRetracted(r.evidence)) return false;
+  if (!usableAsProof(r.evidence) || isRetracted(r.evidence)) return false;
+  // 3.1: un estudio aislado (no revisión, metaanálisis, ensayo ni guía) no basta para
+  // dar algo por cierto o falso: los bulos de salud suelen apoyarse en un estudio real mal leído.
+  if (r.evidence.kind === "scientific" && evidenceQuality(r.evidence) < 0.8) return false;
+  if (r.design_fit?.fit === false || r.mismatch?.length) return false;
   return (r.same_claim === "same" || r.same_claim === "variant") && r.quote_valid && r.confidence >= 0.7;
 }
 
@@ -130,6 +150,8 @@ export interface ScienceCheck {
   backing: number;
   /** Tema sensible (salud, elecciones, derecho): no se aplica la regla 15. */
   sensitive?: boolean;
+  /** Tema de salud: la prensa (regla 14) no basta para confirmar nada (3.1). */
+  health?: boolean;
 }
 
 export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: Coverage, science?: ScienceCheck | null): RulesResult {
@@ -148,10 +170,10 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
     return { label: "insufficient", rule: 5, reasons: ["No se pudo consultar ninguna fuente."], abstention_reason: "source_unavailable" };
   }
 
-  // Fuentes dudosas que sí se pronuncian: se avisa y no se usan como prueba.
+  // Fuentes que se pronuncian pero no pueden ser prueba: se dice por qué (3.3).
   for (const r of readings) {
-    if ((r.stance === "supports" || r.stance === "contradicts") && isDoubtful(r.evidence)) {
-      reasons.push(`No se usa como prueba ${r.evidence.source_name} por ser una fuente dudosa: ${assessSource(r.evidence).reasons.join(" ")}`);
+    if ((r.stance === "supports" || r.stance === "contradicts") && !usableAsProof(r.evidence)) {
+      reasons.push(`No se usa como prueba ${r.evidence.source_name} (${notProofReason(r.evidence)})`);
     }
   }
 
@@ -223,13 +245,15 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
   // Regla 14: sin fuentes primarias, pero al menos dos medios independientes
   // lo publican y ninguno lo desmiente → confirmado de forma provisional
   // (la síntesis lo marca como pendiente de fuente primaria).
-  const newsFor = readings.filter((r) => r.evidence.kind === "news" && r.stance === "supports" && r.quote_valid && r.same_claim !== "different" && r.confidence >= THRESHOLDS.strongStance);
+  const newsFor = readings.filter((r) => r.evidence.kind === "news" && r.stance === "supports" && r.quote_valid && r.same_claim !== "different" && !r.mismatch?.length && r.confidence >= THRESHOLDS.strongStance);
   const newsAgainst = readings.filter((r) => r.evidence.kind === "news" && r.stance === "contradicts" && r.quote_valid && r.same_claim !== "different");
-  if (supports.length === 0 && contradicts.length === 0 && newsAgainst.length === 0 && originGroups(newsFor.map((r) => r.evidence)).length >= 2) {
+  // 3.1: en salud, que la prensa lo publique no lo confirma (los mitos de salud se repiten
+  // en muchos medios); hace falta un verificador, un organismo oficial o una revisión científica.
+  if (!science?.health && supports.length === 0 && contradicts.length === 0 && newsAgainst.length === 0 && originGroups(newsFor.map((r) => r.evidence)).length >= 2) {
     return {
       label: "supported",
       rule: 14,
-      reasons: [`Lo publican ${originGroups(newsFor.map((r) => r.evidence)).length} medios independientes; no se ha encontrado la fuente primaria.`, ...newsFor.map(describe), ...reasons],
+      reasons: [`Lo publican ${originGroups(newsFor.map((r) => r.evidence)).length} medios que parecen independientes (estimado por dominio, agencia y titular; no se ha podido comprobar de qué fuente original parte cada uno). No se ha encontrado la fuente primaria: es un respaldo provisional.`, ...newsFor.map(describe), ...reasons],
       abstention_reason: null,
     };
   }
@@ -242,10 +266,10 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
     const refFor = readings.filter((r) => isReferenceBacking(r) && r.stance === "supports");
     const refAgainst = readings.filter((r) => isReferenceBacking(r) && r.stance === "contradicts");
     if (refFor.length > 0 && refAgainst.length === 0 && contradicts.length === 0) {
-      return { label: "supported", rule: 15, reasons: ["Una obra de referencia o un artículo científico lo recoge expresamente (cita literal comprobada); no se ha encontrado una fuente sólida en contra.", ...refFor.map(describe), ...reasons], abstention_reason: null };
+      return { label: "supported", rule: 15, reasons: ["Una obra de referencia o un artículo científico lo recoge expresamente (cita literal comprobada); no se ha encontrado una fuente sólida en contra. No es una verificación primaria: es un respaldo provisional de un dato general.", ...refFor.map(describe), ...reasons], abstention_reason: null };
     }
     if (refAgainst.length > 0 && refFor.length === 0 && supports.length === 0) {
-      return { label: "refuted", rule: 15, reasons: ["Una obra de referencia o un artículo científico lo contradice expresamente (cita literal comprobada); no se ha encontrado una fuente sólida a favor.", ...refAgainst.map(describe), ...reasons], abstention_reason: null };
+      return { label: "refuted", rule: 15, reasons: ["Una obra de referencia o un artículo científico lo contradice expresamente (cita literal comprobada); no se ha encontrado una fuente sólida a favor. No es una verificación primaria: es un resultado provisional sobre un dato general.", ...refAgainst.map(describe), ...reasons], abstention_reason: null };
     }
   }
 
@@ -255,23 +279,29 @@ export function judgeByRules(claim: Claim, readings: ReadEvidence[], coverage: C
     return {
       label: "unproven",
       rule: 11,
-      reasons: ["Se consultaron fuentes adecuadas y ninguna fiable permite confirmarla o desmentirla.", ...reasons],
+      reasons: ["Se consultaron fuentes adecuadas y ninguna fiable permite confirmarla o desmentirla. No encontrar pruebas no demuestra que sea falsa.", ...(coverage.failed?.length ? [`Además, no se pudo consultar: ${coverage.failed.join(", ")}.`] : []), ...reasons],
       abstention_reason: "no_relevant_evidence",
     };
   }
 
   // Regla 12: solo se abstiene por falta de DATOS cuando las fuentes adecuadas no
   // pudieron consultarse (no por la mera ausencia de una verificación previa).
+  // 3.4: se distingue la búsqueda FALLIDA (un servicio no respondió) de la búsqueda SIN
+  // RESULTADOS (respondió y no había nada aplicable). Ninguna de las dos indica falsedad.
+  const failed = coverage.failed ?? [];
   return {
     label: "insufficient",
     rule: 12,
     reasons: [
       coverage.statistics_applicable
-        ? "Las fuentes estadísticas no respondieron."
-        : "Solo se pudieron consultar verificaciones previas: las demás fuentes adecuadas no respondieron o no son aplicables.",
+        ? "Las fuentes estadísticas no respondieron (búsqueda fallida)."
+        : failed.length
+          ? `Búsqueda fallida: no se pudo consultar ${failed.join(", ")}. Solo respondieron las verificaciones previas, sin nada aplicable.`
+          : "Búsqueda sin resultados: las verificaciones previas no tratan esta afirmación y no hay otras fuentes aplicables.",
+      "Esto no indica que sea verdadera ni falsa.",
       ...reasons,
     ],
-    abstention_reason: coverage.statistics_applicable ? "source_unavailable" : "no_relevant_evidence",
+    abstention_reason: coverage.statistics_applicable || failed.length ? "source_unavailable" : "no_relevant_evidence",
   };
 }
 

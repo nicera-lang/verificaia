@@ -5,7 +5,7 @@
 import { LABELS } from "./states";
 
 export const PROMPT_VERSIONS = {
-  extract: "extract-v4",
+  extract: "extract-v5",
   query: "query-v1",
   read: "read-v4",
   judge: "judge-v3",
@@ -32,11 +32,14 @@ Reglas:
 4. "temporal_scope": fecha o periodo al que se refiere (AAAA o AAAA-MM), o null.
 5. "geographic_scope": código ISO del país o región, o null.
 6. "checkworthy": de 0 a 1, importancia de verificarla (cifras y hechos concretos, alto; anécdotas, bajo).
-7. No inventes afirmaciones que no estén en el texto. No evalúes si son verdaderas.
+7. No inventes afirmaciones que no estén en el texto. No evalúes si son verdaderas. Copia "claim_text" con las mismas comillas, tildes y signos que el original.
    - Un hecho sorprendente, extraordinario o que parece imposible (p. ej., «a una persona le salieron alas», «llovieron peces») es "factual", NO "unverifiable": se puede investigar.
    - Una afirmación concreta sobre la composición de un producto, una conspiración, un dato astronómico, histórico o científico («las vacunas contienen microchips», «la Tierra tiene una segunda luna») es "factual": se puede investigar con fuentes científicas, oficiales o verificaciones.
    - "unverifiable" es SOLO para afirmaciones a las que les faltan datos esenciales para saber qué comprobar («dicen que pasó algo raro»). No uses "unverifiable" porque no sepas si es verdad.
    - Las afirmaciones sobre efectos en la salud, la ciencia o la naturaleza («el café es bueno para la salud», «X causa cáncer») son "causal" o "factual", aunque usen palabras como «bueno» o «malo». "opinion" es solo para gustos y juicios morales o estéticos.
+   - Decir que un dato de salud, ciencia o historia «es mentira», «es un bulo», «es un timo» o «no existe» («el colesterol alto es una mentira», «el cambio climático es un invento») es "factual" o "causal": se comprueba si es falso. No es "opinion".
+   - No separes como afirmación aparte lo que el texto solo da por supuesto (que existe una vacuna, que hubo un accidente, que hay una ley): la afirmación es lo que el texto sostiene sobre ello. «Las vacunas de ARN mensajero alteran nuestro ADN» es UNA afirmación, no «existen vacunas de ARN mensajero» + «alteran el ADN».
+   - Si el texto es una sola frase o un mensaje corto, normalmente contiene una sola afirmación: no lo dividas salvo que sostenga dos hechos distintos.
 8. Máximo {MAX} afirmaciones; prioriza las más importantes.
 Formato: {"claims":[{"claim_text":"...","normalized_claim":"...","claim_type":"...","temporal_scope":null,"geographic_scope":"ES","checkworthy":0.8}]}
 ${DATA_RULE}`;

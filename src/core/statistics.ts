@@ -14,6 +14,9 @@
  *  edat_lfse_14, edat_lfse_03, ilc_li02; INE IPC251856.
  *  Añadidas el 18/12/2026, comprobadas en la API de Eurostat: prc_hpi_a (ES 2025: 12,7 %),
  *  migr_pop1ctz FOR_STLS (ES 2025: 6.911.971).
+ *  3.2 (23/12/2026), comprobadas en las APIs: INE IPC290750 e IPC292510 (IPC base 2025),
+ *  EPA452434 y EPA452436 (EPA trimestral), ECP320 (población trimestral); Eurostat une_rt_m
+ *  (paro mensual) y namq_10_gdp (PIB trimestral).
  */
 
 export type Unit = "percent" | "count";
@@ -29,7 +32,9 @@ export interface SeriesDef {
   unit: Unit;
   /** "level": el valor es un nivel (tasa de paro). "rate": el valor ya es una variación (IPC, crecimiento del PIB). */
   measure: "level" | "rate";
-  frequency: "annual" | "monthly";
+  frequency: "annual" | "monthly" | "quarterly";
+  /** Serie de fechas puntuales (población a 1 de enero/abril/julio/octubre), no de periodos. */
+  pointInTime?: boolean;
   /** Grupos de palabras: basta con que aparezcan todas las de un grupo. */
   keywords: string[][];
   exclude?: string[];
@@ -58,15 +63,72 @@ export const CATALOG: SeriesDef[] = [
     note: "Tasa de paro de la encuesta de población activa armonizada; no es el paro registrado en las oficinas de empleo.",
   },
   {
-    key: "inflation_monthly_ine", indicator: "IPC, variación anual (mensual)", provider: "INE", dataset: "IPC251856",
+    // 3.2: el INE cambió el IPC a base 2025 en enero de 2026; la serie IPC251856 (base 2021)
+    // terminó en diciembre de 2025. IPC290750 comprobada el 23/12/2026: noviembre de 2026, 4,0 %.
+    key: "inflation_monthly_ine", indicator: "IPC, variación anual (mensual)", provider: "INE", dataset: "IPC290750",
     filters: {}, unit: "percent", measure: "rate", frequency: "monthly",
     keywords: [["ipc"], ["inflación"], ["precios", "subieron"], ["subida de precios"]],
-    geos: ["ES"], label: "INE, IPC. Nacional. Índice general. Variación anual (IPC251856)",
+    exclude: ["subyacente", "ipca", "zona euro", "eurozona"],
+    geos: ["ES"], label: "INE, IPC base 2025. Nacional. Índice general. Variación anual (IPC290750)",
+  },
+  {
+    // Comprobada el 23/12/2026: noviembre de 2026, 2,6 %.
+    key: "core_inflation_ine", indicator: "Inflación subyacente, variación anual (mensual)", provider: "INE", dataset: "IPC292510",
+    filters: {}, unit: "percent", measure: "rate", frequency: "monthly",
+    keywords: [["subyacente"]],
+    geos: ["ES"], label: "INE, IPC base 2025. Nacional. General sin alimentos no elaborados ni productos energéticos. Variación anual (IPC292510)",
+    note: "La inflación subyacente excluye los alimentos no elaborados y los productos energéticos.",
+  },
+  {
+    // Comprobada el 23/12/2026: tercer trimestre de 2026, 10,18 %.
+    key: "unemployment_quarterly_ine", indicator: "Tasa de paro (EPA, trimestral)", provider: "INE", dataset: "EPA452434",
+    filters: {}, unit: "percent", measure: "level", frequency: "quarterly",
+    keywords: [["paro"], ["desempleo"]], exclude: ["juvenil", "jóvenes", "menores de 25", "registrado", "parados registrados", "zona euro", "eurozona", "unión europea"],
+    geos: ["ES"], label: "INE, Encuesta de Población Activa. Tasa de paro. Ambos sexos. Total Nacional (EPA452434)",
+    note: "Tasa de paro de la EPA; no es el paro registrado en las oficinas de empleo (SEPE).",
+  },
+  {
+    // Comprobada el 23/12/2026: tercer trimestre de 2026, 23,33 %.
+    key: "youth_unemployment_quarterly_ine", indicator: "Tasa de paro de menores de 25 años (EPA, trimestral)", provider: "INE", dataset: "EPA452436",
+    filters: {}, unit: "percent", measure: "level", frequency: "quarterly",
+    keywords: [["paro", "juvenil"], ["paro", "jóvenes"], ["paro", "menores de 25"], ["desempleo", "juvenil"], ["desempleo", "jóvenes"]],
+    exclude: ["registrado"],
+    geos: ["ES"], label: "INE, Encuesta de Población Activa. Tasa de paro. Ambos sexos. Menores de 25 años (EPA452436)",
+  },
+  {
+    // Comprobada el 23/12/2026: 1 de octubre de 2026, 49.935.642 (provisional).
+    key: "population_quarterly_ine", indicator: "Población residente", provider: "INE", dataset: "ECP320",
+    filters: {}, unit: "count", measure: "level", frequency: "quarterly", pointInTime: true,
+    keywords: [["población"], ["habitantes"]], exclude: ["población activa", "pobreza", "extranjer", "inmigrant"],
+    geos: ["ES"], label: "INE, Estadística Continua de Población. Total Nacional (ECP320)",
+    note: "Población residente a 1 de enero, abril, julio y octubre; los datos más recientes son provisionales.",
+  },
+  {
+    // Comprobada el 23/12/2026 en la API de Eurostat: ES octubre de 2026, 10,3 %.
+    key: "unemployment_monthly", indicator: "Tasa de paro mensual (desestacionalizada)", provider: "Eurostat", dataset: "une_rt_m",
+    filters: { age: "TOTAL", sex: "T", unit: "PC_ACT", s_adj: "SA" }, unit: "percent", measure: "level", frequency: "monthly",
+    keywords: [["paro"], ["desempleo"]], exclude: ["juvenil", "jóvenes", "menores de 25", "registrado", "parados registrados"],
+    geos: EU_GEOS, label: "Eurostat, Unemployment by sex and age – monthly data (une_rt_m), desestacionalizada",
+    note: "Eurostat publica una tasa mensual armonizada y desestacionalizada; puede diferir unas décimas de la EPA.",
+  },
+  {
+    // Comprobada el 23/12/2026 en la API de Eurostat: ES tercer trimestre de 2026, 0,7 %.
+    key: "gdp_quarterly", indicator: "Crecimiento del PIB respecto al trimestre anterior", provider: "Eurostat", dataset: "namq_10_gdp",
+    filters: { unit: "CLV_PCH_PRE", s_adj: "SCA", na_item: "B1GQ" }, unit: "percent", measure: "rate", frequency: "quarterly",
+    keywords: [["pib"], ["economía", "creció"], ["economía", "cayó"], ["economía", "crece"]], exclude: ["deuda", "déficit", "interanual", "respecto al mismo trimestre"],
+    geos: EU_GEOS, label: "Eurostat, GDP quarterly (namq_10_gdp), volumen encadenado, variación sobre el trimestre anterior, desestacionalizado",
+    note: "Variación respecto al trimestre anterior. Eurostat y el INE pueden diferir una décima por el ajuste estacional y las revisiones.",
+  },
+  {
+    key: "gdp_quarterly_yoy", indicator: "Crecimiento interanual del PIB (trimestral)", provider: "Eurostat", dataset: "namq_10_gdp",
+    filters: { unit: "CLV_PCH_SM", s_adj: "SCA", na_item: "B1GQ" }, unit: "percent", measure: "rate", frequency: "quarterly",
+    keywords: [["pib", "interanual"], ["economía", "interanual"], ["pib", "mismo trimestre"]], exclude: ["deuda", "déficit"],
+    geos: EU_GEOS, label: "Eurostat, GDP quarterly (namq_10_gdp), volumen encadenado, variación sobre el mismo trimestre del año anterior",
   },
   {
     key: "inflation_annual", indicator: "Inflación IPCA, media anual", provider: "Eurostat", dataset: "prc_hicp_aind",
     filters: { coicop: "CP00", unit: "RCH_A_AVG" }, unit: "percent", measure: "rate", frequency: "annual",
-    keywords: [["inflación"], ["ipca"], ["ipc"], ["precios", "subieron"]],
+    keywords: [["inflación"], ["ipca"], ["ipc"], ["precios", "subieron"]], exclude: ["subyacente"],
     geos: EU_GEOS, label: "Eurostat, HICP – annual average rate of change (prc_hicp_aind)",
   },
   {
@@ -183,6 +245,11 @@ function extractNumbersWithIndex(text: string): ParsedNumber[] {
     const factor = (m[2] ?? "").toLowerCase() === "mil millones" ? 1e9 : 1e6;
     if (v !== null) out.push({ value: v * factor, unit: "count", raw: m[0], index: m.index });
   }
+  const people = /\b(\d{1,3}\.\d{3})\s+(personas|habitantes|parados|desempleados|afiliados|ocupados|cotizantes)(?![\p{L}])/giu; // 130.223 personas
+  while ((m = people.exec(t)) !== null) {
+    const v = parseSpanishNumber(m[1] ?? "");
+    if (v !== null) out.push({ value: v, unit: "count", raw: m[0], index: m.index });
+  }
   const plain = /\b(\d{1,3}(?:\.\d{3}){2,})\b/g; // 48.619.695
   while ((m = plain.exec(t)) !== null) {
     const v = parseSpanishNumber(m[1] ?? "");
@@ -194,6 +261,10 @@ function extractNumbersWithIndex(text: string): ParsedNumber[] {
 export interface Period {
   year: number;
   month: number | null;
+  /** Trimestre (1–4) si la afirmación lo indica («tercer trimestre de 2026», «T3 2026»). */
+  quarter?: number | null;
+  /** Fecha puntual («a 1 de octubre de 2026»): trimestre de la fecha, para series de población. */
+  point?: boolean;
 }
 
 /** Busca un año (y opcionalmente un mes) en la afirmación. */
@@ -208,8 +279,25 @@ export interface Periods {
   sinceOnly: boolean;
 }
 
+const QUARTER_WORDS: Record<string, number> = { primer: 1, primero: 1, segundo: 2, tercer: 3, tercero: 3, cuarto: 4 };
+const POINT_MONTHS: Record<string, number> = { enero: 1, abril: 2, julio: 3, octubre: 4 };
+
+/** «tercer trimestre de 2026», «T3 2026», «3T 2026», «a 1 de octubre de 2026». */
+export function extractQuarter(text: string): Period | null {
+  const lower = text.toLowerCase();
+  const w = /\b(primer|primero|segundo|tercer|tercero|cuarto)\s+trimestre\s+(?:de(?:l)?\s+)?(?:año\s+)?((?:19|20)\d{2})\b/.exec(lower);
+  if (w) return { year: Number(w[2]), month: null, quarter: QUARTER_WORDS[w[1]!]! };
+  const t = /\b(?:t([1-4])|([1-4])t|([1-4])\.?º?\s*trimestre)\s*(?:de(?:l)?\s+)?((?:19|20)\d{2})\b/.exec(lower);
+  if (t) return { year: Number(t[4]), month: null, quarter: Number(t[1] ?? t[2] ?? t[3]) };
+  const p = /\b1\s+de\s+(enero|abril|julio|octubre)\s+de\s+((?:19|20)\d{2})\b/.exec(lower);
+  if (p) return { year: Number(p[2]), month: null, quarter: POINT_MONTHS[p[1]!]!, point: true };
+  return null;
+}
+
 export function extractPeriods(text: string): Periods {
   const lower = text.toLowerCase();
+  const quarter = extractQuarter(text);
+  if (quarter) return { target: quarter, base: null, sinceOnly: false };
   const between = /\b(?:entre|de)\s+((?:19|20)\d{2})\s+(?:y|a|hasta)\s+((?:19|20)\d{2})\b/.exec(lower);
   if (between) return { base: { year: Number(between[1]), month: null }, target: { year: Number(between[2]), month: null }, sinceOnly: false };
   const versus = /\b(?:respecto (?:a|de)l?|frente a|comparad[oa] con|que en)\s+((?:19|20)\d{2})\b/.exec(lower);
@@ -324,9 +412,14 @@ export function matchSeries(normalizedClaim: string, geo: string, period: Period
     if (!s.geos.includes(geo)) return false;
     if (s.exclude?.some((w) => lower.includes(w))) return false;
     if (s.frequency === "monthly" && (!period || period.month === null)) return false;
+    if (s.frequency === "quarterly" && (!period || !period.quarter)) return false;
     return s.keywords.some((group) => group.every((w) => lower.includes(w)));
   });
-  return matches.sort((a, b) => (a.frequency === "monthly" ? -1 : 0) - (b.frequency === "monthly" ? -1 : 0));
+  // 3.2: si la afirmación habla de un mes o de un trimestre y hay una serie de esa
+  // frecuencia, no se compara además con la media anual (daba falsos desmentidos).
+  const sub = matches.filter((s) => s.frequency !== "annual");
+  const chosen = sub.length && period && (period.month || period.quarter) ? sub : matches;
+  return chosen.sort((a, b) => (a.frequency === "annual" ? 1 : 0) - (b.frequency === "annual" ? 1 : 0));
 }
 
 /* ------------------------------------------------------------------ */
@@ -489,4 +582,46 @@ export function evaluateStatClaim(m: ClaimMeasure, series: SeriesDef, target: Ob
         : verdict === "does_not_match" ? `La variación afirmada (${m.number.raw}) no coincide con los datos oficiales (${changeFacts}).`
           : `«${m.number.raw}» puede leerse como puntos o como porcentaje relativo, y solo una lectura coincide (${changeFacts}). Requiere revisión humana.`,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Comparabilidad (3.3)                                                */
+/* ------------------------------------------------------------------ */
+
+const lowerNoAccents = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const SUBNATIONAL_RX = /\b(andaluc\w*|catalu\w*|madrid|comunidad valenciana|valencia\w*|galicia|pais vasco|euskadi|extremadura|canarias|aragon|asturias|castilla y leon|castilla[- ]la mancha|murcia|navarra|baleares|cantabria|la rioja|ceuta|melilla|barcelona|sevilla|bilbao|zaragoza|malaga|provincia|municipio|ayuntamiento|comarca|comunidad autonoma|ccaa|bavaria|baviera|lombardia|ile-de-france|paris|berlin|lisboa|roma)\b/;
+const SEX_RX = /\b(mujeres|hombres|varones|femenin\w*|masculin\w*)\b/;
+const AGE_RX = /\b(jovenes|juvenil|menores de \d+|mayores de \d+|de \d+ a \d+ anos|entre \d+ y \d+ anos|ninos|ninas|infantil|pensionistas|jubilados|tercera edad)\b/;
+const AGE_SPECIFIC = new Set(["youth_unemployment", "youth_unemployment_quarterly_ine", "early_leavers", "tertiary_25_34"]);
+const REGISTERED_RX = /\b(paro registrado|parados registrados|demandantes de empleo|sepe|afiliad\w*|afiliacion)\b/;
+const COMPONENT_RX = /\b(alimentos|cesta de la compra|luz|electricidad|gasolina|carburantes|combustibles|alquiler(es)?|energia)\b/;
+
+/**
+ * 3.3: motivos por los que la cifra de la afirmación NO es comparable con la serie
+ * aunque las palabras coincidan: territorio, población, definición del indicador,
+ * componente frente a índice general o frecuencia. Lista vacía: comparable.
+ * No amplía el catálogo; solo evita comparar cosas distintas.
+ */
+export function comparabilityIssues(claimText: string, series: SeriesDef, period: Period | null): string[] {
+  const t = lowerNoAccents(claimText);
+  const out: string[] = [];
+  const sub = SUBNATIONAL_RX.exec(t);
+  if (sub) out.push(`La afirmación se refiere a un territorio concreto («${sub[1]}») y el dato oficial disponible es de todo el país.`);
+  if (SEX_RX.test(t)) out.push("La afirmación se refiere solo a mujeres u hombres y la serie oficial es del total de la población.");
+  const age = AGE_RX.exec(t);
+  if (age) {
+    if (!AGE_SPECIFIC.has(series.key)) out.push(`La afirmación se refiere a un grupo de edad («${age[1]}») y la serie oficial no.`);
+    else {
+      const claimAges: string[] = (age[1] ?? "").match(/\d+/g) ?? [];
+      const seriesAges: string[] = series.indicator.match(/\d+/g) ?? [];
+      if (claimAges.length && !claimAges.every((a) => seriesAges.includes(a) || seriesAges.includes(String(Number(a) - 1)))) out.push(`El grupo de edad de la afirmación («${age[1]}») no coincide con el de la serie (${series.indicator}).`);
+    }
+  }
+  if (/unemployment/.test(series.key) && REGISTERED_RX.test(t)) out.push("El paro registrado o la afiliación (SEPE, Seguridad Social) no es la tasa de paro de la encuesta: son indicadores distintos.");
+  if (/inflation/.test(series.key) && COMPONENT_RX.test(t)) out.push("La afirmación habla de un componente de los precios (alimentos, luz, carburantes…) y la serie es el índice general.");
+  if (period && series.frequency === "annual" && (period.month || period.quarter)) {
+    const janPoint = series.pointInTime !== false && /population/.test(series.key) && (period.month === 1 || (period.point && period.quarter === 1));
+    if (!janPoint) out.push("La afirmación se refiere a un mes o un trimestre y el dato oficial disponible es anual.");
+  }
+  return out;
 }

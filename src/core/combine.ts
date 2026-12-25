@@ -5,7 +5,7 @@
 import type { Evidence, LlmVerdict } from "./schemas";
 import { areOpposite, morePrudent, type Confidence, type Label } from "./states";
 import type { ReadEvidence, RulesResult } from "./rules";
-import { isDoubtful } from "./reliability";
+import { usableAsProof } from "./reliability";
 
 const NON_FACTUAL: Label[] = ["satire", "opinion", "prediction", "unverifiable"];
 
@@ -53,7 +53,7 @@ export function sanitizeLlmVerdict(
   if (label === "refuted" || label === "supported" || label === "misleading" || label === "outdated" || label === "disputed") {
     const needed = label === "refuted" ? "contradicts" : label === "supported" ? "supports" : null;
     // Las fuentes dudosas no sirven para respaldar el veredicto de la IA.
-    const citedReadings = readings.filter((r) => valid.includes(r.evidence.id) && !isDoubtful(r.evidence));
+    const citedReadings = readings.filter((r) => valid.includes(r.evidence.id) && usableAsProof(r.evidence) && !r.mismatch?.length && r.design_fit?.fit !== false);
     const backed = needed ? citedReadings.some((r) => r.stance === needed) : citedReadings.length > 0;
     if (!backed) {
       abstained = true;
